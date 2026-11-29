@@ -911,26 +911,31 @@
 
                     <!-- TINDAKAN PERSETUJUAN ATASAN DI DALAM MODAL -->
                     <template x-if="activeItem?.status === 'menunggu_atasan'">
-                        <div class="space-y-3 pt-2 border-t border-slate-100">
-                            <!-- FORM SETUJUI -->
-                            <form :action="activeItem?.approveUrl" method="POST" :data-id="activeItem?.id" class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl ajax-approve-modal-form">
-                                @csrf
-                                <button type="submit" class="w-full bg-[#10B981] hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                                    <span>✓ Setujui &amp; Teruskan ke Finance</span>
+                        <div class="pt-3 border-t border-slate-100">
+                            <!-- TOMBOL BERSEBELAHAN: SETUJUI & TOLAK -->
+                            <div x-show="!showRejectReason" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <!-- FORM SETUJUI -->
+                                <form :action="activeItem?.approveUrl" method="POST" :data-id="activeItem?.id" class="ajax-approve-modal-form m-0">
+                                    @csrf
+                                    <button type="submit" 
+                                            style="background-color: #059669 !important; color: #ffffff !important;"
+                                            class="w-full hover:opacity-90 active:scale-95 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+                                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                        <span>Setujui &amp; Teruskan ke Finance</span>
+                                    </button>
+                                </form>
+
+                                <!-- TOMBOL TOLAK -->
+                                <button type="button" 
+                                        @click="showRejectReason = true"
+                                        class="w-full bg-[#EF4444] hover:bg-red-600 active:scale-95 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+                                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    <span>Tolak Pengajuan</span>
                                 </button>
-                            </form>
+                            </div>
 
                             <!-- TOMBOL TOLAK & FORM PENOLAKAN -->
                             <div>
-                                <button type="button" 
-                                        x-show="!showRejectReason" 
-                                        @click="showRejectReason = true"
-                                        class="w-full bg-[#EF4444] hover:bg-red-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
-                                    <span>✕</span>
-                                    <span>Tolak Pengajuan</span>
-                                </button>
-
                                 <form x-show="showRejectReason" :action="activeItem?.rejectUrl" method="POST" class="p-4 bg-rose-50 border border-rose-200 rounded-2xl space-y-2.5">
                                     @csrf
                                     <input type="hidden" name="stage" value="atasan">
