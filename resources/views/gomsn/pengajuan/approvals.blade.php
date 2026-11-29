@@ -276,16 +276,16 @@
             @else
                 <!-- DESKTOP VIEW: Table List (hidden md:table / visible on desktop) -->
                 <div class="hidden md:block overflow-x-auto">
-                    <table class="w-full table-fixed text-left border-collapse text-xs">
+                    <table class="w-full text-left border-collapse text-xs">
                         <thead>
                             <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-700 font-extrabold uppercase tracking-wider text-[11px]">
-                                <th class="py-3.5 px-3 font-extrabold w-[9%] whitespace-nowrap">No. Pengajuan</th>
-                                <th class="py-3.5 px-3 font-extrabold w-[12%] whitespace-nowrap">Tanggal</th>
-                                <th class="py-3.5 px-3.5 font-extrabold w-[27%] whitespace-nowrap">Pengaju</th>
-                                <th class="py-3.5 px-2 font-extrabold text-center w-[8%] whitespace-nowrap">Jenis</th>
-                                <th class="py-3.5 px-2 font-extrabold text-center w-[14%] whitespace-nowrap">Detail Pengajuan</th>
-                                <th class="py-3.5 px-2 font-extrabold text-center w-[13%] whitespace-nowrap">Status</th>
-                                <th class="py-3.5 px-3 font-extrabold text-center w-[17%] whitespace-nowrap">Aksi</th>
+                                <th class="py-3.5 px-4 font-extrabold whitespace-nowrap">No. Pengajuan</th>
+                                <th class="py-3.5 px-4 font-extrabold whitespace-nowrap">Tanggal</th>
+                                <th class="py-3.5 px-4 font-extrabold whitespace-nowrap">Pengaju</th>
+                                <th class="py-3.5 px-3 font-extrabold text-center whitespace-nowrap">Jenis</th>
+                                <th class="py-3.5 px-3 font-extrabold text-center whitespace-nowrap">Detail Pengajuan</th>
+                                <th class="py-3.5 px-3 font-extrabold text-center whitespace-nowrap">Status</th>
+                                <th class="py-3.5 px-4 font-extrabold text-center whitespace-nowrap">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
@@ -339,38 +339,38 @@
                                 @endphp
                                 <tr id="pengajuan-{{ $item->id }}" data-pengajuan-row="{{ $item->id }}" class="hover:bg-teal-50/40 transition-colors scroll-mt-28">
                                     <!-- No. Pengajuan -->
-                                    <td class="py-3.5 px-3 whitespace-nowrap">
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
                                         <button type="button" @click="openDetail({{ json_encode($modalData) }})" class="inline-flex items-center text-xs font-extrabold text-[#155E63] hover:text-white bg-teal-50 hover:bg-[#155E63] border border-teal-200/80 px-2.5 py-1 rounded-lg transition cursor-pointer shadow-2xs">
                                             #{{ $item->id }}
                                         </button>
                                     </td>
 
                                     <!-- Tanggal -->
-                                    <td class="py-3.5 px-3 whitespace-nowrap text-slate-700">
+                                    <td class="py-3.5 px-4 whitespace-nowrap text-slate-700">
                                         <div class="font-semibold text-slate-800 text-xs leading-snug">{{ $item->created_at->format('d M Y') }}</div>
                                         <div class="text-[10.5px] text-slate-400 font-medium mt-0.5">{{ $item->created_at->format('H:i') }} WIB</div>
                                     </td>
 
                                     <!-- Pengaju -->
-                                    <td class="py-3.5 px-3.5 overflow-hidden">
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
                                         <button type="button" 
                                                 @click="openEmployee({{ json_encode($employeeData) }})"
-                                                class="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none w-full min-w-0">
+                                                class="flex items-center gap-3 text-left group cursor-pointer focus:outline-none">
                                             @if ($item->user?->avatar_url)
-                                                <img src="{{ $item->user->avatar_url }}" alt="" class="w-8.5 h-8.5 rounded-xl object-cover border border-slate-200 shadow-2xs shrink-0 group-hover:ring-2 group-hover:ring-teal-500 transition" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+                                                <img src="{{ $item->user->avatar_url }}" alt="" class="w-9 h-9 rounded-xl object-cover border border-slate-200 shadow-2xs shrink-0 group-hover:ring-2 group-hover:ring-teal-500 transition" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px; max-width: 36px; max-height: 36px; object-fit: cover;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
                                             @endif
-                                            <div class="w-8.5 h-8.5 rounded-xl bg-gradient-to-br from-[#155E63] to-slate-800 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs group-hover:ring-2 group-hover:ring-teal-500 transition" style="{{ $item->user?->avatar_url ? 'display:none;' : '' }}">
+                                            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#155E63] to-slate-800 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs group-hover:ring-2 group-hover:ring-teal-500 transition" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px; {{ $item->user?->avatar_url ? 'display:none;' : '' }}">
                                                 {{ $item->user?->initials ?? strtoupper(substr($item->user?->name ?? 'U', 0, 1)) }}
                                             </div>
-                                            <div class="min-w-0 flex-1 overflow-hidden">
-                                                <span class="font-bold text-slate-800 text-[13px] block truncate leading-tight group-hover:text-teal-700 transition">{{ $item->user?->name ?? 'Karyawan MSN' }}</span>
-                                                <span class="text-[10.5px] text-slate-400 block truncate leading-tight mt-0.5 group-hover:text-slate-500 transition">{{ $item->user?->employee_code ?: 'KR'.$item->user_id }} &bull; {{ $item->user?->division ?: '-' }}</span>
+                                            <div class="min-w-0">
+                                                <span class="font-bold text-slate-800 text-[13px] block leading-tight group-hover:text-teal-700 transition">{{ $item->user?->name ?? 'Karyawan MSN' }}</span>
+                                                <span class="text-[10.5px] text-slate-400 block leading-tight mt-0.5 group-hover:text-slate-500 transition">{{ $item->user?->employee_code ?: 'KR'.$item->user_id }} &bull; {{ $item->user?->division ?: '-' }}</span>
                                             </div>
                                         </button>
                                     </td>
 
                                     <!-- Jenis -->
-                                    <td class="py-3.5 px-2 text-center whitespace-nowrap">
+                                    <td class="py-3.5 px-3 text-center whitespace-nowrap">
                                         @if ($item->jenis === 'STOK')
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white shadow-2xs">Stok</span>
                                         @elseif ($item->jenis === 'DANA')
@@ -385,7 +385,7 @@
                                     </td>
 
                                     <!-- Detail -->
-                                    <td class="py-3.5 px-2 text-center whitespace-nowrap">
+                                    <td class="py-3.5 px-3 text-center whitespace-nowrap">
                                         <button type="button" 
                                                 @click="openDetail({{ json_encode($modalData) }})"
                                                 style="background: linear-gradient(135deg, #0284C7 0%, #2563EB 100%) !important; color: #ffffff !important;"
@@ -399,7 +399,7 @@
                                     </td>
 
                                     <!-- Status -->
-                                    <td class="py-3.5 px-2 text-center whitespace-nowrap" data-status-cell="{{ $item->id }}">
+                                    <td class="py-3.5 px-3 text-center whitespace-nowrap" data-status-cell="{{ $item->id }}">
                                         @if ($isApprovedStatus)
                                             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                 <span>✓</span>
@@ -419,7 +419,7 @@
                                     </td>
 
                                     <!-- Aksi -->
-                                    <td class="py-3.5 px-3 text-center whitespace-nowrap">
+                                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                         <div data-actions-cell="{{ $item->id }}" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                                             @if ($item->status === 'menunggu_atasan')
                                                 <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline ajax-approve-form" data-id="{{ $item->id }}">
