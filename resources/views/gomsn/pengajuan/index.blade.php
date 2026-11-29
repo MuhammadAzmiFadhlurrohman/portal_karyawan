@@ -684,6 +684,81 @@
             @if ($isCeoUser)
             <!-- KHUSUS CEO: STATISTIK PENGAJUAN PER KARYAWAN (BENTUK CARD SESUAI PERMINTAAN) -->
             <div class="space-y-4">
+                <style>
+                    /* Kartu Karyawan Modern Style (CEO Monitoring View) */
+                    .emp-overtime-card {
+                        background: #ffffff !important;
+                        border: 1px solid #e2e8f0 !important;
+                        border-radius: 24px !important;
+                        padding: 12px 14px !important;
+                        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04) !important;
+                        display: flex !important;
+                        flex-direction: row !important;
+                        align-items: stretch !important;
+                        position: relative !important;
+                        overflow: hidden !important;
+                        gap: 12px !important;
+                    }
+                    html.dark .emp-overtime-card {
+                        background: #131c2e !important;
+                        border-color: rgba(51, 65, 85, 0.85) !important;
+                        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4) !important;
+                    }
+                    .emp-overtime-photo-panel {
+                        width: 108px !important;
+                        min-width: 108px !important;
+                        max-width: 108px !important;
+                        height: 165px !important;
+                        min-height: 165px !important;
+                        max-height: 165px !important;
+                        border-radius: 18px 18px 45px 18px !important;
+                        flex-shrink: 0 !important;
+                        position: relative !important;
+                        overflow: hidden !important;
+                        display: flex !important;
+                        align-items: flex-end !important;
+                        justify-content: center !important;
+                        background: linear-gradient(145deg, #029990 0%, #038078 45%, #015c57 100%) !important;
+                    }
+                    .emp-overtime-photo-img {
+                        width: 100% !important;
+                        height: 165px !important;
+                        max-height: 165px !important;
+                        object-fit: contain !important;
+                        object-position: center bottom !important;
+                        display: block !important;
+                        pointer-events: none !important;
+                        filter: drop-shadow(0 8px 14px rgba(0,0,0,0.32)) !important;
+                    }
+                    @media (max-width: 640px) {
+                        .emp-overtime-card {
+                            flex-direction: row !important;
+                            padding: 10px !important;
+                            gap: 10px !important;
+                            border-radius: 20px !important;
+                        }
+                        .emp-overtime-photo-panel {
+                            width: 100px !important;
+                            min-width: 100px !important;
+                            max-width: 100px !important;
+                            height: 155px !important;
+                            min-height: 155px !important;
+                            max-height: 155px !important;
+                            border-radius: 16px 16px 38px 16px !important;
+                        }
+                        .emp-overtime-photo-img {
+                            height: 155px !important;
+                            max-height: 155px !important;
+                        }
+                    }
+                    /* 4 Kolom di Layar Monitor Besar / TV / Komputer Laptop Besar (>= 1400px) */
+                    @media (min-width: 1400px) {
+                        .emp-overtime-grid {
+                            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+                        }
+                    }
+                </style>
+
                 <div style="background: var(--gomsn-header-bg) !important;" class="gomsn-themed-banner px-4 sm:px-5 py-3.5 rounded-2xl flex items-center justify-between text-white shadow-xs">
                     <div class="flex items-center gap-2 font-bold text-sm">
                         <span class="text-[#18C4C4] font-extrabold">#</span>
@@ -701,7 +776,8 @@
                             $cardAvatar = $cardUser->avatar_url ?? null;
                             $cardInitials = $cardUser->initials ?? strtoupper(substr($cardUser->name ?? 'K', 0, 2));
                         @endphp
-                        <div class="emp-overtime-card {{ $stat['pending_count'] > 0 ? 'border-amber-300 ring-2 ring-amber-400/25 shadow-[0_8px_24px_rgba(245,158,11,0.12)]' : '' }} hover:shadow-[0_14px_32px_rgba(0,0,0,0.08)] hover:-translate-y-0.5 transition-all duration-300 group">
+                        <div class="emp-overtime-card {{ $stat['pending_count'] > 0 ? 'border-amber-300 ring-2 ring-amber-400/25 shadow-[0_8px_24px_rgba(245,158,11,0.12)]' : '' }} hover:shadow-[0_14px_32px_rgba(0,0,0,0.08)] hover:-translate-y-0.5 transition-all duration-300 group"
+                             style="position: relative; overflow: hidden; display: flex; flex-direction: row; align-items: stretch;">
                             <!-- Background Soft Ambient Wave Kanan -->
                             <svg class="absolute right-0 bottom-0 h-full w-2/5 pointer-events-none opacity-20" viewBox="0 0 200 200" fill="none" preserveAspectRatio="none">
                                 <circle cx="170" cy="170" r="130" fill="#2dd4bf" filter="blur(50px)"/>
@@ -709,8 +785,9 @@
                             </svg>
 
                             <!-- KIRI: Panel Foto Profil Modern dengan Kurva Organik -->
-                            <div class="emp-overtime-photo-panel select-none">
-                                <div class="absolute inset-0 pointer-events-none">
+                            <div class="emp-overtime-photo-panel select-none"
+                                 style="position: relative; overflow: hidden; width: 108px; min-width: 108px; max-width: 108px; height: 165px; min-height: 165px; max-height: 165px; border-radius: 18px 18px 45px 18px; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: center; background: linear-gradient(145deg, #029990 0%, #038078 45%, #015c57 100%);">
+                                <div class="absolute inset-0 pointer-events-none" style="position: absolute; inset: 0;">
                                     <div class="absolute -top-6 -left-6 w-24 h-24 rounded-full bg-teal-300/20 blur-xl"></div>
                                     <svg class="w-full h-full opacity-35" viewBox="0 0 200 240" fill="none" preserveAspectRatio="none">
                                         <circle cx="40" cy="190" r="110" stroke="rgba(255,255,255,0.25)" stroke-width="2"/>

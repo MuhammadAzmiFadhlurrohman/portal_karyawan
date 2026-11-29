@@ -625,6 +625,7 @@
             font-size: inherit !important;
         }
     </style>
+    @stack('styles')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-full bg-[#F8FAFC] text-slate-900 font-sans antialiased"
