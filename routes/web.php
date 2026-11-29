@@ -15,6 +15,7 @@ use App\Modules\Gomsn\Controllers\NetworkOdpController;
 use App\Http\Controllers\CoverageController;
 use App\Modules\Gomsn\Controllers\OvertimeController;
 use App\Modules\Gomsn\Controllers\PengajuanController;
+use App\Modules\Gomsn\Controllers\PengajuanStreamController;
 use App\Modules\Portal\Controllers\AuthController;
 use App\Modules\Portal\Controllers\EmployeeController;
 use App\Modules\Portal\Controllers\NotificationBroadcastController;
@@ -200,6 +201,7 @@ Route::middleware('auth')->group(function (): void {
     // ==========================================
 
     // Pengajuan Dana & Barang (§8.1)
+    Route::get('/gomsn/pengajuan/live-stream', [PengajuanStreamController::class, 'stream'])->name('gomsn.pengajuan.live-stream');
     Route::get('/gomsn/pengajuan', [PengajuanController::class, 'index'])->name('gomsn.pengajuan.index');
     Route::get('/gomsn/pengajuan-mobil', [CarUsageMonitoringController::class, 'index'])->name('gomsn.car-usage.index');
     Route::get('/gomsn/pengajuan/approvals', [PengajuanController::class, 'approvals'])->name('gomsn.pengajuan.approvals');

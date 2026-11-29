@@ -835,6 +835,7 @@
                     $navIsAtasan = $navUser && ($navCanApprovePengajuan || $navUser->can('gomsn.lembur.approve'));
                     $navIsFinance = $navUser && ($navUser->hasRole(['finance', 'admin', 'super_admin']) || $navUser->can('gomsn.pengajuan.approve_finance'));
                     $navPendingAtasanCount = 0;
+                    $navPendingFinanceCount = 0;
                     $navPendingLemburCount = 0;
                     $navPendingKoreksiCount = 0;
                     $navPendingLeaveHrdCount = 0;
@@ -845,6 +846,9 @@
                             $navQ->where('atasan_id', $navUser->id);
                         }
                         $navPendingAtasanCount = $navQ->count();
+                    }
+                    if ($navIsFinance) {
+                        $navPendingFinanceCount = \App\Models\Pengajuan::where('status', 'menunggu_finance')->count();
                     }
                     if ($navIsAtasan) {
                         $navLQ = \App\Models\Lembur::where('status', 'pending')->where('user_id', '!=', $navUser->id);
@@ -970,15 +974,24 @@
                     </div>
 
                     <div class="space-y-1">
-                        <!-- 1. Pengajuan Saya (Mandiri) -->
+                        <!-- 1. Pengajuan Saya (Mandiri) / Pengajuan -->
                         <a href="{{ route('gomsn.pengajuan.index') }}"
                            @if (request()->routeIs('gomsn.pengajuan.index') || request()->routeIs('gomsn.pengajuan.create') || (request()->routeIs('gomsn.pengajuan.show') && ! request()->routeIs('gomsn.pengajuan.approvals'))) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif
-                           class="flex items-center gap-3 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ (request()->routeIs('gomsn.pengajuan.index') || request()->routeIs('gomsn.pengajuan.create') || (request()->routeIs('gomsn.pengajuan.show') && ! request()->routeIs('gomsn.pengajuan.approvals'))) ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
-                            <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                            <span>{{ $navCanApprovePengajuan ? 'Pengajuan Saya' : 'Pengajuan' }}</span>
-                            @if (request()->routeIs('gomsn.pengajuan.index') || request()->routeIs('gomsn.pengajuan.create'))
-                            <span class="ml-auto w-2 h-2 rounded-full bg-white shadow-xs"></span>
-                            @endif
+                           class="flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ (request()->routeIs('gomsn.pengajuan.index') || request()->routeIs('gomsn.pengajuan.create') || (request()->routeIs('gomsn.pengajuan.show') && ! request()->routeIs('gomsn.pengajuan.approvals'))) ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                <span>{{ $navCanApprovePengajuan ? 'Pengajuan Saya' : 'Pengajuan' }}</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                @if ($navIsFinance)
+                                <span id="nav-badge-finance-pengajuan" class="{{ $navPendingFinanceCount > 0 ? '' : 'hidden' }} px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400 text-slate-900 shadow-xs">
+                                    {{ $navPendingFinanceCount }}
+                                </span>
+                                @endif
+                                @if (request()->routeIs('gomsn.pengajuan.index') || request()->routeIs('gomsn.pengajuan.create'))
+                                <span class="w-2 h-2 rounded-full bg-white shadow-xs"></span>
+                                @endif
+                            </div>
                         </a>
 
                         <!-- 2. Pengajuan Karyawan (Khusus Atasan — Tidak Muncul di Role HRD) -->
@@ -990,11 +1003,9 @@
                                 <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('gomsn.pengajuan.approvals') ? 'text-white' : 'text-amber-300' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 <span>Pengajuan Karyawan</span>
                             </div>
-                            @if ($navPendingAtasanCount > 0)
-                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400 text-slate-900 shadow-xs">
+                            <span id="nav-badge-atasan-pengajuan" class="{{ $navPendingAtasanCount > 0 ? '' : 'hidden' }} px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400 text-slate-900 shadow-xs">
                                 {{ $navPendingAtasanCount }}
                             </span>
-                            @endif
                         </a>
                         @endif
 
@@ -1661,7 +1672,7 @@
         }
 
         $mobilePengajuanUrl = $navCanApprovePengajuan ? route('gomsn.pengajuan.approvals') : route('gomsn.pengajuan.index');
-        $mobilePengajuanBadge = $navPendingAtasanCount ?? 0;
+        $mobilePengajuanBadge = $navCanApprovePengajuan ? ($navPendingAtasanCount ?? 0) : ($navPendingFinanceCount ?? 0);
     @endphp
 
     <div class="md:hidden fixed bottom-3 inset-x-3 sm:inset-x-6 max-w-md mx-auto z-40 pointer-events-none pt-4"
@@ -1711,9 +1722,7 @@
                          fill="none" stroke="currentColor" :stroke-width="isActive('pengajuan') ? '2.2' : '1.9'" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                     </svg>
-                    @if (!empty($mobilePengajuanBadge) && $mobilePengajuanBadge > 0)
-                        <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white"></span>
-                    @endif
+                    <span id="mobile-nav-badge-pengajuan" class="{{ (!empty($mobilePengajuanBadge) && $mobilePengajuanBadge > 0) ? '' : 'hidden' }} absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white"></span>
                 </div>
                 <span class="text-[11px] tracking-tight mt-0.5 leading-none transition-colors"
                       :class="isActive('pengajuan') ? 'font-black text-[#0f766e]' : 'font-semibold text-slate-700 group-hover:text-slate-900'">
@@ -2212,6 +2221,7 @@
         }
     </script>
     @include('layouts.partials.fcm-client')
+    @include('layouts.partials.pengajuan-sse-client')
     @endauth
 
     @stack('scripts')

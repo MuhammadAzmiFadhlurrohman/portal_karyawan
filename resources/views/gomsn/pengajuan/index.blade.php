@@ -303,7 +303,7 @@
                         <div class="hidden sm:flex items-center justify-between md:justify-end gap-2 shrink-0">
                             <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm font-semibold text-slate-600 shadow-2xs">
                                 <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
-                                <span>Total <strong class="text-slate-800 font-extrabold">{{ $pengajuanList->total() }}</strong> data</span>
+                                <span>Total <strong id="pengajuan-total-count" class="text-slate-800 font-extrabold">{{ $pengajuanList->total() }}</strong> data</span>
                             </span>
 
                             @if ($isSuperAdmin || $isFinance || $isAtasan)
@@ -399,315 +399,54 @@
                         <span>Daftar Pengajuan Karyawan</span>
                     </div>
                     <span class="text-xs font-semibold text-white/90 bg-white/10 px-2.5 py-1 rounded-full">
-                        Total: {{ $pengajuanList->total() }} data
+                        Total: <span id="pengajuan-header-total">{{ $pengajuanList->total() }}</span> data
                     </span>
                 </div>
 
-                @if ($pengajuanList->isEmpty())
-                    <div class="p-6 bg-slate-50/50">
-                        <div class="bg-white rounded-2xl border border-dashed border-slate-200 py-12 px-4 text-center">
-                            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                </svg>
-                            </div>
-                            <p class="text-sm font-bold text-slate-700">Tidak Ada Data Pengajuan</p>
-                            <p class="text-xs text-slate-400 mt-0.5">Belum ada data pengajuan karyawan yang sesuai dengan filter.</p>
+                <div id="pengajuan-empty-state" class="p-6 bg-slate-50/50 {{ $pengajuanList->isEmpty() ? '' : 'hidden' }}">
+                    <div class="bg-white rounded-2xl border border-dashed border-slate-200 py-12 px-4 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
                         </div>
+                        <p class="text-sm font-bold text-slate-700">Tidak Ada Data Pengajuan</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Belum ada data pengajuan karyawan yang sesuai dengan filter.</p>
                     </div>
-                @else
-                    <!-- DESKTOP VIEW: Table List (hidden md:table / visible on desktop) -->
-                    <div class="hidden md:block overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-xs min-w-[750px]">
-                            <thead>
-                                <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
-                                    <th class="py-3.5 px-4 font-bold">No. Pengajuan</th>
-                                    <th class="py-3.5 px-4 font-bold">Tanggal</th>
-                                    @if (! $isMyOwnView)
-                                    <th class="py-3.5 px-4 font-bold">Pemohon</th>
-                                    @endif
-                                    <th class="py-3.5 px-4 font-bold text-center">Jenis</th>
-                                    <th class="py-3.5 px-4 font-bold text-right">Total Pengajuan</th>
-                                    <th class="py-3.5 px-4 font-bold text-center">Status</th>
-                                    <th class="py-3.5 px-4 font-bold text-center w-28">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 bg-white">
-                                @foreach ($pengajuanList as $item)
-                                    @php
-                                        $isApproved = in_array($item->status, ['dicairkan', 'menunggu_bukti', 'selesai']);
-                                        $isRejected = ($item->status === 'ditolak');
-                                        
-                                        $modalData = [
-                                            'id' => $item->id,
-                                            'nomor' => $item->nomor_pengajuan,
-                                            'created_at' => $item->created_at->format('d M Y - H:i') . ' WIB',
-                                            'userName' => $item->user?->name ?? 'Karyawan MSN',
-                                            'userEmployeeCode' => $item->user?->employee_code ?? '',
-                                            'userDivision' => $item->user?->division ?? '-',
-                                            'atasanName' => $item->atasan?->name ?? ($item->user?->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum']) ? 'Pengajuan Mandiri' : 'Atasan Langsung'),
-                                            'jenis' => strtolower($item->jenis),
-                                            'keperluan' => $item->keperluan ?? '-',
-                                            'totalFormatted' => ($item->jenis === 'STOK' ? 'Stok Gudang' : 'Rp' . number_format((float) $item->total_nominal, 0, ',', '.')),
-                                            'totalNominal' => (float) $item->total_nominal,
-                                            'status' => $item->status,
-                                            'buktiTransferPath' => $item->bukti_transfer_path,
-                                            'buktiTransferUrl' => $item->bukti_transfer_url,
-                                            'rejectUrl' => route('gomsn.pengajuan.reject', $item->id),
-                                            'disburseUrl' => route('gomsn.pengajuan.disburse', $item->id),
-                                            'realizeUrl' => route('gomsn.pengajuan.realize', $item->id),
-                                            'userId' => $item->user_id,
-                                            'isOwner' => ($item->user_id === auth()->id()),
-                                            'nominalRealisasi' => (float) ($item->nominal_realisasi ?? $item->total_nominal),
-                                            'nominalRealisasiFormatted' => $item->nominal_realisasi !== null ? ('Rp' . number_format((float) $item->nominal_realisasi, 0, ',', '.')) : null,
-                                            'selisihRealisasi' => $item->selisih_realisasi !== null ? (float) $item->selisih_realisasi : null,
-                                            'selisihRealisasiFormatted' => $item->selisih_realisasi !== null ? ('Rp' . number_format((float) abs($item->selisih_realisasi), 0, ',', '.')) : null,
-                                            'buktiRealisasiPath' => $item->bukti_realisasi_path,
-                                            'buktiRealisasiUrl' => $item->bukti_realisasi_url,
-                                            'realisasiAt' => $item->realisasi_at?->format('d M Y - H:i') . ' WIB',
-                                            'realisasiNotes' => $item->realisasi_notes,
-                                            'details' => $item->getModalDetails(),
-                                        'personelList' => $item->getPersonelList(),
-                                        'personelList' => $item->getPersonelList(),
-                                        ];
-                                    @endphp
-                                    <tr id="pengajuan-{{ $item->id }}" data-pengajuan-row="{{ $item->id }}" class="hover:bg-teal-50/30 transition-colors scroll-mt-28">
-                                        <!-- No. Pengajuan -->
-                                        <td class="py-3.5 px-4 whitespace-nowrap">
-                                            <button type="button" @click="openModalWith({{ json_encode($modalData) }})" class="inline-flex items-center text-xs font-extrabold text-teal-700 hover:text-white bg-teal-50 hover:bg-teal-700 border border-teal-200/70 px-2.5 py-1 rounded-lg transition cursor-pointer shadow-2xs">
-                                                #{{ $item->id }}
-                                            </button>
-                                        </td>
+                </div>
 
-                                        <!-- Tanggal -->
-                                        <td class="py-3.5 px-4 whitespace-nowrap text-slate-700">
-                                            <div class="font-medium text-slate-800">{{ $item->created_at->format('d M Y') }}</div>
-                                            <div class="text-[10px] text-slate-400 font-sans mt-0.5">{{ $item->created_at->format('H:i') }} WIB</div>
-                                        </td>
-
-                                        @if (! $isMyOwnView)
-                                        <!-- Pemohon -->
-                                        <td class="py-3.5 px-4 whitespace-nowrap">
-                                            <div class="flex items-center gap-2.5">
-                                                @if ($item->user?->avatar_url)
-                                                    <img src="{{ $item->user->avatar_url }}" alt="" class="w-8 h-8 rounded-xl object-cover border border-slate-200 shadow-2xs shrink-0" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
-                                                @endif
-                                                <div class="w-8 h-8 rounded-xl bg-teal-600/10 text-teal-700 font-bold text-xs flex items-center justify-center shrink-0 border border-teal-500/20" style="{{ $item->user?->avatar_url ? 'display:none;' : '' }}">
-                                                    {{ $item->user?->initials ?? strtoupper(substr($item->user?->name ?? 'K', 0, 2)) }}
-                                                </div>
-                                                <div class="min-w-0">
-                                                    <span class="font-bold text-slate-800 block truncate leading-tight">{{ $item->user?->name ?? 'Karyawan MSN' }}</span>
-                                                    <span class="text-[10px] text-slate-400 block leading-tight mt-0.5">{{ $item->user?->employee_code ?: 'KR'.$item->user_id }} &bull; {{ $item->user?->division ?: '-' }}</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        @endif
-
-                                        <!-- Jenis -->
-                                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                            @if ($item->jenis === 'STOK')
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-2xs">Stok</span>
-                                            @elseif ($item->jenis === 'DANA')
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white shadow-2xs">Dana</span>
-                                            @elseif ($item->jenis === 'BELI')
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white shadow-2xs">Beli</span>
-                                            @else
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-600 text-white shadow-2xs">Permintaan</span>
-                                            @endif
-                                        </td>
-
-                                        <!-- Total Pengajuan -->
-                                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                                            @if ($item->jenis === 'STOK')
-                                                <span class="text-amber-700 font-semibold font-sans text-xs">Stok Gudang</span>
-                                            @else
-                                                <span class="font-mono font-bold text-slate-900 text-xs">Rp {{ number_format((float) $item->total_nominal, 0, ',', '.') }}</span>
-                                            @endif
-                                        </td>
-
-                                        <!-- Status -->
-                                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                            @if ($isApproved)
-                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                    Disetujui
-                                                </span>
-                                            @elseif ($isRejected)
-                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                                    Ditolak
-                                                </span>
-                                            @else
-                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                                    Menunggu
-                                                </span>
-                                            @endif
-                                        </td>
-
-                                        <!-- Aksi -->
-                                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                            <button type="button"
-                                                    @click="openModalWith({{ json_encode($modalData) }})"
-                                                    style="background: var(--gomsn-active-bg) !important; color: #ffffff !important;"
-                                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:opacity-90 text-white text-xs font-bold transition shadow-2xs cursor-pointer group">
-                                                <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                                </svg>
-                                                <span>Detail</span>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
+                <!-- DESKTOP VIEW: Table List (hidden md:table / visible on desktop) -->
+                <div id="pengajuan-desktop-table-wrapper" class="hidden md:block overflow-x-auto {{ $pengajuanList->isEmpty() ? 'hidden' : '' }}">
+                    <table class="w-full text-left border-collapse text-xs min-w-[750px]">
+                        <thead>
+                            <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
+                                <th class="py-3.5 px-4 font-bold">No. Pengajuan</th>
+                                <th class="py-3.5 px-4 font-bold">Tanggal</th>
+                                @if (! $isMyOwnView)
+                                <th class="py-3.5 px-4 font-bold">Pemohon</th>
+                                @endif
+                                <th class="py-3.5 px-4 font-bold text-center">Jenis</th>
+                                <th class="py-3.5 px-4 font-bold text-right">Total Pengajuan</th>
+                                <th class="py-3.5 px-4 font-bold text-center">Status</th>
+                                <th class="py-3.5 px-4 font-bold text-center w-28">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pengajuan-table-tbody" class="divide-y divide-slate-100 bg-white">
+                            @foreach ($pengajuanList as $item)
+                                @include('gomsn.pengajuan.partials.finance_row', ['item' => $item, 'isMyOwnView' => $isMyOwnView])
+                            @endforeach
+                        </tbody>
                         </table>
                     </div>
 
                     <!-- MOBILE VIEW: Card Grid (md:hidden) -->
-                    <div class="md:hidden p-4 sm:p-5 bg-slate-50/50">
-                        <div class="space-y-4">
+                    <div id="pengajuan-mobile-wrapper" class="md:hidden p-4 sm:p-5 bg-slate-50/50 {{ $pengajuanList->isEmpty() ? 'hidden' : '' }}">
+                        <div id="pengajuan-mobile-container" class="space-y-4">
                             @foreach ($pengajuanList as $item)
-                                @php
-                                    $isApproved = in_array($item->status, ['dicairkan', 'menunggu_bukti', 'selesai']);
-                                    $isRejected = ($item->status === 'ditolak');
-                                    
-                                    $modalData = [
-                                        'id' => $item->id,
-                                        'nomor' => $item->nomor_pengajuan,
-                                        'created_at' => $item->created_at->format('d M Y - H:i') . ' WIB',
-                                        'userName' => $item->user?->name ?? 'Karyawan MSN',
-                                        'userEmployeeCode' => $item->user?->employee_code ?? '',
-                                        'userDivision' => $item->user?->division ?? '-',
-                                        'atasanName' => $item->atasan?->name ?? ($item->user?->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum']) ? 'Pengajuan Mandiri' : 'Atasan Langsung'),
-                                        'jenis' => strtolower($item->jenis),
-                                        'keperluan' => $item->keperluan ?? '-',
-                                        'totalFormatted' => ($item->jenis === 'STOK' ? 'Stok Gudang' : 'Rp' . number_format((float) $item->total_nominal, 0, ',', '.')),
-                                        'totalNominal' => (float) $item->total_nominal,
-                                        'status' => $item->status,
-                                        'buktiTransferPath' => $item->bukti_transfer_path,
-                                        'buktiTransferUrl' => $item->bukti_transfer_url,
-                                        'rejectUrl' => route('gomsn.pengajuan.reject', $item->id),
-                                        'disburseUrl' => route('gomsn.pengajuan.disburse', $item->id),
-                                        'realizeUrl' => route('gomsn.pengajuan.realize', $item->id),
-                                        'userId' => $item->user_id,
-                                        'isOwner' => ($item->user_id === auth()->id()),
-                                        'nominalRealisasi' => (float) ($item->nominal_realisasi ?? $item->total_nominal),
-                                        'nominalRealisasiFormatted' => $item->nominal_realisasi !== null ? ('Rp' . number_format((float) $item->nominal_realisasi, 0, ',', '.')) : null,
-                                        'selisihRealisasi' => $item->selisih_realisasi !== null ? (float) $item->selisih_realisasi : null,
-                                        'selisihRealisasiFormatted' => $item->selisih_realisasi !== null ? ('Rp' . number_format((float) abs($item->selisih_realisasi), 0, ',', '.')) : null,
-                                        'buktiRealisasiPath' => $item->bukti_realisasi_path,
-                                        'buktiRealisasiUrl' => $item->bukti_realisasi_url,
-                                        'realisasiAt' => $item->realisasi_at?->format('d M Y - H:i') . ' WIB',
-                                        'realisasiNotes' => $item->realisasi_notes,
-                                        'details' => $item->getModalDetails(),
-                                        'personelList' => $item->getPersonelList(),
-                                        'personelList' => $item->getPersonelList(),
-                                    ];
-                                @endphp
-
-                                <div id="pengajuan-card-{{ $item->id }}" data-pengajuan-row="{{ $item->id }}" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-teal-300/80 transition-all duration-200 flex flex-col justify-between p-4 sm:p-5 gap-3.5 scroll-mt-28">
-                                    <!-- Top Row: ID & Badges -->
-                                    <div>
-                                        <div class="flex items-start justify-between gap-2.5 mb-3.5">
-                                            <div class="min-w-0">
-                                                <button type="button" @click="openModalWith({{ json_encode($modalData) }})" class="inline-flex items-center gap-1.5 text-left group cursor-pointer">
-                                                    <span class="text-sm font-extrabold text-teal-700 group-hover:text-white bg-teal-50 group-hover:bg-teal-700 border border-teal-200/80 px-2.5 py-1 rounded-xl transition">#{{ $item->id }}</span>
-                                                </button>
-                                                <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-1.5 font-medium">
-                                                    <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                        <circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2"/>
-                                                    </svg>
-                                                    <span>{{ $item->created_at->format('d M Y, H:i') }} WIB</span>
-                                                </div>
-                                            </div>
-
-                                            <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                                                @if ($item->jenis === 'STOK')
-                                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-2xs">Stok</span>
-                                                @elseif ($item->jenis === 'DANA')
-                                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-2xs">Dana</span>
-                                                @elseif ($item->jenis === 'BELI')
-                                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-blue-600 text-white shadow-2xs">Beli</span>
-                                                @else
-                                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-cyan-600 text-white shadow-2xs">Permintaan</span>
-                                                @endif
-
-                                                @if ($isApproved)
-                                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                        Disetujui
-                                                    </span>
-                                                @elseif ($isRejected)
-                                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                                        Ditolak
-                                                    </span>
-                                                @else
-                                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                                        Menunggu
-                                                    </span>
-                                                @endif
-                                            </div>
-                                        </div>
-
-                                        <!-- Applicant & Nominal Box -->
-                                        <div class="bg-slate-50/90 rounded-xl p-3.5 border border-slate-200/80 flex items-center justify-between gap-3 shadow-2xs">
-                                            <div class="flex items-center gap-3 min-w-0">
-                                                @if ($item->user?->avatar_url)
-                                                    <img src="{{ $item->user->avatar_url }}" alt="" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-2xs shrink-0" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
-                                                @endif
-                                                <div class="w-10 h-10 rounded-xl bg-teal-600/10 text-teal-700 font-bold text-sm flex items-center justify-center shrink-0 border border-teal-500/20" style="{{ $item->user?->avatar_url ? 'display:none;' : '' }}">
-                                                    {{ $item->user?->initials ?? strtoupper(substr($item->user?->name ?? 'K', 0, 2)) }}
-                                                </div>
-                                                <div class="min-w-0">
-                                                    <button type="button" @click="openModalWith({{ json_encode($modalData) }})" class="text-sm font-bold text-slate-800 hover:text-teal-700 truncate block text-left cursor-pointer">
-                                                        {{ $item->user?->name ?? 'Karyawan MSN' }}
-                                                    </button>
-                                                    <span class="text-xs text-slate-500 block truncate mt-0.5">
-                                                        {{ $item->user?->employee_code ?? '-' }} &bull; {{ $item->user?->division ?? 'Umum' }}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div class="text-right shrink-0">
-                                                <span class="text-[11px] uppercase tracking-wider font-bold text-slate-500 block">Nilai</span>
-                                                @if ($item->jenis === 'STOK')
-                                                    <span class="text-sm font-extrabold text-amber-600">Stok Gudang</span>
-                                                @else
-                                                    <span class="text-sm sm:text-base font-extrabold text-slate-900 font-mono">
-                                                        Rp {{ number_format((float) $item->total_nominal, 0, ',', '.') }}
-                                                    </span>
-                                                @endif
-                                            </div>
-                                        </div>
-
-                                        @if ($item->keperluan)
-                                            <p class="text-xs sm:text-[13px] text-slate-700 line-clamp-2 mt-3 leading-relaxed" title="{{ $item->keperluan }}">
-                                                <span class="font-bold text-slate-500">Keperluan:</span> {{ $item->keperluan }}
-                                            </p>
-                                        @endif
-                                    </div>
-
-                                    <!-- Bottom Actions -->
-                                    <div class="pt-3 border-t border-slate-200/80 flex items-center justify-end gap-2">
-                                        <button type="button"
-                                                @click="openModalWith({{ json_encode($modalData) }})"
-                                                style="background: var(--gomsn-active-bg) !important; color: #ffffff !important;"
-                                                class="w-full sm:w-auto hover:opacity-90 text-white font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-xl shadow-2xs transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
-                                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                            </svg>
-                                            <span>Lihat Detail</span>
-                                        </button>
-                                    </div>
-                                </div>
+                                @include('gomsn.pengajuan.partials.finance_card', ['item' => $item])
                             @endforeach
                         </div>
                     </div>
-                @endif
 
                 @if ($pengajuanList->hasPages())
                 <div class="p-4 border-t border-slate-200 bg-white">
@@ -1998,6 +1737,96 @@
                     });
                 }
             });
+        });
+
+        // Realtime SSE Listener for Finance Submissions
+        window.addEventListener('live-pengajuan-finance', function(e) {
+            const data = e.detail;
+            if (!data) return;
+
+            const rowId = 'pengajuan-' + data.id;
+            const cardId = 'pengajuan-card-' + data.id;
+            const existingRow = document.getElementById(rowId);
+            const existingCard = document.getElementById(cardId);
+
+            // Update or Prepend Desktop Table Row
+            if (existingRow && data.row_html) {
+                existingRow.outerHTML = data.row_html;
+                const updated = document.getElementById(rowId);
+                if (updated) {
+                    updated.classList.add('highlight-approved-row');
+                    setTimeout(() => updated.classList.remove('highlight-approved-row'), 4000);
+                }
+            } else if (!existingRow && data.status === 'menunggu_finance' && data.row_html) {
+                const emptyState = document.getElementById('pengajuan-empty-state');
+                if (emptyState) emptyState.classList.add('hidden');
+
+                const desktopWrapper = document.getElementById('pengajuan-desktop-table-wrapper');
+                if (desktopWrapper) desktopWrapper.classList.remove('hidden');
+
+                const tbody = document.getElementById('pengajuan-table-tbody');
+                if (tbody) {
+                    tbody.insertAdjacentHTML('afterbegin', data.row_html);
+                    const newRow = document.getElementById(rowId);
+                    if (newRow) {
+                        newRow.classList.add('highlight-approved-row');
+                        setTimeout(() => newRow.classList.remove('highlight-approved-row'), 4000);
+                    }
+                }
+            }
+
+            // Update or Prepend Mobile Card
+            if (existingCard && data.card_html) {
+                existingCard.outerHTML = data.card_html;
+                const updatedCard = document.getElementById(cardId);
+                if (updatedCard) {
+                    updatedCard.classList.add('highlight-approved-row');
+                    setTimeout(() => updatedCard.classList.remove('highlight-approved-row'), 4000);
+                }
+            } else if (!existingCard && data.status === 'menunggu_finance' && data.card_html) {
+                const mobileWrapper = document.getElementById('pengajuan-mobile-wrapper');
+                if (mobileWrapper) mobileWrapper.classList.remove('hidden');
+
+                const mobileContainer = document.getElementById('pengajuan-mobile-container');
+                if (mobileContainer) {
+                    mobileContainer.insertAdjacentHTML('afterbegin', data.card_html);
+                    const newCard = document.getElementById(cardId);
+                    if (newCard) {
+                        newCard.classList.add('highlight-approved-row');
+                        setTimeout(() => newCard.classList.remove('highlight-approved-row'), 4000);
+                    }
+                }
+            }
+
+            // Update Total Count
+            if (data.status === 'menunggu_finance' && !existingRow) {
+                const totalCountEl = document.getElementById('pengajuan-total-count');
+                if (totalCountEl) {
+                    const currentTotal = parseInt(totalCountEl.innerText.trim(), 10) || 0;
+                    totalCountEl.innerText = currentTotal + 1;
+                }
+                const headerTotalEl = document.getElementById('pengajuan-header-total');
+                if (headerTotalEl) {
+                    const currentHeaderTotal = parseInt(headerTotalEl.innerText.trim(), 10) || 0;
+                    headerTotalEl.innerText = currentHeaderTotal + 1;
+                }
+            }
+
+            // Toast Alert for new finance submission
+            if (data.notification && data.status === 'menunggu_finance' && !existingRow) {
+                if (typeof window.showToast === 'function') {
+                    window.showToast('info', data.notification.message, data.notification.title);
+                } else if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'info',
+                        title: data.notification.message,
+                        timer: 4500,
+                        showConfirmButton: false
+                    });
+                }
+            }
         });
     </script>
     @endpush
