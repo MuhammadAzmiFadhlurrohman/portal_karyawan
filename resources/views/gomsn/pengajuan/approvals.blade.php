@@ -283,9 +283,9 @@
                                 <th class="py-3.5 px-4 font-bold">Tanggal</th>
                                 <th class="py-3.5 px-4 font-bold">Pengaju</th>
                                 <th class="py-3.5 px-4 font-bold text-center">Jenis</th>
-                                <th class="py-3.5 px-4 font-bold text-right">Total Pengajuan</th>
+                                <th class="py-3.5 px-4 font-bold text-center">Detail</th>
                                 <th class="py-3.5 px-4 font-bold text-center">Status</th>
-                                <th class="py-3.5 px-4 font-bold text-center w-48">Aksi</th>
+                                <th class="py-3.5 px-4 font-bold text-center w-44">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
@@ -384,13 +384,18 @@
                                         @endif
                                     </td>
 
-                                    <!-- Total Pengajuan -->
-                                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                                        @if ($item->jenis === 'STOK')
-                                            <span class="text-amber-700 font-semibold font-sans text-xs">Stok Gudang</span>
-                                        @else
-                                            <span class="font-mono font-bold text-slate-900 text-xs">Rp {{ number_format((float) $item->total_nominal, 0, ',', '.') }}</span>
-                                        @endif
+                                    <!-- Detail -->
+                                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                        <button type="button" 
+                                                @click="openDetail({{ json_encode($modalData) }})"
+                                                style="background: linear-gradient(135deg, #0284C7 0%, #2563EB 100%) !important; color: #ffffff !important;"
+                                                class="hover:opacity-90 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
+                                            <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                            </svg>
+                                            <span>Detail</span>
+                                        </button>
                                     </td>
 
                                     <!-- Status -->
@@ -415,42 +420,29 @@
 
                                     <!-- Aksi -->
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                        <div class="flex items-center justify-center gap-1.5">
-                                            <button type="button" 
-                                                    @click="openDetail({{ json_encode($modalData) }})"
-                                                    style="background: linear-gradient(135deg, #0284C7 0%, #2563EB 100%) !important; color: #ffffff !important;"
-                                                    class="hover:opacity-90 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
-                                                <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                                </svg>
-                                                <span>Detail</span>
-                                            </button>
-
-                                            <div data-actions-cell="{{ $item->id }}" class="inline-flex items-center gap-1.5">
-                                                @if ($item->status === 'menunggu_atasan')
-                                                    <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline ajax-approve-form" data-id="{{ $item->id }}">
-                                                        @csrf
-                                                        <button type="submit" 
-                                                                style="background-color: #059669 !important; color: #ffffff !important;"
-                                                                class="hover:opacity-90 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
-                                                            <span>✓</span>
-                                                            <span>Setujui</span>
-                                                        </button>
-                                                    </form>
-                                                    <button type="button" 
-                                                            @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
-                                                            class="hover:bg-rose-100 text-rose-700 font-bold text-xs px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
-                                                        <span>✕</span>
-                                                        <span>Tolak</span>
+                                        <div data-actions-cell="{{ $item->id }}" class="inline-flex items-center justify-center gap-1.5">
+                                            @if ($item->status === 'menunggu_atasan')
+                                                <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline ajax-approve-form" data-id="{{ $item->id }}">
+                                                    @csrf
+                                                    <button type="submit" 
+                                                            style="background-color: #059669 !important; color: #ffffff !important;"
+                                                            class="hover:opacity-90 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
+                                                        <span>✓</span>
+                                                        <span>Setujui</span>
                                                     </button>
-                                                @else
-                                                    <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                                                        <span>Sudah diproses</span>
-                                                    </span>
-                                                @endif
-                                            </div>
+                                                </form>
+                                                <button type="button" 
+                                                        @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
+                                                        class="hover:bg-rose-100 text-rose-700 font-bold text-xs px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
+                                                    <span>✕</span>
+                                                    <span>Tolak</span>
+                                                </button>
+                                            @else
+                                                <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
+                                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                                    <span>Sudah diproses</span>
+                                                </span>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
