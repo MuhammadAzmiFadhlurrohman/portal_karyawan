@@ -276,16 +276,16 @@
             @else
                 <!-- DESKTOP VIEW: Table List (hidden md:table / visible on desktop) -->
                 <div class="hidden md:block overflow-x-auto">
-                    <table class="w-full table-fixed text-left border-collapse text-xs min-w-[950px]">
+                    <table class="w-full table-fixed text-left border-collapse text-xs">
                         <thead>
-                            <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-700 font-extrabold uppercase tracking-wider text-[11.5px]">
-                                <th class="py-4 px-5 font-extrabold w-[12%] whitespace-nowrap">No. Pengajuan</th>
-                                <th class="py-4 px-5 font-extrabold w-[14%] whitespace-nowrap">Tanggal</th>
-                                <th class="py-4 px-5 font-extrabold w-[23%] whitespace-nowrap">Pengaju</th>
-                                <th class="py-4 px-3 font-extrabold text-center w-[11%] whitespace-nowrap">Jenis</th>
-                                <th class="py-4 px-3 font-extrabold text-center w-[14%] whitespace-nowrap">Detail Pengajuan</th>
-                                <th class="py-4 px-3 font-extrabold text-center w-[12%] whitespace-nowrap">Status</th>
-                                <th class="py-4 px-4 font-extrabold text-center w-[14%] whitespace-nowrap">Aksi</th>
+                            <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-700 font-extrabold uppercase tracking-wider text-[11px]">
+                                <th class="py-3.5 px-3 font-extrabold w-[9%] whitespace-nowrap">No. Pengajuan</th>
+                                <th class="py-3.5 px-3 font-extrabold w-[12%] whitespace-nowrap">Tanggal</th>
+                                <th class="py-3.5 px-3.5 font-extrabold w-[27%] whitespace-nowrap">Pengaju</th>
+                                <th class="py-3.5 px-2 font-extrabold text-center w-[8%] whitespace-nowrap">Jenis</th>
+                                <th class="py-3.5 px-2 font-extrabold text-center w-[14%] whitespace-nowrap">Detail Pengajuan</th>
+                                <th class="py-3.5 px-2 font-extrabold text-center w-[13%] whitespace-nowrap">Status</th>
+                                <th class="py-3.5 px-3 font-extrabold text-center w-[17%] whitespace-nowrap">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
@@ -339,58 +339,58 @@
                                 @endphp
                                 <tr id="pengajuan-{{ $item->id }}" data-pengajuan-row="{{ $item->id }}" class="hover:bg-teal-50/40 transition-colors scroll-mt-28">
                                     <!-- No. Pengajuan -->
-                                    <td class="py-4.5 sm:py-5 px-5 whitespace-nowrap">
-                                        <button type="button" @click="openDetail({{ json_encode($modalData) }})" class="inline-flex items-center text-[12.5px] font-extrabold text-[#155E63] hover:text-white bg-teal-50 hover:bg-[#155E63] border border-teal-200/80 px-3 py-1.5 rounded-xl transition cursor-pointer shadow-2xs">
+                                    <td class="py-3.5 px-3 whitespace-nowrap">
+                                        <button type="button" @click="openDetail({{ json_encode($modalData) }})" class="inline-flex items-center text-xs font-extrabold text-[#155E63] hover:text-white bg-teal-50 hover:bg-[#155E63] border border-teal-200/80 px-2.5 py-1 rounded-lg transition cursor-pointer shadow-2xs">
                                             #{{ $item->id }}
                                         </button>
                                     </td>
 
                                     <!-- Tanggal -->
-                                    <td class="py-4.5 sm:py-5 px-5 whitespace-nowrap text-slate-700">
-                                        <div class="font-semibold text-slate-800 text-[13px] leading-snug">{{ $item->created_at->format('d M Y') }}</div>
-                                        <div class="text-[11px] text-slate-400 font-medium mt-0.5">{{ $item->created_at->format('H:i') }} WIB</div>
+                                    <td class="py-3.5 px-3 whitespace-nowrap text-slate-700">
+                                        <div class="font-semibold text-slate-800 text-xs leading-snug">{{ $item->created_at->format('d M Y') }}</div>
+                                        <div class="text-[10.5px] text-slate-400 font-medium mt-0.5">{{ $item->created_at->format('H:i') }} WIB</div>
                                     </td>
 
                                     <!-- Pengaju -->
-                                    <td class="py-4.5 sm:py-5 px-5 overflow-hidden">
+                                    <td class="py-3.5 px-3.5 overflow-hidden">
                                         <button type="button" 
                                                 @click="openEmployee({{ json_encode($employeeData) }})"
-                                                class="flex items-center gap-3 text-left group cursor-pointer focus:outline-none w-full min-w-0">
+                                                class="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none w-full min-w-0">
                                             @if ($item->user?->avatar_url)
-                                                <img src="{{ $item->user->avatar_url }}" alt="" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-slate-200 shadow-2xs shrink-0 group-hover:ring-2 group-hover:ring-teal-500 transition" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+                                                <img src="{{ $item->user->avatar_url }}" alt="" class="w-8.5 h-8.5 rounded-xl object-cover border border-slate-200 shadow-2xs shrink-0 group-hover:ring-2 group-hover:ring-teal-500 transition" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
                                             @endif
-                                            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#155E63] to-slate-800 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-2xs group-hover:ring-2 group-hover:ring-teal-500 transition" style="{{ $item->user?->avatar_url ? 'display:none;' : '' }}">
+                                            <div class="w-8.5 h-8.5 rounded-xl bg-gradient-to-br from-[#155E63] to-slate-800 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs group-hover:ring-2 group-hover:ring-teal-500 transition" style="{{ $item->user?->avatar_url ? 'display:none;' : '' }}">
                                                 {{ $item->user?->initials ?? strtoupper(substr($item->user?->name ?? 'U', 0, 1)) }}
                                             </div>
                                             <div class="min-w-0 flex-1 overflow-hidden">
-                                                <span class="font-bold text-slate-800 text-[13.5px] block truncate leading-tight group-hover:text-teal-700 transition">{{ $item->user?->name ?? 'Karyawan MSN' }}</span>
-                                                <span class="text-[11px] text-slate-400 block truncate leading-tight mt-1 group-hover:text-slate-500 transition">{{ $item->user?->employee_code ?: 'KR'.$item->user_id }} &bull; {{ $item->user?->division ?: '-' }}</span>
+                                                <span class="font-bold text-slate-800 text-[13px] block truncate leading-tight group-hover:text-teal-700 transition">{{ $item->user?->name ?? 'Karyawan MSN' }}</span>
+                                                <span class="text-[10.5px] text-slate-400 block truncate leading-tight mt-0.5 group-hover:text-slate-500 transition">{{ $item->user?->employee_code ?: 'KR'.$item->user_id }} &bull; {{ $item->user?->division ?: '-' }}</span>
                                             </div>
                                         </button>
                                     </td>
 
                                     <!-- Jenis -->
-                                    <td class="py-4.5 sm:py-5 px-3 text-center whitespace-nowrap">
+                                    <td class="py-3.5 px-2 text-center whitespace-nowrap">
                                         @if ($item->jenis === 'STOK')
-                                            <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-2xs">Stok</span>
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white shadow-2xs">Stok</span>
                                         @elseif ($item->jenis === 'DANA')
-                                            <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-2xs">Dana</span>
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500 text-white shadow-2xs">Dana</span>
                                         @elseif ($item->jenis === 'BELI')
-                                            <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-blue-600 text-white shadow-2xs">Beli</span>
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-600 text-white shadow-2xs">Beli</span>
                                         @elseif ($item->jenis === 'PERMINTAAN')
-                                            <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-cyan-600 text-white shadow-2xs">Permintaan</span>
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-600 text-white shadow-2xs">Permintaan</span>
                                         @else
-                                            <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-2xs">Stok</span>
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white shadow-2xs">Stok</span>
                                         @endif
                                     </td>
 
                                     <!-- Detail -->
-                                    <td class="py-4.5 sm:py-5 px-3 text-center whitespace-nowrap">
+                                    <td class="py-3.5 px-2 text-center whitespace-nowrap">
                                         <button type="button" 
                                                 @click="openDetail({{ json_encode($modalData) }})"
                                                 style="background: linear-gradient(135deg, #0284C7 0%, #2563EB 100%) !important; color: #ffffff !important;"
-                                                class="hover:opacity-90 hover:shadow-xs active:scale-95 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-2xs transition inline-flex items-center gap-1.5 cursor-pointer">
-                                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                class="hover:opacity-90 hover:shadow-xs active:scale-95 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
+                                            <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                             </svg>
@@ -399,46 +399,46 @@
                                     </td>
 
                                     <!-- Status -->
-                                    <td class="py-4.5 sm:py-5 px-3 text-center whitespace-nowrap" data-status-cell="{{ $item->id }}">
+                                    <td class="py-3.5 px-2 text-center whitespace-nowrap" data-status-cell="{{ $item->id }}">
                                         @if ($isApprovedStatus)
-                                            <span class="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                 <span>✓</span>
                                                 <span>Disetujui</span>
                                             </span>
                                         @elseif ($item->status === 'ditolak')
-                                            <span class="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                                                 <span>✕</span>
                                                 <span>Ditolak</span>
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                                 <span>Menunggu</span>
                                             </span>
                                         @endif
                                     </td>
 
                                     <!-- Aksi -->
-                                    <td class="py-4.5 sm:py-5 px-4 text-center whitespace-nowrap">
-                                        <div data-actions-cell="{{ $item->id }}" class="inline-flex items-center justify-center gap-2">
+                                    <td class="py-3.5 px-3 text-center whitespace-nowrap">
+                                        <div data-actions-cell="{{ $item->id }}" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                                             @if ($item->status === 'menunggu_atasan')
                                                 <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline ajax-approve-form" data-id="{{ $item->id }}">
                                                     @csrf
                                                     <button type="submit" 
                                                             style="background-color: #059669 !important; color: #ffffff !important;"
-                                                            class="hover:opacity-90 active:scale-95 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-2xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                                                            class="hover:opacity-90 active:scale-95 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
                                                         <span>✓</span>
                                                         <span>Setujui</span>
                                                     </button>
                                                 </form>
                                                 <button type="button" 
                                                         @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
-                                                        class="hover:bg-rose-100 active:scale-95 text-rose-700 font-bold text-xs px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1.5 cursor-pointer">
+                                                        class="hover:bg-rose-100 active:scale-95 text-rose-700 font-bold text-xs px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
                                                     <span>✕</span>
                                                     <span>Tolak</span>
                                                 </button>
                                             @else
-                                                <span class="inline-flex items-center gap-1.5 text-xs text-slate-400 font-semibold px-3.5 py-1.5 rounded-xl bg-slate-50 border border-slate-100">
+                                                <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-semibold px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100">
                                                     <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                                     <span>Sudah diproses</span>
                                                 </span>
