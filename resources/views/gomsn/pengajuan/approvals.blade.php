@@ -276,16 +276,16 @@
             @else
                 <!-- DESKTOP VIEW: Table List (hidden md:table / visible on desktop) -->
                 <div class="hidden md:block overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs min-w-[850px]">
+                    <table class="w-full table-fixed text-left border-collapse text-xs min-w-[900px]">
                         <thead>
                             <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
-                                <th class="py-3.5 px-4 font-bold">No. Pengajuan</th>
-                                <th class="py-3.5 px-4 font-bold">Tanggal</th>
-                                <th class="py-3.5 px-4 font-bold">Pengaju</th>
-                                <th class="py-3.5 px-4 font-bold text-center">Jenis</th>
-                                <th class="py-3.5 px-4 font-bold text-center">Detail Pengajuan</th>
-                                <th class="py-3.5 px-4 font-bold text-center">Status</th>
-                                <th class="py-3.5 px-4 font-bold text-center w-44">Aksi</th>
+                                <th class="py-3.5 px-4 font-bold w-[12%]">No. Pengajuan</th>
+                                <th class="py-3.5 px-4 font-bold w-[14%]">Tanggal</th>
+                                <th class="py-3.5 px-4 font-bold w-[22%]">Pengaju</th>
+                                <th class="py-3.5 px-4 font-bold text-center w-[10%]">Jenis</th>
+                                <th class="py-3.5 px-4 font-bold text-center w-[14%]">Detail Pengajuan</th>
+                                <th class="py-3.5 px-4 font-bold text-center w-[12%]">Status</th>
+                                <th class="py-3.5 px-4 font-bold text-center w-[16%]">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
@@ -352,19 +352,19 @@
                                     </td>
 
                                     <!-- Pengaju -->
-                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                    <td class="py-3.5 px-4 overflow-hidden">
                                         <button type="button" 
                                                 @click="openEmployee({{ json_encode($employeeData) }})"
-                                                class="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none">
+                                                class="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none w-full min-w-0">
                                             @if ($item->user?->avatar_url)
                                                 <img src="{{ $item->user->avatar_url }}" alt="" class="w-8 h-8 rounded-xl object-cover border border-slate-200 shadow-2xs shrink-0 group-hover:ring-2 group-hover:ring-teal-500 transition" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
                                             @endif
                                             <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#155E63] to-slate-800 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs group-hover:ring-2 group-hover:ring-teal-500 transition" style="{{ $item->user?->avatar_url ? 'display:none;' : '' }}">
                                                 {{ $item->user?->initials ?? strtoupper(substr($item->user?->name ?? 'U', 0, 1)) }}
                                             </div>
-                                            <div class="min-w-0">
+                                            <div class="min-w-0 flex-1 overflow-hidden">
                                                 <span class="font-bold text-slate-800 block truncate leading-tight group-hover:text-teal-700 transition">{{ $item->user?->name ?? 'Karyawan MSN' }}</span>
-                                                <span class="text-[10px] text-slate-400 block leading-tight mt-0.5 group-hover:text-slate-500 transition">{{ $item->user?->employee_code ?: 'KR'.$item->user_id }} &bull; {{ $item->user?->division ?: '-' }}</span>
+                                                <span class="text-[10px] text-slate-400 block truncate leading-tight mt-0.5 group-hover:text-slate-500 transition">{{ $item->user?->employee_code ?: 'KR'.$item->user_id }} &bull; {{ $item->user?->division ?: '-' }}</span>
                                             </div>
                                         </button>
                                     </td>
