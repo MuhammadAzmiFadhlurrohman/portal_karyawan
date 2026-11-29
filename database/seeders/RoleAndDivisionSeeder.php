@@ -211,7 +211,7 @@ class RoleAndDivisionSeeder extends Seeder
                 'nik' => '3204010000000001',
                 'division' => 'Executive',
                 'position' => 'Chief Executive Officer',
-                'roles' => ['ceo', 'atasan'],
+                'roles' => ['ceo'],
                 'supervisor_id' => null,
             ],
             // 2. Admin (IT & Sistem)

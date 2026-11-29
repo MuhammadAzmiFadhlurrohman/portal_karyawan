@@ -273,8 +273,22 @@
                                 </div>
                             </div>
 
-                            <!-- Status Dropdown (Quick Update) -->
+                            <!-- Status (Quick Update for Admin, Read-only Badge for CEO) -->
                             <div class="shrink-0">
+                                @if (auth()->user() && auth()->user()->hasRole('ceo'))
+                                <span class="text-xs font-bold rounded-full px-2.5 py-1 border shadow-2xs inline-block text-center
+                                    {{ $row['status'] === 'present' ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 
+                                      ($row['status'] === 'late' ? 'bg-amber-50 text-amber-700 border-amber-300' : 
+                                      ($row['status'] === 'absent' ? 'bg-rose-50 text-rose-700 border-rose-300' : 
+                                      ($row['status'] === 'leave' ? 'bg-teal-50 text-teal-700 border-teal-300' : 
+                                      ($row['status'] === 'sick' ? 'bg-yellow-50 text-yellow-800 border-yellow-300' : 'bg-blue-50 text-blue-700 border-blue-300')))) }}">
+                                    {{ $row['status'] === 'present' ? '✓ Hadir' : 
+                                      ($row['status'] === 'late' ? '⏰ Terlambat' : 
+                                      ($row['status'] === 'absent' ? '✕ Alpa' : 
+                                      ($row['status'] === 'leave' ? '🌴 Cuti' : 
+                                      ($row['status'] === 'sick' ? '🤒 Sakit' : '📝 Izin')))) }}
+                                </span>
+                                @else
                                 <select @change="quickUpdateStatus({{ $user->id }}, $event.target.value)"
                                         :disabled="updatingUserId === {{ $user->id }}"
                                         :class="{'opacity-50 cursor-wait': updatingUserId === {{ $user->id }}}"
@@ -291,6 +305,7 @@
                                     <option value="sick" @selected($row['status'] === 'sick')>🤒 Sakit</option>
                                     <option value="permission" @selected($row['status'] === 'permission')>📝 Izin</option>
                                 </select>
+                                @endif
                             </div>
                         </div>
 
@@ -346,13 +361,15 @@
                                 @endif
                             </div>
 
-                            <!-- Edit Action Button -->
+                            <!-- Edit Action Button (Hidden for CEO) -->
+                            @unless (auth()->user() && auth()->user()->hasRole('ceo'))
                             <button type="button" 
                                     @click="openEditModal({{ json_encode($row) }})" 
                                     class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-600 hover:text-white text-teal-700 border border-teal-200/90 text-xs font-bold transition shadow-2xs cursor-pointer">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                 <span>Edit</span>
                             </button>
+                            @endunless
                         </div>
                     </div>
                 @empty
@@ -374,7 +391,9 @@
                             <th class="py-3 px-4">LOKASI</th>
                             <th class="py-3 px-4 text-center min-w-[160px]">STATUS</th>
                             <th class="py-3 px-4">KETERANGAN</th>
+                            @unless (auth()->user() && auth()->user()->hasRole('ceo'))
                             <th class="py-3 px-4 text-center w-16">AKSI</th>
+                            @endunless
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 bg-white">
@@ -504,8 +523,22 @@
                             <!-- STATUS (Dropdown Cepat & Badge Sisa Cuti) -->
                             <td class="py-4 px-4 text-center whitespace-nowrap">
                                 <div class="inline-flex flex-col items-center gap-1.5">
-                                    <!-- Dropdown Ubah Status Cepat -->
+                                    <!-- Dropdown Ubah Status Cepat (Admin) / Static Badge (CEO) -->
                                     <div class="relative">
+                                        @if (auth()->user() && auth()->user()->hasRole('ceo'))
+                                        <span class="text-xs font-bold rounded-full px-3 py-1 border shadow-2xs inline-block text-center
+                                            {{ $row['status'] === 'present' ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 
+                                              ($row['status'] === 'late' ? 'bg-amber-50 text-amber-700 border-amber-300' : 
+                                              ($row['status'] === 'absent' ? 'bg-rose-50 text-rose-700 border-rose-300' : 
+                                              ($row['status'] === 'leave' ? 'bg-teal-50 text-teal-700 border-teal-300' : 
+                                              ($row['status'] === 'sick' ? 'bg-yellow-50 text-yellow-800 border-yellow-300' : 'bg-blue-50 text-blue-700 border-blue-300')))) }}">
+                                            {{ $row['status'] === 'present' ? '✓ Hadir' : 
+                                              ($row['status'] === 'late' ? '⏰ Terlambat' : 
+                                              ($row['status'] === 'absent' ? '✕ Alpa' : 
+                                              ($row['status'] === 'leave' ? '🌴 Cuti' : 
+                                              ($row['status'] === 'sick' ? '💊 Sakit' : '📄 Izin')))) }}
+                                        </span>
+                                        @else
                                         <select @change="quickUpdateStatus({{ $user->id }}, $event.target.value)"
                                                 :disabled="updatingUserId === {{ $user->id }}"
                                                 :class="{'opacity-50 cursor-wait': updatingUserId === {{ $user->id }}}"
@@ -523,6 +556,7 @@
                                             <option value="special" @selected($row['status'] === 'special')>📄 Izin</option>
                                         </select>
                                         <span class="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-[9px]">▼</span>
+                                        @endif
                                     </div>
 
                                     <!-- Sub-Badges (Sisa Cuti & Cuti 1/3 Alpa) -->
@@ -555,7 +589,8 @@
                                 @endif
                             </td>
 
-                            <!-- AKSI EDIT MODAL (Pencil Button Persis Tema Aplikasi) -->
+                            <!-- AKSI EDIT MODAL (Pencil Button Persis Tema Aplikasi, Hidden for CEO) -->
+                            @unless (auth()->user() && auth()->user()->hasRole('ceo'))
                             <td class="py-4 px-4 text-center whitespace-nowrap">
                                 <button type="button" 
                                         @click="openEditModal({{ json_encode($row) }})"
@@ -566,6 +601,7 @@
                                     </svg>
                                 </button>
                             </td>
+                            @endunless
                         </tr>
                         @empty
                         <tr>

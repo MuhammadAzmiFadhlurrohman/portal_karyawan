@@ -828,11 +828,12 @@
                 <!-- Bagian 1: Pengajuan & Lembur (Non-Dropdown / Selalu Terbuka) -->
                 @php
                     $navUser = auth()->user();
+                    $navIsCeo = $navUser && $navUser->hasRole('ceo');
                     $navIsHrdOnly = $navUser && $navUser->hasRole('hrd') && ! $navUser->hasRole(['super_admin', 'admin']);
                     $isHrdRole = $navIsHrdOnly;
-                    $navCanApprovePengajuan = $navUser && ! $navIsHrdOnly && ($navUser->can('gomsn.pengajuan.approve_atasan') || $navUser->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi', 'super_admin', 'admin']));
-                    $navCanApproveKoreksi = $navUser && ! $navIsHrdOnly && ($navUser->can('attendance.correction.approve') || $navUser->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi', 'super_admin', 'admin']));
-                    $navIsAtasan = $navUser && ($navCanApprovePengajuan || $navUser->can('gomsn.lembur.approve'));
+                    $navCanApprovePengajuan = $navUser && ! $navIsHrdOnly && ! $navIsCeo && ($navUser->can('gomsn.pengajuan.approve_atasan') || $navUser->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi', 'super_admin', 'admin']));
+                    $navCanApproveKoreksi = $navUser && ! $navIsHrdOnly && ! $navIsCeo && ($navUser->can('attendance.correction.approve') || $navUser->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi', 'super_admin', 'admin']));
+                    $navIsAtasan = $navUser && ! $navIsCeo && ($navCanApprovePengajuan || $navUser->can('gomsn.lembur.approve'));
                     $navIsFinance = $navUser && ($navUser->hasRole(['finance', 'admin', 'super_admin']) || $navUser->can('gomsn.pengajuan.approve_finance'));
                     $navPendingAtasanCount = 0;
                     $navPendingFinanceCount = 0;
@@ -980,7 +981,7 @@
                            class="flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ (request()->routeIs('gomsn.pengajuan.index') || request()->routeIs('gomsn.pengajuan.create') || (request()->routeIs('gomsn.pengajuan.show') && ! request()->routeIs('gomsn.pengajuan.approvals'))) ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
                             <div class="flex items-center gap-3">
                                 <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                                <span>{{ $navCanApprovePengajuan ? 'Pengajuan Saya' : 'Pengajuan' }}</span>
+                                <span>{{ $navIsCeo ? 'Monitoring Pengajuan' : ($navCanApprovePengajuan ? 'Pengajuan Saya' : 'Pengajuan') }}</span>
                             </div>
                             <div class="flex items-center gap-1.5">
                                 @if ($navIsFinance)
@@ -1051,7 +1052,7 @@
                            class="flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ $isOvertimeRoute ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
                             <div class="flex items-center gap-3">
                                 <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <span>{{ $navIsAtasan ? 'Pengajuan Lembur' : 'Lembur' }}</span>
+                                <span>{{ $navIsCeo ? 'Monitoring Lembur' : ($navIsAtasan ? 'Pengajuan Lembur' : 'Lembur') }}</span>
                             </div>
                             @if ($navPendingLemburCount > 0)
                             <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400 text-slate-900 shadow-xs">
@@ -1081,9 +1082,10 @@
                 <!-- Bagian 2 & 3: Absensi & Cuti / Kelola Karyawan / Pekerjaan & Tiketing (Urutan disesuaikan role NOC) -->
                 @php
                     $sidebarUser = auth()->user();
-                    $canViewReports = $sidebarUser && $sidebarUser->hasRole(['super_admin', 'admin']) && ! $sidebarUser->hasRole('finance') && strtolower($sidebarUser->division ?? '') !== 'finance';
-                    $isHrdRole = $sidebarUser && $sidebarUser->hasRole('hrd') && ! $sidebarUser->hasRole(['super_admin', 'admin']);
-                    $canViewEmployeeRecap = $sidebarUser && $sidebarUser->hasRole(['super_admin', 'admin', 'hrd']);
+                    $sidebarIsCeo = $sidebarUser && $sidebarUser->hasRole('ceo');
+                    $canViewReports = $sidebarUser && $sidebarUser->hasRole(['super_admin', 'admin', 'ceo']) && ! $sidebarUser->hasRole('finance') && strtolower($sidebarUser->division ?? '') !== 'finance';
+                    $isHrdRole = $sidebarUser && $sidebarUser->hasRole('hrd') && ! $sidebarUser->hasRole(['super_admin', 'admin', 'ceo']);
+                    $canViewEmployeeRecap = $sidebarUser && $sidebarUser->hasRole(['super_admin', 'admin', 'hrd', 'ceo']);
 
                     $isOvertimeRoute = request()->routeIs('gomsn.overtime.*');
                     $isOvertimeSaya = $isOvertimeRoute && request('view_mode') === 'saya';
@@ -1671,8 +1673,8 @@
             $navTabActive = 'home';
         }
 
-        $mobilePengajuanUrl = $navCanApprovePengajuan ? route('gomsn.pengajuan.approvals') : route('gomsn.pengajuan.index');
-        $mobilePengajuanBadge = $navCanApprovePengajuan ? ($navPendingAtasanCount ?? 0) : ($navPendingFinanceCount ?? 0);
+        $mobilePengajuanUrl = $navIsCeo ? route('gomsn.pengajuan.index', ['tab' => 'all']) : ($navCanApprovePengajuan ? route('gomsn.pengajuan.approvals') : route('gomsn.pengajuan.index'));
+        $mobilePengajuanBadge = $navIsCeo ? 0 : ($navCanApprovePengajuan ? ($navPendingAtasanCount ?? 0) : ($navPendingFinanceCount ?? 0));
     @endphp
 
     <div class="md:hidden fixed bottom-3 inset-x-3 sm:inset-x-6 max-w-md mx-auto z-40 pointer-events-none pt-4"
@@ -1694,6 +1696,25 @@
                 <path d="M 0 58 C 45 22 85 50 144 14 L 144 58 Z" fill="#0d9488"/>
             </svg>
 
+            @if ($navIsCeo)
+            <!-- 1. LAPORAN ABSENSI (CEO) -->
+            <a href="{{ route('attendance.reports') }}" 
+               @click="currentTab = 'presensi'"
+               class="flex-1 h-full flex flex-col items-center justify-center relative group select-none cursor-pointer z-10 pt-1">
+                <svg class="w-[22px] h-[22px] transition-colors" 
+                     :class="isActive('presensi') ? 'text-[#0f766e]' : 'text-[#115e59] group-hover:text-[#042f2e]'"
+                     fill="none" stroke="currentColor" :stroke-width="isActive('presensi') ? '2.2' : '1.9'" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                <span class="text-[11px] tracking-tight mt-0.5 leading-none transition-colors"
+                      :class="isActive('presensi') ? 'font-black text-[#0f766e]' : 'font-semibold text-slate-700 group-hover:text-slate-900'">
+                    Laporan
+                </span>
+                <div class="h-1 flex items-center justify-center mt-1">
+                    <span x-show="isActive('presensi')" class="w-5 h-[2.5px] bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full" style="display: none;"></span>
+                </div>
+            </a>
+            @else
             <!-- 1. PRESENSI / ABSEN -->
             <a href="{{ route('attendance.index') }}" 
                @click="currentTab = 'presensi'"
@@ -1711,6 +1732,7 @@
                     <span x-show="isActive('presensi')" class="w-5 h-[2.5px] bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full" style="display: none;"></span>
                 </div>
             </a>
+            @endif
 
             <!-- 2. PENGAJUAN -->
             <a href="{{ $mobilePengajuanUrl }}" 

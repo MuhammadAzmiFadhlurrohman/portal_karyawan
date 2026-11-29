@@ -1,3 +1,7 @@
+@php
+    $isCeoUser = auth()->user() && auth()->user()->hasRole('ceo');
+@endphp
+
 <div x-data="{ openAbsensi: {{ $isAbsensiActive ? 'true' : 'false' }} }">
     <button type="button" 
             @click="openAbsensi = !openAbsensi"
@@ -21,6 +25,27 @@
     </button>
 
     <div id="sb-menu-absensi" x-show="openAbsensi" style="{{ $isAbsensiActive ? '' : 'display: none;' }}" class="space-y-1 mt-1">
+        @if ($isCeoUser)
+        <a href="{{ route('attendance.reports') }}"
+           @if (request()->routeIs('attendance.reports*')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif
+           class="flex items-center gap-3 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ request()->routeIs('attendance.reports*') ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
+            <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Laporan Absensi Karyawan</span>
+            @if (request()->routeIs('attendance.reports*'))
+            <span class="ml-auto w-2 h-2 rounded-full bg-white shadow-xs"></span>
+            @endif
+        </a>
+
+        <a href="{{ route('attendance.leaderboard') }}"
+           @if (request()->routeIs('attendance.leaderboard')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif
+           class="flex items-center gap-3 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ request()->routeIs('attendance.leaderboard') ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
+            <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span>Leaderboard</span>
+            @if (request()->routeIs('attendance.leaderboard'))
+            <span class="ml-auto w-2 h-2 rounded-full bg-white shadow-xs"></span>
+            @endif
+        </a>
+        @else
         <a href="{{ route('attendance.index') }}"
            @if (request()->routeIs('attendance.index')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif
            class="flex items-center gap-3 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ request()->routeIs('attendance.index') ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
@@ -122,6 +147,7 @@
             <span class="ml-auto w-2 h-2 rounded-full bg-white shadow-xs"></span>
             @endif
         </a>
+        @endif
         @endif
     </div>
 </div>

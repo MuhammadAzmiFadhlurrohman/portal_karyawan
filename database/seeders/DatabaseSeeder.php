@@ -150,7 +150,7 @@ class DatabaseSeeder extends Seeder
                 'password' => $defaultPassword,
             ]
         );
-        $ceo->syncRoles(['ceo', 'atasan']);
+        $ceo->syncRoles(['ceo']);
 
         $superAdmin = User::query()->updateOrCreate(
             ['employee_code' => 'MSN-002'],

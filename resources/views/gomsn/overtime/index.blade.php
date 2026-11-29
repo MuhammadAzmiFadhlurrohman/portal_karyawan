@@ -332,7 +332,7 @@
             </div>
 
             <!-- Card Alert Summary di Atas Grid Jika Ada Lembur yang Perlu Disetujui (Atasan / Finance / Admin) -->
-            @if ($menungguCount > 0 && ! $isHrd)
+            @if ($menungguCount > 0 && ! $isHrd && ! auth()->user()->hasRole('ceo'))
             <div class="py-2.5 px-3.5 sm:px-4 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50 via-orange-50/40 to-amber-50 flex items-center justify-between gap-3 shadow-2xs">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
@@ -679,7 +679,7 @@
                             </div>
 
                             <!-- Tombol Detail / Setujui -->
-                            @if ($stat['pending_count'] > 0 && ! $isHrd)
+                            @if ($stat['pending_count'] > 0 && ! $isHrd && ! auth()->user()->hasRole('ceo'))
                             <a href="{{ route('gomsn.overtime.index', ['bulan' => $isFilterUnprocessed ? 'unprocessed' : $selectedBulan, 'tahun' => $selectedTahun, 'user_id' => $cardUser->id, 'view_mode' => $viewMode]) }}"
                                class="px-2.5 py-1.5 rounded-full text-white text-[10.5px] font-extrabold shadow-xs hover:opacity-95 transition-all transform active:scale-95 shrink-0 whitespace-nowrap flex items-center gap-1"
                                style="background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;">
@@ -872,8 +872,8 @@
                                     </button>
                                 @endif
 
-                                <!-- Atasan Approval Button (HRD tidak melakukan approve) -->
-                                @if (($isSuperAdmin || $isAtasan) && ! $isHrd && $item->status === 'pending' && $item->user_id !== auth()->id())
+                                <!-- Atasan Approval Button (HRD & CEO tidak melakukan approve) -->
+                                @if (($isSuperAdmin || $isAtasan) && ! $isHrd && ! auth()->user()->hasRole('ceo') && $item->status === 'pending' && $item->user_id !== auth()->id())
                                     <form method="POST" action="{{ route('gomsn.overtime.approve', $item->id) }}" class="inline">
                                         @csrf
                                         <button type="submit" 
@@ -992,8 +992,8 @@
                                             </button>
                                         @endif
 
-                                        <!-- Atasan Approval Button (HRD tidak melakukan approve) -->
-                                        @if (($isSuperAdmin || $isAtasan) && ! $isHrd && $item->status === 'pending' && $item->user_id !== auth()->id())
+                                        <!-- Atasan Approval Button (HRD & CEO tidak melakukan approve) -->
+                                        @if (($isSuperAdmin || $isAtasan) && ! $isHrd && ! auth()->user()->hasRole('ceo') && $item->status === 'pending' && $item->user_id !== auth()->id())
                                             <form method="POST" action="{{ route('gomsn.overtime.approve', $item->id) }}" class="inline">
                                                 @csrf
                                                 <button type="submit" 

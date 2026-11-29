@@ -148,6 +148,10 @@ class LeaveController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if ($user && $user->hasRole('ceo')) {
+            abort(403, 'Akun CEO tidak melakukan pengajuan cuti/izin.');
+        }
+
         $validated = $request->validate([
             'leave_type' => ['required', 'in:annual,sick,special'],
             'start_date' => ['required', 'date'],

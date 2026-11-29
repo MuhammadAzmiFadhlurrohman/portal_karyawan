@@ -841,6 +841,16 @@
             </div>
 
             <!-- Check-in / Absen Floating Card (Rendered inside inner container so it flows cleanly on mobile & desktop) -->
+            @if ($user->hasRole('ceo'))
+            <a href="{{ route('attendance.reports') }}" class="hh-check" title="Lihat Laporan Absensi Seluruh Karyawan">
+                <span class="ic"><i></i></span>
+                <div class="chk-info">
+                    <b>Monitoring Absensi</b>
+                    <small>Rekap presensi seluruh perusahaan</small>
+                </div>
+                <svg class="hh-check-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </a>
+            @else
             <a href="{{ route('attendance.index') }}" class="hh-check {{ $clockInTime ? '' : 'no' }}" title="Buka Halaman Absensi">
                 <span class="ic"><i></i></span>
                 <div class="chk-info">
@@ -849,6 +859,7 @@
                 </div>
                 <svg class="hh-check-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
             </a>
+            @endif
         </div>
     </div>
     <script>
@@ -1613,7 +1624,7 @@
                         <svg width="14" height="14" class="text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         Rekapitulasi Presensi
                     </span>
-                    <a href="{{ route('attendance.index') }}" class="font-bold text-teal-700 hover:text-teal-800 inline-flex items-center gap-1">
+                    <a href="{{ $user->hasRole('ceo') ? route('attendance.reports') : route('attendance.index') }}" class="font-bold text-teal-700 hover:text-teal-800 inline-flex items-center gap-1">
                         Rekap Absen &rarr;
                     </a>
                 </div>

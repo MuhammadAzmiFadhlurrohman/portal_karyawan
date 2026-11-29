@@ -26,9 +26,13 @@ class AttendanceController extends Controller
         Request $request,
         AttendanceService $attendanceService,
         FaceRecognitionClient $faceClient
-    ): View {
+    ): View|\Illuminate\Http\RedirectResponse {
         /** @var User $user */
         $user = $request->user();
+
+        if ($user && $user->hasRole('ceo')) {
+            return redirect()->route('attendance.reports');
+        }
 
         $todayStr = now('Asia/Jakarta')->toDateString();
         $todayAttendance = Attendance::query()
@@ -398,6 +402,10 @@ class AttendanceController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if ($user && $user->hasRole('ceo')) {
+            abort(403, 'Akun CEO hanya memiliki akses monitoring absensi.');
+        }
+
         $validated = $request->validate([
             'office_location_id' => ['required', 'exists:office_locations,id'],
             'attendance_type' => ['required', 'in:office,field,remote'],
@@ -442,6 +450,10 @@ class AttendanceController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        if ($user && $user->hasRole('ceo')) {
+            abort(403, 'Akun CEO hanya memiliki akses monitoring absensi.');
+        }
 
         $validated = $request->validate([
             'lat' => ['nullable', 'numeric'],

@@ -24,8 +24,8 @@ class AttendanceReportController extends Controller
     public function index(Request $request, LeaveService $leaveService): View
     {
         $actor = $request->user();
-        if (! $actor || ! $actor->hasRole(['super_admin', 'admin']) || $actor->hasRole('finance') || strtolower($actor->division ?? '') === 'finance') {
-            abort(403, 'Akses laporan absensi hanya untuk Administrator.');
+        if (! $actor || ! $actor->hasRole(['super_admin', 'admin', 'ceo']) || $actor->hasRole('finance') || strtolower($actor->division ?? '') === 'finance') {
+            abort(403, 'Akses laporan absensi hanya untuk Administrator dan Direksi.');
         }
 
         // Parse filter date (default: today)
@@ -166,7 +166,7 @@ class AttendanceReportController extends Controller
     {
         $actor = $request->user();
         if (! $actor || ! $actor->hasRole(['super_admin', 'admin']) || $actor->hasRole('finance') || strtolower($actor->division ?? '') === 'finance') {
-            abort(403, 'Akses laporan absensi hanya untuk Administrator.');
+            abort(403, 'Akses perubahan data absensi hanya untuk Administrator.');
         }
 
         $request->validate([
@@ -247,7 +247,7 @@ class AttendanceReportController extends Controller
     {
         $actor = $request->user();
         if (! $actor || ! $actor->hasRole(['super_admin', 'admin']) || $actor->hasRole('finance') || strtolower($actor->division ?? '') === 'finance') {
-            abort(403, 'Akses laporan absensi hanya untuk Administrator.');
+            abort(403, 'Akses perubahan status absensi hanya untuk Administrator.');
         }
 
         $request->validate([
@@ -304,8 +304,8 @@ class AttendanceReportController extends Controller
     public function exportCsv(Request $request, LeaveService $leaveService): StreamedResponse
     {
         $actor = $request->user();
-        if (! $actor || ! $actor->hasRole(['super_admin', 'admin']) || $actor->hasRole('finance') || strtolower($actor->division ?? '') === 'finance') {
-            abort(403, 'Akses laporan absensi hanya untuk Administrator.');
+        if (! $actor || ! $actor->hasRole(['super_admin', 'admin', 'ceo']) || $actor->hasRole('finance') || strtolower($actor->division ?? '') === 'finance') {
+            abort(403, 'Akses laporan absensi hanya untuk Administrator dan Direksi.');
         }
 
         $dateInput = $request->input('date', now('Asia/Jakarta')->toDateString());

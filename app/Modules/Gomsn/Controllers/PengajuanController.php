@@ -97,7 +97,9 @@ class PengajuanController extends Controller
             $tab = 'my';
         } else {
             // Super Admin / Executive
-            if ($tab === 'all') {
+            if ($user->hasRole('ceo')) {
+                $tab = 'all';
+            } elseif ($tab === 'all') {
                 // Tampilkan semua pengajuan
             } else {
                 $tab = 'my';
@@ -425,6 +427,11 @@ class PengajuanController extends Controller
     {
         $user = $request->user();
 
+        if ($user->hasRole('ceo')) {
+            return redirect()->route('gomsn.pengajuan.index', ['tab' => 'all'])
+                ->with('error', 'Akun CEO hanya memiliki akses monitoring pengajuan.');
+        }
+
         // Finance tidak membuat pengajuan untuk dirinya sendiri
         if ($this->isFinanceUser($user) && ! $user->hasRole(['super_admin', 'admin'])) {
             return redirect()->route('gomsn.pengajuan.index')
@@ -463,6 +470,11 @@ class PengajuanController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
+
+        if ($user->hasRole('ceo')) {
+            return redirect()->route('gomsn.pengajuan.index', ['tab' => 'all'])
+                ->with('error', 'Akun CEO hanya memiliki akses monitoring pengajuan.');
+        }
 
         // Finance tidak membuat pengajuan untuk dirinya sendiri
         if ($this->isFinanceUser($user) && ! $user->hasRole(['super_admin', 'admin'])) {
@@ -801,6 +813,13 @@ class PengajuanController extends Controller
     public function approveAtasan(Request $request, Pengajuan $pengajuan): RedirectResponse|JsonResponse
     {
         $user = $request->user();
+        if ($user && $user->hasRole('ceo')) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => 'Akun CEO hanya memiliki akses monitoring.'], 403);
+            }
+            abort(403, 'Akun CEO hanya memiliki akses monitoring.');
+        }
+
         if (! $this->isAtasanUser($user)) {
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => 'Anda tidak memiliki hak akses persetujuan atasan.'], 403);
@@ -991,6 +1010,10 @@ class PengajuanController extends Controller
      */
     public function reject(Request $request, Pengajuan $pengajuan): RedirectResponse
     {
+        if ($request->user() && $request->user()->hasRole('ceo')) {
+            abort(403, 'Akun CEO hanya memiliki akses monitoring.');
+        }
+
         $stage = $request->input('stage', $pengajuan->current_approver_stage ?? 'atasan');
 
         if (! $request->user()->hasRole(['super_admin', 'admin']) && $pengajuan->atasan_id && $pengajuan->atasan_id !== $request->user()->id && $stage === 'atasan') {

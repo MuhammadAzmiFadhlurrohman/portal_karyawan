@@ -80,6 +80,10 @@ class DeductionAndCorrectionController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if ($user && $user->hasRole('ceo')) {
+            abort(403, 'Akun CEO tidak melakukan pengajuan koreksi absensi.');
+        }
+
         $validated = $request->validate([
             'date' => ['required', 'date'],
             'requested_status' => ['required', 'in:present,late'],

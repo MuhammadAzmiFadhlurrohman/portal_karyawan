@@ -45,7 +45,7 @@ class OvertimeController extends Controller
         $isAtasan = $this->isAtasanUser($user);
         $isFinance = $user->hasRole('finance');
         $isHrd = $user->hasRole('hrd');
-        $isSuperAdmin = $user->hasRole(['super_admin', 'admin']);
+        $isSuperAdmin = $user->hasRole(['super_admin', 'admin', 'ceo']);
         $canFilterDivisi = ($isSuperAdmin || $isHrd || $isFinance);
         $canExport = ($isSuperAdmin || $isHrd || $isFinance || $isAtasan);
 
@@ -403,6 +403,11 @@ class OvertimeController extends Controller
     public function create(Request $request): View|RedirectResponse
     {
         $user = $request->user();
+        if ($user->hasRole('ceo')) {
+            return redirect()->route('gomsn.overtime.index')
+                ->with('error', 'Akun CEO hanya memiliki akses monitoring lembur.');
+        }
+
         if ($this->isAtasanUser($user) && ! $user->hasRole(['super_admin', 'admin', 'hrd'])) {
             return redirect()->route('gomsn.overtime.index')
                 ->with('error', 'Sebagai Atasan, Anda tidak mengajukan lembur. Halaman ini digunakan untuk memeriksa dan menyetujui pengajuan lembur karyawan.');
@@ -479,6 +484,10 @@ class OvertimeController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
+        if ($user->hasRole('ceo')) {
+            abort(403, 'Akun CEO hanya memiliki akses monitoring lembur.');
+        }
+
         if ($this->isAtasanUser($user) && ! $user->hasRole(['super_admin', 'admin', 'hrd'])) {
             return redirect()->route('gomsn.overtime.index')
                 ->with('error', 'Atasan tidak diizinkan membuat pengajuan lembur.');
@@ -533,6 +542,10 @@ class OvertimeController extends Controller
     {
         $user = $request->user();
 
+        if ($user && $user->hasRole('ceo')) {
+            abort(403, 'Akun CEO hanya memiliki akses monitoring lembur.');
+        }
+
         // HRD tidak melakukan approve lembur karyawan (wewenang atasan langsung)
         if ($user->hasRole('hrd') && ! $user->hasRole(['super_admin', 'admin'])) {
             abort(403, 'HRD tidak memiliki hak approval lembur karyawan. Persetujuan dilakukan oleh atasan langsung.');
@@ -570,6 +583,10 @@ class OvertimeController extends Controller
     public function reject(Request $request, Lembur $lembur): RedirectResponse
     {
         $user = $request->user();
+
+        if ($user && $user->hasRole('ceo')) {
+            abort(403, 'Akun CEO hanya memiliki akses monitoring lembur.');
+        }
 
         // HRD tidak melakukan reject lembur karyawan (wewenang atasan langsung)
         if ($user->hasRole('hrd') && ! $user->hasRole(['super_admin', 'admin'])) {
@@ -612,6 +629,10 @@ class OvertimeController extends Controller
     public function pay(Request $request, Lembur $lembur): RedirectResponse
     {
         $user = $request->user();
+
+        if ($user && $user->hasRole('ceo')) {
+            abort(403, 'Akun CEO hanya memiliki akses monitoring lembur.');
+        }
 
         if (! $user->hasRole(['super_admin', 'finance'])) {
             return back()->with('error', 'Hanya bagian Finance yang berwenang mencatat pembayaran lembur.');
@@ -658,6 +679,13 @@ class OvertimeController extends Controller
     public function togglePayment(Request $request): RedirectResponse|JsonResponse
     {
         $user = $request->user();
+
+        if ($user && $user->hasRole('ceo')) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Akun CEO hanya memiliki akses monitoring lembur.'], 403);
+            }
+            abort(403, 'Akun CEO hanya memiliki akses monitoring lembur.');
+        }
 
         if (! $user->hasRole(['hrd', 'super_admin', 'admin', 'finance'])) {
             if ($request->ajax() || $request->wantsJson()) {

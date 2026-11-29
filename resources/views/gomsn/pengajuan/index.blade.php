@@ -94,9 +94,14 @@
                     </svg>
                 </div>
 
+                @php
+                    $isCeoUser = auth()->user() && auth()->user()->hasRole('ceo');
+                @endphp
                 <div class="min-w-0">
                     <h1 class="font-heading text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-1.5 leading-snug">
-                        @if ($isFinanceView)
+                        @if ($isCeoUser)
+                            <span>Monitoring Pengajuan Perusahaan</span>
+                        @elseif ($isFinanceView)
                             <span>Pengajuan &amp; Pencairan Dana</span>
                         @elseif ($isAtasan)
                             <span>Pengajuan Saya &amp; Persetujuan</span>
@@ -105,7 +110,9 @@
                         @endif
                     </h1>
                     <p class="text-xs sm:text-[13px] text-teal-100/80 mt-0.5 leading-snug truncate">
-                        @if ($isFinanceView)
+                        @if ($isCeoUser)
+                            Pantau seluruh data permohonan kasbon, pengadaan, dan stok barang divisi secara real-time.
+                        @elseif ($isFinanceView)
                             Berikut adalah ringkasan seluruh pengajuan dan aktivitas pencairan keuangan secara real-time.
                         @elseif ($isAtasan)
                             Kelola permohonan mandiri divisi dan pantau status persetujuan pengajuan karyawan secara real-time.
@@ -116,7 +123,7 @@
                 </div>
             </div>
 
-            @if (! $isFinanceView)
+            @if (! $isFinanceView && ! $isCeoUser)
             <!-- Right: Action Buttons inside Page Header -->
             <div class="relative z-10 flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
                 @if ($isAtasan)
