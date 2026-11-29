@@ -50,9 +50,9 @@ class OvertimeController extends Controller
         $canExport = ($isSuperAdmin || $isHrd || $isFinance || $isAtasan);
 
         $rawBulan = $request->input('bulan');
-        $isFilterUnprocessed = ($rawBulan === 'unprocessed' || $rawBulan === 'pending');
+        $isFilterUnprocessed = false;
 
-        $selectedBulan = $isFilterUnprocessed ? null : (int) ($rawBulan ?: Carbon::now()->month);
+        $selectedBulan = (int) ($rawBulan && $rawBulan !== 'unprocessed' ? $rawBulan : Carbon::now()->month);
         $selectedTahun = (int) $request->input('tahun', Carbon::now()->year);
         $selectedUserId = $user->hasRole('ceo') ? null : $request->input('user_id');
         $searchKaryawan = $request->input('cari_karyawan');
@@ -126,47 +126,15 @@ class OvertimeController extends Controller
             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
         ];
 
-        // Cek semua pengajuan lembur yang belum diproses di seluruh scope
-        if ($pendingStatus) {
-            $allPendingLemburs = (clone $baseQuery)->where('status', $pendingStatus)->get(['id', 'tanggal', 'user_id', 'status']);
-        } else {
-            $allPendingLemburs = collect();
-        }
-        
-        $pendingPerMonth = $allPendingLemburs
-            ->groupBy(fn ($item) => Carbon::parse($item->tanggal)->format('Y-n'))
-            ->map(fn ($group) => $group->count());
+        $pendingPerMonth = collect();
+        $unprocessedPreviousCount = 0;
+        $unprocessedTotalCount = 0;
+        $previousMonthsWithPending = [];
 
-        $currentMonthCarbon = Carbon::createFromDate($selectedTahun, $selectedBulan ?: Carbon::now()->month, 1)->startOfMonth();
-        $previousPendingItems = $allPendingLemburs->filter(function ($item) use ($currentMonthCarbon) {
-            return Carbon::parse($item->tanggal)->lt($currentMonthCarbon);
-        });
-
-        $unprocessedPreviousCount = $previousPendingItems->count();
-        $unprocessedTotalCount = $allPendingLemburs->count();
-
-        $previousMonthsWithPending = $previousPendingItems
-            ->groupBy(fn ($item) => Carbon::parse($item->tanggal)->format('Y-n'))
-            ->map(function ($items, $key) use ($bulanNames) {
-                [$y, $m] = explode('-', $key);
-                return [
-                    'year' => (int) $y,
-                    'month' => (int) $m,
-                    'name' => ($bulanNames[(int) $m] ?? 'Bulan ' . $m) . ' ' . $y,
-                    'count' => $items->count(),
-                ];
-            })
-            ->values()
-            ->all();
-
-        // Filter Periode Bulan & Tahun (atau Semua yang Belum Diproses)
-        if ($isFilterUnprocessed) {
-            $monthBaseQuery = $pendingStatus ? (clone $baseQuery)->where('status', $pendingStatus) : (clone $baseQuery);
-        } else {
-            $monthBaseQuery = (clone $baseQuery)
-                ->whereYear('tanggal', $selectedTahun)
-                ->whereMonth('tanggal', $selectedBulan);
-        }
+        // Filter Periode Bulan & Tahun
+        $monthBaseQuery = (clone $baseQuery)
+            ->whereYear('tanggal', $selectedTahun)
+            ->whereMonth('tanggal', $selectedBulan);
 
         // Export Excel / CSV jika diminta
         if ($request->has('export') && $request->input('export') === 'excel') {

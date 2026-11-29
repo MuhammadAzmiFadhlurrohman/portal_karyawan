@@ -177,46 +177,15 @@
                 <div class="grid grid-cols-1 {{ $gridColsClass }} gap-4 flex-1">
                     <!-- PERIODE -->
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-500 tracking-wider uppercase mb-1.5 flex items-center justify-between">
-                            <span>Periode</span>
-                            @if ($unprocessedPreviousCount > 0 && ! $isHrd)
-                                <span class="text-[10px] text-amber-600 font-bold lowercase tracking-normal flex items-center gap-1 animate-pulse" title="Ada pengajuan tertunda di bulan sebelumnya">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                    {{ $unprocessedPreviousCount }} blm diproses
-                                </span>
-                            @endif
+                        <label class="block text-[11px] font-bold text-slate-500 tracking-wider uppercase mb-1.5">
+                            Periode
                         </label>
                         <select name="bulan" onchange="this.form.submit()" class="w-full text-xs rounded-xl border-slate-300 py-2.5 px-3 bg-white focus:border-teal-600 focus:ring-1 focus:ring-teal-600 font-medium text-slate-800 shadow-xs cursor-pointer">
-                            @if (! $isHrd && $unprocessedTotalCount > 0)
-                            <option value="unprocessed" {{ $isFilterUnprocessed ? 'selected' : '' }}>
-                                🚨 Semua Belum Diproses ({{ $unprocessedTotalCount }} Pengajuan)
-                            </option>
-                            @endif
-                            <optgroup label="Bulan di Tahun {{ $selectedTahun }}">
-                                @foreach ($bulanNames as $mNum => $mName)
-                                    @php
-                                        $key = $selectedTahun . '-' . $mNum;
-                                        $pCount = $pendingPerMonth[$key] ?? ($pendingPerMonth instanceof \Illuminate\Support\Collection ? $pendingPerMonth->get($key, 0) : 0);
-                                    @endphp
-                                    <option value="{{ $mNum }}" {{ (! $isFilterUnprocessed && $selectedBulan == $mNum) ? 'selected' : '' }}>
-                                        {{ $mName }} {{ $selectedTahun }} @if ($pCount > 0 && ! $isHrd) (⚠️ {{ $pCount }} belum diproses) @endif
-                                    </option>
-                                @endforeach
-                            </optgroup>
-                            @if (! empty($previousMonthsWithPending) && ! $isHrd)
-                                @php
-                                    $outsideYearMonths = array_filter($previousMonthsWithPending, fn($pm) => $pm['year'] != $selectedTahun);
-                                @endphp
-                                @if (! empty($outsideYearMonths))
-                                    <optgroup label="Bulan Belum Diproses (Tahun Lain)">
-                                        @foreach ($outsideYearMonths as $pm)
-                                            <option value="{{ $pm['month'] }}" data-tahun="{{ $pm['year'] }}" {{ (! $isFilterUnprocessed && $selectedBulan == $pm['month'] && $selectedTahun == $pm['year']) ? 'selected' : '' }}>
-                                                ⚠️ {{ $pm['name'] }} ({{ $pm['count'] }} belum diproses)
-                                            </option>
-                                        @endforeach
-                                    </optgroup>
-                                @endif
-                            @endif
+                            @foreach ($bulanNames as $mNum => $mName)
+                                <option value="{{ $mNum }}" {{ ($selectedBulan == $mNum) ? 'selected' : '' }}>
+                                    {{ $mName }} {{ $selectedTahun }}
+                                </option>
+                            @endforeach
                         </select>
                         <input type="hidden" name="tahun" value="{{ $selectedTahun }}">
                     </div>
@@ -284,36 +253,6 @@
                     @endif
                 </div>
             </form>
-
-
-            <!-- Notifikasi & Shortcut jika ada Lembur Bulan Sebelumnya yang Belum Diproses (Khusus Atasan / Admin / Finance yang perlu memproses) -->
-            @if ($unprocessedPreviousCount > 0 && ! $isFilterUnprocessed && ! $isHrd)
-            <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/90 border border-amber-200/90 rounded-xl p-3 text-xs">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
-                        ⚠️
-                    </span>
-                    <div class="min-w-0">
-                        <span class="font-bold text-amber-950 block">
-                            Ada {{ $unprocessedPreviousCount }} pengajuan lembur dari bulan sebelumnya yang belum diproses!
-                        </span>
-                        <span class="text-[11px] text-amber-800">
-                            Periode tertunda: 
-                            @foreach ($previousMonthsWithPending as $pm)
-                                <a href="{{ route('gomsn.overtime.index', array_filter(['bulan' => $pm['month'], 'tahun' => $pm['year'], 'divisi' => $canFilterDivisi ? $selectedDivisi : null, 'view_mode' => $viewMode])) }}" class="underline hover:text-amber-950 font-bold">
-                                    {{ $pm['name'] }} ({{ $pm['count'] }})
-                                </a>@if(!$loop->last), @endif
-                            @endforeach
-                        </span>
-                    </div>
-                </div>
-                <a href="{{ route('gomsn.overtime.index', array_filter(['bulan' => 'unprocessed', 'divisi' => $canFilterDivisi ? $selectedDivisi : null, 'view_mode' => $viewMode])) }}" 
-                   class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1.5 shrink-0 whitespace-nowrap self-start sm:self-auto cursor-pointer">
-                    <span>Lihat Semua yang Belum Diproses ({{ $unprocessedTotalCount }})</span>
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                </a>
-            </div>
-            @endif
         </div>
 
         <!-- ============================================================== -->
@@ -324,7 +263,7 @@
             <div class="flex items-center justify-between">
                 <h2 class="text-xs font-bold text-slate-700 tracking-wider uppercase flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-teal-600"></span>
-                    <span>Daftar Karyawan Lembur ({{ $isFilterUnprocessed ? 'Semua Belum Diproses' : ($bulanNames[$selectedBulan] ?? '') . ' ' . $selectedTahun }})</span>
+                    <span>Daftar Karyawan Lembur ({{ ($bulanNames[$selectedBulan] ?? '') . ' ' . $selectedTahun }})</span>
                 </h2>
                 <span class="text-xs text-slate-500 font-medium">
                     {{ count($employeeStats) }} Karyawan Terdata
@@ -536,7 +475,7 @@
                                         <line x1="8" y1="2" x2="8" y2="6" stroke-linecap="round" stroke-linejoin="round"/>
                                         <line x1="3" y1="10" x2="21" y2="10" stroke-linecap="round" stroke-linejoin="round"/>
                                     </svg>
-                                    {{ $isFilterUnprocessed ? 'Semua Periode' : ($bulanNames[$selectedBulan] ?? 'November') . ' ' . $selectedTahun }}
+                                    {{ ($bulanNames[$selectedBulan] ?? 'November') . ' ' . $selectedTahun }}
                                 </span>
                                 @if ($isHrd)
                                     <!-- Tombol Toggle Status Pembayaran Lembur Karyawan: Belum / Dibayar (Khusus Role HRD, Instan Tanpa Refresh) -->
@@ -684,7 +623,7 @@
                                 {{ $stat['total_days'] }} Hari
                             </span>
                             @elseif ($stat['pending_count'] > 0 && ! $isHrd)
-                            <a href="{{ route('gomsn.overtime.index', ['bulan' => $isFilterUnprocessed ? 'unprocessed' : $selectedBulan, 'tahun' => $selectedTahun, 'user_id' => $cardUser->id, 'view_mode' => $viewMode]) }}"
+                            <a href="{{ route('gomsn.overtime.index', ['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'user_id' => $cardUser->id, 'view_mode' => $viewMode]) }}"
                                class="px-2.5 py-1.5 rounded-full text-white text-[10.5px] font-extrabold shadow-xs hover:opacity-95 transition-all transform active:scale-95 shrink-0 whitespace-nowrap flex items-center gap-1"
                                style="background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;">
                                 <span>Setujui ({{ $stat['pending_count'] }})</span>
@@ -693,7 +632,7 @@
                                 </svg>
                             </a>
                             @else
-                            <a href="{{ route('gomsn.overtime.index', ['bulan' => $isFilterUnprocessed ? 'unprocessed' : $selectedBulan, 'tahun' => $selectedTahun, 'user_id' => $cardUser->id, 'view_mode' => $viewMode]) }}"
+                            <a href="{{ route('gomsn.overtime.index', ['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'user_id' => $cardUser->id, 'view_mode' => $viewMode]) }}"
                                class="px-2.5 py-1.5 rounded-full text-white text-[10.5px] font-bold shadow-2xs hover:opacity-95 transition-all transform active:scale-95 shrink-0 whitespace-nowrap flex items-center gap-1"
                                style="background: #04615c;">
                                 <span>Detail</span>
@@ -723,7 +662,7 @@
             @if ($selectedUserId)
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5">
-                    <a href="{{ route('gomsn.overtime.index', array_filter(['bulan' => $isFilterUnprocessed ? 'unprocessed' : $selectedBulan, 'tahun' => $selectedTahun, 'divisi' => $canFilterDivisi ? $selectedDivisi : null, 'view_mode' => $viewMode])) }}" 
+                    <a href="{{ route('gomsn.overtime.index', array_filter(['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'divisi' => $canFilterDivisi ? $selectedDivisi : null, 'view_mode' => $viewMode])) }}" 
                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition cursor-pointer shadow-xs self-start">
                         <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
