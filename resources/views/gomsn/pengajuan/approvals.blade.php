@@ -283,7 +283,7 @@
                                 <th class="py-3.5 px-4 font-bold">Tanggal</th>
                                 <th class="py-3.5 px-4 font-bold">Pengaju</th>
                                 <th class="py-3.5 px-4 font-bold text-center">Jenis</th>
-                                <th class="py-3.5 px-4 font-bold text-center">Detail</th>
+                                <th class="py-3.5 px-4 font-bold text-center">Detail Pengajuan</th>
                                 <th class="py-3.5 px-4 font-bold text-center">Status</th>
                                 <th class="py-3.5 px-4 font-bold text-center w-44">Aksi</th>
                             </tr>
