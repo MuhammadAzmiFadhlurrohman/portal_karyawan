@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Modules\Gomsn\Services\PengajuanService;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -797,20 +798,36 @@ class PengajuanController extends Controller
     /**
      * Approve by Atasan (AC-10: strictly blocks self-approval).
      */
-    public function approveAtasan(Request $request, Pengajuan $pengajuan): RedirectResponse
+    public function approveAtasan(Request $request, Pengajuan $pengajuan): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         if (! $this->isAtasanUser($user)) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => 'Anda tidak memiliki hak akses persetujuan atasan.'], 403);
+            }
             abort(403, 'Anda tidak memiliki hak akses persetujuan atasan.');
         }
 
         // Hanya atasan yang dituju yang boleh menyetujui (kecuali super_admin / admin)
         if (! $user->hasRole(['super_admin', 'admin']) && $pengajuan->atasan_id && $pengajuan->atasan_id !== $user->id) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => 'Pengajuan ini ditujukan kepada atasan lain.'], 403);
+            }
             abort(403, 'Pengajuan ini ditujukan kepada atasan lain.');
         }
 
         try {
             $this->pengajuanService->approveAtasan($pengajuan, $user, $request->input('notes'));
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => "Pengajuan {$pengajuan->nomor_pengajuan} telah disetujui dan diteruskan ke Finance.",
+                    'pengajuan_id' => $pengajuan->id,
+                    'nomor_pengajuan' => $pengajuan->nomor_pengajuan,
+                    'status' => $pengajuan->fresh()->status,
+                ]);
+            }
 
             $targetUrl = $this->determineRedirectWithHash($request, $pengajuan);
 
@@ -818,6 +835,13 @@ class PengajuanController extends Controller
                 ->with('success', "Pengajuan {$pengajuan->nomor_pengajuan} telah disetujui dan diteruskan ke Finance.")
                 ->with('target_pengajuan_id', $pengajuan->id);
         } catch (Exception $e) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
+
             return back()->withErrors(['approve' => $e->getMessage()]);
         }
     }

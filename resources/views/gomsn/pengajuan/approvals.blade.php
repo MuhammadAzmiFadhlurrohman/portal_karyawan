@@ -90,7 +90,7 @@
                 </div>
                 <div class="min-w-0">
                     <span class="block text-[11px] sm:text-xs font-semibold text-slate-500 truncate">Disetujui</span>
-                    <span class="text-lg sm:text-2xl font-extrabold text-slate-800 leading-tight block">{{ $approvedCount }}</span>
+                    <span id="kpi-approved-count" class="text-lg sm:text-2xl font-extrabold text-slate-800 leading-tight block">{{ $approvedCount }}</span>
                 </div>
             </div>
 
@@ -394,7 +394,7 @@
                                     </td>
 
                                     <!-- Status -->
-                                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                    <td class="py-3.5 px-4 text-center whitespace-nowrap" data-status-cell="{{ $item->id }}">
                                         @if ($isApprovedStatus)
                                             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                 <span>✓</span>
@@ -427,23 +427,30 @@
                                                 <span>Detail</span>
                                             </button>
 
-                                            @if ($item->status === 'menunggu_atasan')
-                                                <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline">
-                                                    @csrf
-                                                    <button type="submit" 
-                                                            style="background-color: #059669 !important; color: #ffffff !important;"
-                                                            class="hover:opacity-90 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
-                                                        <span>✓</span>
-                                                        <span>Setujui</span>
+                                            <div data-actions-cell="{{ $item->id }}" class="inline-flex items-center gap-1.5">
+                                                @if ($item->status === 'menunggu_atasan')
+                                                    <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline ajax-approve-form" data-id="{{ $item->id }}">
+                                                        @csrf
+                                                        <button type="submit" 
+                                                                style="background-color: #059669 !important; color: #ffffff !important;"
+                                                                class="hover:opacity-90 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
+                                                            <span>✓</span>
+                                                            <span>Setujui</span>
+                                                        </button>
+                                                    </form>
+                                                    <button type="button" 
+                                                            @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
+                                                            class="hover:bg-rose-100 text-rose-700 font-bold text-xs px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
+                                                        <span>✕</span>
+                                                        <span>Tolak</span>
                                                     </button>
-                                                </form>
-                                                <button type="button" 
-                                                        @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
-                                                        class="hover:bg-rose-100 text-rose-700 font-bold text-xs px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
-                                                    <span>✕</span>
-                                                    <span>Tolak</span>
-                                                </button>
-                                            @endif
+                                                @else
+                                                    <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
+                                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                                        <span>Sudah diproses</span>
+                                                    </span>
+                                                @endif
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>
@@ -535,22 +542,24 @@
                                             @endif
 
                                             <!-- Status Badge -->
-                                            @if ($isApprovedStatus)
-                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                    <span>✓</span>
-                                                    <span>Disetujui</span>
-                                                </span>
-                                            @elseif ($item->status === 'ditolak')
-                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                                    <span>✕</span>
-                                                    <span>Ditolak</span>
-                                                </span>
-                                            @else
-                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                                    <span>Menunggu</span>
-                                                </span>
-                                            @endif
+                                            <div data-status-cell-mobile="{{ $item->id }}">
+                                                @if ($isApprovedStatus)
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                        <span>✓</span>
+                                                        <span>Disetujui</span>
+                                                    </span>
+                                                @elseif ($item->status === 'ditolak')
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                                        <span>✕</span>
+                                                        <span>Ditolak</span>
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                                        <span>Menunggu</span>
+                                                    </span>
+                                                @endif
+                                            </div>
                                         </div>
                                     </div>
 
@@ -605,9 +614,9 @@
                                         <span>Detail</span>
                                     </button>
 
-                                    @if ($item->status === 'menunggu_atasan')
-                                        <div class="inline-flex items-center gap-1.5">
-                                            <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline">
+                                    <div data-actions-cell-mobile="{{ $item->id }}" class="inline-flex items-center gap-1.5">
+                                        @if ($item->status === 'menunggu_atasan')
+                                            <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline ajax-approve-form" data-id="{{ $item->id }}">
                                                 @csrf
                                                 <button type="submit" 
                                                         style="background-color: #059669 !important; color: #ffffff !important;"
@@ -622,13 +631,13 @@
                                                 <span>✕</span>
                                                 <span>Tolak</span>
                                             </button>
-                                        </div>
-                                    @else
-                                        <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                                            <span>Sudah diproses</span>
-                                        </span>
-                                    @endif
+                                        @else
+                                            <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100">
+                                                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                                <span>Sudah diproses</span>
+                                            </span>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         @endforeach
@@ -912,7 +921,7 @@
                     <template x-if="activeItem?.status === 'menunggu_atasan'">
                         <div class="space-y-3 pt-2 border-t border-slate-100">
                             <!-- FORM SETUJUI -->
-                            <form :action="activeItem?.approveUrl" method="POST" class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl">
+                            <form :action="activeItem?.approveUrl" method="POST" :data-id="activeItem?.id" class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl ajax-approve-modal-form">
                                 @csrf
                                 <button type="submit" class="w-full bg-[#10B981] hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
@@ -1236,6 +1245,154 @@
 
     @push('scripts')
     <script>
+        // AJAX Approve Handlers (Zero Page Refresh, Zero Scroll Jump)
+        document.addEventListener('submit', async function (e) {
+            const form = e.target.closest('.ajax-approve-form, .ajax-approve-modal-form');
+            if (!form) return;
+
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                if (submitBtn.disabled) return;
+                submitBtn.disabled = true;
+                submitBtn.dataset.originalHtml = submitBtn.innerHTML;
+                submitBtn.innerHTML = `
+                    <svg class="animate-spin w-3.5 h-3.5 text-white inline-block" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                    <span>Memproses...</span>
+                `;
+            }
+
+            const pengajuanId = form.dataset.id;
+
+            try {
+                const formData = new FormData(form);
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    const id = data.pengajuan_id || pengajuanId;
+
+                    // 1. Update Desktop Table Status Cell
+                    const statusCell = document.querySelector(`[data-status-cell="${id}"]`);
+                    if (statusCell) {
+                        statusCell.innerHTML = `
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span>✓</span>
+                                <span>Disetujui</span>
+                            </span>
+                        `;
+                    }
+
+                    // 2. Update Mobile Card Status Cell
+                    const statusCellMobile = document.querySelector(`[data-status-cell-mobile="${id}"]`);
+                    if (statusCellMobile) {
+                        statusCellMobile.innerHTML = `
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span>✓</span>
+                                <span>Disetujui</span>
+                            </span>
+                        `;
+                    }
+
+                    // 3. Update Desktop Table Actions Cell
+                    const actionsCell = document.querySelector(`[data-actions-cell="${id}"]`);
+                    if (actionsCell) {
+                        actionsCell.innerHTML = `
+                            <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium px-2 py-1 rounded-lg bg-slate-50 border border-slate-100">
+                                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                <span>Sudah diproses</span>
+                            </span>
+                        `;
+                    }
+
+                    // 4. Update Mobile Card Actions Cell
+                    const actionsCellMobile = document.querySelector(`[data-actions-cell-mobile="${id}"]`);
+                    if (actionsCellMobile) {
+                        actionsCellMobile.innerHTML = `
+                            <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100">
+                                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                <span>Sudah diproses</span>
+                            </span>
+                        `;
+                    }
+
+                    // 5. Highlight Row & Card (without scrolling away!)
+                    const rowEl = document.getElementById('pengajuan-' + id);
+                    const cardEl = document.getElementById('pengajuan-card-' + id);
+                    if (rowEl) {
+                        rowEl.classList.add('highlight-approved-row');
+                        setTimeout(() => rowEl.classList.remove('highlight-approved-row'), 4000);
+                    }
+                    if (cardEl) {
+                        cardEl.classList.add('highlight-approved-row');
+                        setTimeout(() => cardEl.classList.remove('highlight-approved-row'), 4000);
+                    }
+
+                    // 6. Update KPI Counter
+                    const kpiApproved = document.getElementById('kpi-approved-count');
+                    if (kpiApproved) {
+                        const currentVal = parseInt(kpiApproved.innerText.trim(), 10) || 0;
+                        kpiApproved.innerText = currentVal + 1;
+                    }
+
+                    // 7. If form was in detail modal, close modal
+                    if (form.classList.contains('ajax-approve-modal-form')) {
+                        const alpineRoot = document.querySelector('[x-data]');
+                        if (alpineRoot && alpineRoot._x_dataStack && alpineRoot._x_dataStack[0]) {
+                            alpineRoot._x_dataStack[0].detailModal = false;
+                        }
+                    }
+
+                    // 8. Trigger Success Alert Toast
+                    const msg = data.message || 'Pengajuan berhasil disetujui.';
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('success', msg);
+                    } else if (typeof window.Toast !== 'undefined' && window.Toast.fire) {
+                        window.Toast.fire({ icon: 'success', title: msg });
+                    } else if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            showConfirmButton: false,
+                            timer: 4500,
+                            timerProgressBar: true,
+                            icon: 'success',
+                            title: msg
+                        });
+                    }
+                } else {
+                    throw new Error(data.message || 'Gagal memproses persetujuan.');
+                }
+            } catch (err) {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = submitBtn.dataset.originalHtml || '<span>✓</span><span>Setujui</span>';
+                }
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Menyetujui',
+                        text: err.message || 'Terjadi kesalahan sistem.'
+                    });
+                } else {
+                    alert(err.message || 'Gagal memproses persetujuan.');
+                }
+            }
+        }, true);
+
         document.addEventListener('DOMContentLoaded', function () {
             const targetId = '{{ session('target_pengajuan_id') }}' || (window.location.hash ? window.location.hash.replace('#', '') : null);
             if (targetId) {
@@ -1244,24 +1401,13 @@
                         || document.getElementById('pengajuan-card-' + cleanNum)
                         || document.getElementById(targetId);
                 if (el) {
+                    el.scrollIntoView({ behavior: 'auto', block: 'center' });
+                    el.classList.add('highlight-approved-row');
                     setTimeout(function () {
-                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        el.classList.add('highlight-approved-row');
-                        setTimeout(function () {
-                            el.classList.remove('highlight-approved-row');
-                        }, 4000);
-                    }, 150);
+                        el.classList.remove('highlight-approved-row');
+                    }, 4000);
                 }
             }
-
-            // Simpan scroll saat submit aksi approval
-            document.querySelectorAll('form').forEach(function (form) {
-                if (form.action && (form.action.includes('approve') || form.action.includes('disburse') || form.action.includes('reject'))) {
-                    form.addEventListener('submit', function () {
-                        sessionStorage.setItem('last_approval_scroll_y', window.scrollY);
-                    });
-                }
-            });
         });
     </script>
     @endpush
