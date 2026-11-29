@@ -1,5 +1,5 @@
-// PT MSN Portal - Unified PWA & Background Web Push Service Worker (v10)
-const CACHE_NAME = 'msn-portal-v10-shell';
+// PT MSN Portal - Unified PWA & Background Web Push Service Worker (v11)
+const CACHE_NAME = 'msn-portal-v11-shell';
 const OFFLINE_ASSETS = [
     '/',
     '/login',
@@ -72,15 +72,9 @@ self.addEventListener('push', (event) => {
         }
     };
 
-    // Always fulfill userVisibleOnly: true contract and check for deduplication
+    // Always fulfill userVisibleOnly: true contract and reliably show/update background notification
     event.waitUntil(
-        self.registration.getNotifications({ tag: tag }).then((existingNotifications) => {
-            if (existingNotifications && existingNotifications.length > 0) {
-                // If the OS / browser native push service already displayed this notification tag, do not duplicate
-                return;
-            }
-            return self.registration.showNotification(title, options);
-        })
+        self.registration.showNotification(title, options)
     );
 });
 

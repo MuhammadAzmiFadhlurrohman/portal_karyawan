@@ -108,6 +108,20 @@ class OvertimeService
             actorId: $user->id
         );
 
+        try {
+            if ($targetAtasan?->id) {
+                $tanggalFmt = $lembur->tanggal ? Carbon::parse($lembur->tanggal)->translatedFormat('d F Y') : date('d/m/Y');
+                app(\App\Services\FcmService::class)->sendToUsers(
+                    userIds: $targetAtasan->id,
+                    eventType: 'lembur',
+                    title: 'Pengajuan Lembur Baru',
+                    body: "{$user->name} mengajukan lembur ({$lembur->nomor_lembur}) untuk tanggal {$tanggalFmt}.",
+                    deepLink: route('gomsn.overtime.index', ['user_id' => $user->id]),
+                    extraData: ['reference_id' => $lembur->id, 'tag' => 'lembur-submit-' . $lembur->id]
+                );
+            }
+        } catch (\Throwable) {}
+
         return $lembur;
     }
 
@@ -289,7 +303,7 @@ class OvertimeService
                 title: 'Pengajuan Lembur Disetujui',
                 body: "Pengajuan lembur {$lembur->nomor_lembur} tanggal {$tanggalFmt} telah disetujui Atasan ({$supervisor->name}).",
                 deepLink: route('gomsn.overtime.index', ['view_mode' => 'saya']),
-                extraData: ['reference_id' => $lembur->id, 'tag' => 'lembur-' . $lembur->id]
+                extraData: ['reference_id' => $lembur->id, 'tag' => 'lembur-approved-' . $lembur->id]
             );
         } catch (\Throwable) {}
 
@@ -329,7 +343,7 @@ class OvertimeService
                 title: 'Pengajuan Lembur Ditolak',
                 body: "Lembur {$lembur->nomor_lembur} ditolak Atasan ({$supervisor->name}): " . ($reason ?? 'Tidak memenuhi kriteria.'),
                 deepLink: route('gomsn.overtime.index', ['view_mode' => 'saya']),
-                extraData: ['reference_id' => $lembur->id]
+                extraData: ['reference_id' => $lembur->id, 'tag' => 'lembur-rejected-' . $lembur->id]
             );
         } catch (\Throwable) {}
 

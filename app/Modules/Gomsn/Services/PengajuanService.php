@@ -250,14 +250,14 @@ class PengajuanService
             );
 
             try {
-                $financeIds = User::role('finance')->pluck('id')->toArray();
+                $financeIds = $this->getFinanceUserIds();
                 app(FcmService::class)->sendToUsers(
                     userIds: $financeIds,
                     eventType: 'pengajuan',
                     title: 'Pengajuan Baru Siap Dicairkan',
                     body: "Pengajuan {$pengajuan->nomor_pengajuan} ({$pengajuan->keperluan}) dari {$user->name} siap diproses Finance.",
                     deepLink: route('gomsn.pengajuan.index'),
-                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-' . $pengajuan->id]
+                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-submit-direct-' . $pengajuan->id]
                 );
             } catch (\Throwable) {}
 
@@ -284,7 +284,7 @@ class PengajuanService
                     title: 'Pengajuan Baru Menunggu Persetujuan',
                     body: "{$user->name} mengajukan {$pengajuan->jenis}: {$pengajuan->keperluan}",
                     deepLink: route('gomsn.pengajuan.approvals'),
-                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-' . $pengajuan->id]
+                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-submit-atasan-' . $pengajuan->id]
                 );
             }
         } catch (\Throwable) {}
@@ -335,13 +335,14 @@ class PengajuanService
 
             try {
                 // Notif ke Pemohon
+                $requesterName = $pengajuan->user?->name ?? 'Karyawan';
                 app(FcmService::class)->sendToUsers(
                     userIds: $pengajuan->user_id,
                     eventType: 'pengajuan',
                     title: 'Pengajuan Anda Disetujui Atasan',
-                    body: "Pengajuan {$pengajuan->nomor_pengajuan} disetujui oleh {$approver->name}.",
+                    body: "Pengajuan {$pengajuan->nomor_pengajuan} disetujui oleh {$approver->name} dan diteruskan ke Finance.",
                     deepLink: route('gomsn.pengajuan.show', $pengajuan->id),
-                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-' . $pengajuan->id]
+                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-atasan-approved-' . $pengajuan->id]
                 );
 
                 // Notif ke tahapan berikutnya (Executive atau Finance)
@@ -351,19 +352,19 @@ class PengajuanService
                         userIds: $execIds,
                         eventType: 'pengajuan',
                         title: 'Persetujuan Direksi Diperlukan',
-                        body: "Pengajuan {$pengajuan->nomor_pengajuan} membutuhkan persetujuan Direksi (> 1 Juta).",
+                        body: "Pengajuan {$pengajuan->nomor_pengajuan} ({$requesterName}) membutuhkan persetujuan Direksi (> 1 Juta).",
                         deepLink: route('gomsn.pengajuan.approvals'),
-                        extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-' . $pengajuan->id]
+                        extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-need-executive-' . $pengajuan->id]
                     );
                 } else {
-                    $financeIds = User::role('finance')->pluck('id')->toArray();
+                    $financeIds = $this->getFinanceUserIds();
                     app(FcmService::class)->sendToUsers(
                         userIds: $financeIds,
                         eventType: 'pengajuan',
                         title: 'Pengajuan Siap Dicairkan',
-                        body: "Pengajuan {$pengajuan->nomor_pengajuan} telah disetujui Atasan dan siap dicairkan.",
+                        body: "Pengajuan {$pengajuan->nomor_pengajuan} ({$requesterName}) telah disetujui Atasan dan siap dicairkan.",
                         deepLink: route('gomsn.pengajuan.index'),
-                        extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-' . $pengajuan->id]
+                        extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-atasan-to-finance-' . $pengajuan->id]
                     );
                 }
             } catch (\Throwable) {}
@@ -407,6 +408,7 @@ class PengajuanService
             );
 
             try {
+                $requesterName = $pengajuan->user?->name ?? 'Karyawan';
                 // Notif ke Pemohon
                 app(FcmService::class)->sendToUsers(
                     userIds: $pengajuan->user_id,
@@ -414,18 +416,18 @@ class PengajuanService
                     title: 'Pengajuan Disetujui Direksi',
                     body: "Pengajuan {$pengajuan->nomor_pengajuan} telah disetujui Direksi ({$approver->name}) dan siap dicairkan.",
                     deepLink: route('gomsn.pengajuan.show', $pengajuan->id),
-                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-' . $pengajuan->id]
+                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-exec-approved-' . $pengajuan->id]
                 );
 
                 // Notif ke Finance
-                $financeIds = User::role('finance')->pluck('id')->toArray();
+                $financeIds = $this->getFinanceUserIds();
                 app(FcmService::class)->sendToUsers(
                     userIds: $financeIds,
                     eventType: 'pengajuan',
                     title: 'Pengajuan Disetujui Direksi',
-                    body: "Pengajuan {$pengajuan->nomor_pengajuan} telah disetujui Direksi dan siap dicairkan.",
+                    body: "Pengajuan {$pengajuan->nomor_pengajuan} ({$requesterName}) telah disetujui Direksi dan siap dicairkan.",
                     deepLink: route('gomsn.pengajuan.index'),
-                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-' . $pengajuan->id]
+                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-exec-to-finance-' . $pengajuan->id]
                 );
             } catch (\Throwable) {}
 
@@ -504,7 +506,7 @@ class PengajuanService
                     title: 'Barang Telah Diserahkan oleh Finance',
                     body: "Pengajuan barang {$pengajuan->nomor_pengajuan} telah disetujui & dikeluarkan dari gudang.",
                     deepLink: route('gomsn.pengajuan.show', $pengajuan->id),
-                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-' . $pengajuan->id]
+                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-stock-released-' . $pengajuan->id]
                 );
             } catch (\Throwable) {}
 
@@ -562,7 +564,7 @@ class PengajuanService
                     title: 'Dana Pengajuan Telah Dicairkan',
                     body: "Pengajuan {$pengajuan->nomor_pengajuan} senilai Rp " . number_format($pengajuan->nominal_total, 0, ',', '.') . " telah dicairkan oleh Finance.",
                     deepLink: route('gomsn.pengajuan.show', $pengajuan->id),
-                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-' . $pengajuan->id]
+                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-disbursed-' . $pengajuan->id]
                 );
             } catch (\Throwable) {}
 
@@ -653,11 +655,29 @@ class PengajuanService
                     title: 'Pengajuan Ditolak',
                     body: "Pengajuan {$pengajuan->nomor_pengajuan} ditolak pada tahap {$stage}: {$reason}",
                     deepLink: route('gomsn.pengajuan.show', $pengajuan->id),
-                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-' . $pengajuan->id]
+                    extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-rejected-' . $pengajuan->id]
                 );
             } catch (\Throwable) {}
 
             return $pengajuan;
         });
+    }
+
+    /**
+     * Get user IDs for all finance and approval-authorized personnel.
+     *
+     * @return array<int>
+     */
+    public function getFinanceUserIds(): array
+    {
+        return User::query()
+            ->where(function ($query) {
+                $query->whereHas('roles', fn ($q) => $q->whereIn('name', ['finance', 'super_admin']))
+                      ->orWhereHas('permissions', fn ($q) => $q->where('name', 'gomsn.pengajuan.approve_finance'));
+            })
+            ->pluck('id')
+            ->unique()
+            ->values()
+            ->toArray();
     }
 }

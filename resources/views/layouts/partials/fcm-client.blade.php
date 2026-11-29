@@ -5,7 +5,7 @@
 (function() {
     'use strict';
 
-    const SW_VERSION = '2026112410';
+    const SW_VERSION = '2026112901';
     const SW_URL = '/sw.js';
 
     // Firebase Web App Configuration
@@ -291,16 +291,7 @@
             if (vapidKey && vapidKey.trim() !== '') {
                 tokenOptions.vapidKey = vapidKey.trim();
             } else {
-                console.warn('[FCM] vapidKey is empty!');
-                if (interactive && window.Swal) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'VAPID Key Belum Terbaca',
-                        text: 'FCM_VAPID_KEY belum terbaca di server. Pastikan sudah ada di .env server lalu jalankan: docker exec -it gomsn2-app php artisan config:clear',
-                        confirmButtonColor: '#155E63'
-                    });
-                    return;
-                }
+                console.warn('[FCM] vapidKey is not set in config, attempting default registration...');
             }
 
             const messaging = firebase.messaging();
