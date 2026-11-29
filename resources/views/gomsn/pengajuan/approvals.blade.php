@@ -1,7 +1,6 @@
 <x-app-layout>
     <div class="space-y-6" x-data="{ 
         detailModal: false,
-        approveModal: false, 
         rejectModal: false, 
         employeeModal: false,
         selectedEmployee: null,
@@ -19,11 +18,6 @@
         openEmployee(employee) {
             this.selectedEmployee = employee;
             this.employeeModal = true;
-        },
-        openApprove(url, nomor) {
-            this.selectedActionUrl = url;
-            this.selectedNomor = nomor;
-            this.approveModal = true;
         },
         openReject(url, nomor) {
             this.selectedActionUrl = url;
@@ -434,13 +428,15 @@
                                             </button>
 
                                             @if ($item->status === 'menunggu_atasan')
-                                                <button type="button" 
-                                                        @click="openApprove('{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
-                                                        style="background-color: #059669 !important; color: #ffffff !important;"
-                                                        class="hover:opacity-90 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
-                                                    <span>✓</span>
-                                                    <span>Setujui</span>
-                                                </button>
+                                                <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline">
+                                                    @csrf
+                                                    <button type="submit" 
+                                                            style="background-color: #059669 !important; color: #ffffff !important;"
+                                                            class="hover:opacity-90 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
+                                                        <span>✓</span>
+                                                        <span>Setujui</span>
+                                                    </button>
+                                                </form>
                                                 <button type="button" 
                                                         @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
                                                         class="hover:bg-rose-100 text-rose-700 font-bold text-xs px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
@@ -611,13 +607,15 @@
 
                                     @if ($item->status === 'menunggu_atasan')
                                         <div class="inline-flex items-center gap-1.5">
-                                            <button type="button" 
-                                                    @click="openApprove('{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
-                                                    style="background-color: #059669 !important; color: #ffffff !important;"
-                                                    class="hover:opacity-90 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
-                                                <span>✓</span>
-                                                <span>Setujui</span>
-                                            </button>
+                                            <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline">
+                                                @csrf
+                                                <button type="submit" 
+                                                        style="background-color: #059669 !important; color: #ffffff !important;"
+                                                        class="hover:opacity-90 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
+                                                    <span>✓</span>
+                                                    <span>Setujui</span>
+                                                </button>
+                                            </form>
                                             <button type="button" 
                                                     @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
                                                     class="hover:bg-rose-100 text-rose-700 font-bold text-xs px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
@@ -645,44 +643,6 @@
             @endif
         </div>
 
-        <!-- Modal Setujui Cepat -->
-        <div x-show="approveModal" 
-             x-cloak 
-             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-slate-200" 
-                 @click.outside="approveModal = false">
-                <div class="flex items-center gap-3 text-emerald-600">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center font-bold text-lg shrink-0">
-                        ✓
-                    </div>
-                    <div>
-                        <h3 class="font-heading font-bold text-base text-slate-800">Setujui Pengajuan Karyawan</h3>
-                        <p class="text-xs text-slate-500 font-mono" x-text="selectedNomor"></p>
-                    </div>
-                </div>
-
-                <p class="text-xs text-slate-600 leading-relaxed">
-                    Dengan menyetujui pengajuan ini, permohonan akan diverifikasi secara resmi dan diteruskan langsung ke <strong>Bagian Finance</strong> untuk proses pencairan dana atau pengeluaran barang.
-                </p>
-
-                <form :action="selectedActionUrl" method="POST" class="space-y-4">
-                    @csrf
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Persetujuan (Opsional)</label>
-                        <textarea name="notes" rows="2" placeholder="Contoh: Kebutuhan telah dikoordinasikan dan disetujui untuk maintenance." class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-200 focus:border-emerald-500"></textarea>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2 pt-2">
-                        <button type="button" @click="approveModal = false" class="btn-secondary !px-4 !py-2 text-xs">
-                            Batal
-                        </button>
-                        <button type="submit" class="btn-primary !px-5 !py-2 text-xs bg-emerald-600 hover:bg-emerald-700">
-                            Ya, Setujui &amp; Teruskan ke Finance
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
 
         <!-- Modal Tolak Cepat -->
         <div x-show="rejectModal" 
@@ -952,12 +912,8 @@
                     <template x-if="activeItem?.status === 'menunggu_atasan'">
                         <div class="space-y-3 pt-2 border-t border-slate-100">
                             <!-- FORM SETUJUI -->
-                            <form :action="activeItem?.approveUrl" method="POST" class="space-y-3 p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl">
+                            <form :action="activeItem?.approveUrl" method="POST" class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl">
                                 @csrf
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Persetujuan Atasan (Opsional):</label>
-                                    <input type="text" name="notes" placeholder="Contoh: Kebutuhan telah dikoordinasikan dan disetujui..." class="w-full text-xs rounded-xl border-slate-300 py-2.5 px-3 bg-white">
-                                </div>
                                 <button type="submit" class="w-full bg-[#10B981] hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                     <span>✓ Setujui &amp; Teruskan ke Finance</span>

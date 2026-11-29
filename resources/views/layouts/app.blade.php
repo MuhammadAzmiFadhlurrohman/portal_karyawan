@@ -1590,7 +1590,7 @@
             </header>
 
             <!-- Flash Toast / Status Banner -->
-            @if (session('status'))
+            @if (session('status') || session('success'))
             <div x-data="{ show: true }"
                  x-show="show"
                  x-init="setTimeout(() => show = false, 7000)"
@@ -1603,7 +1603,7 @@
                         <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
-                        <span class="truncate">{{ session('status') }}</span>
+                        <span class="truncate">{{ session('status') ?? session('success') }}</span>
                     </div>
                     <button type="button" @click="show = false" class="text-emerald-600 hover:text-emerald-800 dark:text-emerald-400 p-1 rounded-lg hover:bg-emerald-100/50 transition cursor-pointer shrink-0" title="Tutup Notifikasi">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
