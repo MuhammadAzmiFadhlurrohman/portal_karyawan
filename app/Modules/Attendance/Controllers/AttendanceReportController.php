@@ -21,10 +21,14 @@ class AttendanceReportController extends Controller
     /**
      * Display daily attendance report for admin/hrd.
      */
-    public function index(Request $request, LeaveService $leaveService): View
+    public function index(Request $request, LeaveService $leaveService): View|\Illuminate\Http\RedirectResponse
     {
         $actor = $request->user();
-        if (! $actor || ! $actor->hasRole(['super_admin', 'admin', 'ceo']) || $actor->hasRole('finance') || strtolower($actor->division ?? '') === 'finance') {
+        if ($actor && $actor->hasRole('ceo')) {
+            return redirect()->route('attendance.employee-recap');
+        }
+
+        if (! $actor || ! $actor->hasRole(['super_admin', 'admin']) || $actor->hasRole('finance') || strtolower($actor->division ?? '') === 'finance') {
             abort(403, 'Akses laporan absensi hanya untuk Administrator dan Direksi.');
         }
 

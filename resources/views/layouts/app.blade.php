@@ -1697,8 +1697,8 @@
             </svg>
 
             @if ($navIsCeo)
-            <!-- 1. LAPORAN ABSENSI (CEO) -->
-            <a href="{{ route('attendance.reports') }}" 
+            <!-- 1. REKAP ABSENSI (CEO) -->
+            <a href="{{ route('attendance.employee-recap') }}" 
                @click="currentTab = 'presensi'"
                class="flex-1 h-full flex flex-col items-center justify-center relative group select-none cursor-pointer z-10 pt-1">
                 <svg class="w-[22px] h-[22px] transition-colors" 
@@ -1708,7 +1708,7 @@
                 </svg>
                 <span class="text-[11px] tracking-tight mt-0.5 leading-none transition-colors"
                       :class="isActive('presensi') ? 'font-black text-[#0f766e]' : 'font-semibold text-slate-700 group-hover:text-slate-900'">
-                    Laporan
+                    Rekap
                 </span>
                 <div class="h-1 flex items-center justify-center mt-1">
                     <span x-show="isActive('presensi')" class="w-5 h-[2.5px] bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full" style="display: none;"></span>

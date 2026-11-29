@@ -26,12 +26,12 @@
 
     <div id="sb-menu-absensi" x-show="openAbsensi" style="{{ $isAbsensiActive ? '' : 'display: none;' }}" class="space-y-1 mt-1">
         @if ($isCeoUser)
-        <a href="{{ route('attendance.reports') }}"
-           @if (request()->routeIs('attendance.reports*')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif
-           class="flex items-center gap-3 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ request()->routeIs('attendance.reports*') ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
+        <a href="{{ route('attendance.employee-recap') }}"
+           @if (request()->routeIs('attendance.employee-recap*') || request()->routeIs('attendance.reports*')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif
+           class="flex items-center gap-3 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ (request()->routeIs('attendance.employee-recap*') || request()->routeIs('attendance.reports*')) ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
             <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            <span>Laporan Absensi Karyawan</span>
-            @if (request()->routeIs('attendance.reports*'))
+            <span>Rekap Absensi Karyawan</span>
+            @if (request()->routeIs('attendance.employee-recap*') || request()->routeIs('attendance.reports*'))
             <span class="ml-auto w-2 h-2 rounded-full bg-white shadow-xs"></span>
             @endif
         </a>

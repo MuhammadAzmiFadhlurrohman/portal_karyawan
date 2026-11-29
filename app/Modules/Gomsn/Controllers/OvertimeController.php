@@ -54,7 +54,7 @@ class OvertimeController extends Controller
 
         $selectedBulan = $isFilterUnprocessed ? null : (int) ($rawBulan ?: Carbon::now()->month);
         $selectedTahun = (int) $request->input('tahun', Carbon::now()->year);
-        $selectedUserId = $request->input('user_id');
+        $selectedUserId = $user->hasRole('ceo') ? null : $request->input('user_id');
         $searchKaryawan = $request->input('cari_karyawan');
         $selectedDivisi = $request->input('divisi');
         $viewMode = $request->input('view_mode', 'karyawan'); // 'karyawan' atau 'saya' (khusus HRD)

@@ -31,7 +31,7 @@ class AttendanceController extends Controller
         $user = $request->user();
 
         if ($user && $user->hasRole('ceo')) {
-            return redirect()->route('attendance.reports');
+            return redirect()->route('attendance.employee-recap');
         }
 
         $todayStr = now('Asia/Jakarta')->toDateString();

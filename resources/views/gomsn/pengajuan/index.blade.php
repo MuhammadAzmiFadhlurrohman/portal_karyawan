@@ -630,7 +630,7 @@
                                 </select>
                             </div>
 
-                            @if ($isSuperAdmin || $isFinance)
+                            @if ($isSuperAdmin || $isFinance || $isCeoUser)
                             <!-- Filter Divisi -->
                             <div class="col-span-1 lg:w-40">
                                 <select name="divisi" onchange="this.form.submit()" 
@@ -681,6 +681,177 @@
                 </form>
             </div>
 
+            @if ($isCeoUser)
+            <!-- KHUSUS CEO: STATISTIK PENGAJUAN PER KARYAWAN (BENTUK CARD SESUAI PERMINTAAN) -->
+            <div class="space-y-4">
+                <div style="background: var(--gomsn-header-bg) !important;" class="gomsn-themed-banner px-4 sm:px-5 py-3.5 rounded-2xl flex items-center justify-between text-white shadow-xs">
+                    <div class="flex items-center gap-2 font-bold text-sm">
+                        <span class="text-[#18C4C4] font-extrabold">#</span>
+                        <span>Ringkasan Pengajuan Per Karyawan</span>
+                    </div>
+                    <span class="text-xs font-semibold text-white/90 bg-white/10 px-2.5 py-1 rounded-full">
+                        Total: {{ count($employeeStats ?? []) }} Karyawan Terdata
+                    </span>
+                </div>
+
+                <div class="emp-overtime-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 min-[1400px]:grid-cols-4 2xl:grid-cols-4 gap-4 sm:gap-5">
+                    @forelse (($employeeStats ?? []) as $stat)
+                        @php
+                            $cardUser = $stat['user'];
+                            $cardAvatar = $cardUser->avatar_url ?? null;
+                            $cardInitials = $cardUser->initials ?? strtoupper(substr($cardUser->name ?? 'K', 0, 2));
+                        @endphp
+                        <div class="emp-overtime-card {{ $stat['pending_count'] > 0 ? 'border-amber-300 ring-2 ring-amber-400/25 shadow-[0_8px_24px_rgba(245,158,11,0.12)]' : '' }} hover:shadow-[0_14px_32px_rgba(0,0,0,0.08)] hover:-translate-y-0.5 transition-all duration-300 group">
+                            <!-- Background Soft Ambient Wave Kanan -->
+                            <svg class="absolute right-0 bottom-0 h-full w-2/5 pointer-events-none opacity-20" viewBox="0 0 200 200" fill="none" preserveAspectRatio="none">
+                                <circle cx="170" cy="170" r="130" fill="#2dd4bf" filter="blur(50px)"/>
+                                <path d="M 40 200 C 110 130, 150 170, 200 110" stroke="#0d9488" stroke-width="1.5" stroke-opacity="0.25"/>
+                            </svg>
+
+                            <!-- KIRI: Panel Foto Profil Modern dengan Kurva Organik -->
+                            <div class="emp-overtime-photo-panel select-none">
+                                <div class="absolute inset-0 pointer-events-none">
+                                    <div class="absolute -top-6 -left-6 w-24 h-24 rounded-full bg-teal-300/20 blur-xl"></div>
+                                    <svg class="w-full h-full opacity-35" viewBox="0 0 200 240" fill="none" preserveAspectRatio="none">
+                                        <circle cx="40" cy="190" r="110" stroke="rgba(255,255,255,0.25)" stroke-width="2"/>
+                                        <circle cx="40" cy="190" r="140" stroke="rgba(94,234,212,0.3)" stroke-width="1.5"/>
+                                        <circle cx="40" cy="190" r="80" fill="rgba(20,184,166,0.35)"/>
+                                    </svg>
+                                </div>
+
+                                <!-- Pill Badges di Kiri Atas Panel Foto -->
+                                <div class="absolute top-2 left-2 z-10 flex flex-col gap-1 items-start">
+                                    <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold text-white shadow-xs"
+                                         style="background: rgba(3, 62, 57, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(94, 234, 212, 0.45);">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+                                        <span>{{ $stat['total_count'] }} Pengajuan</span>
+                                    </div>
+                                </div>
+
+                                <!-- Foto Profil Karyawan / Fallback Icon Profile User -->
+                                @if ($cardAvatar)
+                                    <img src="{{ $cardAvatar }}" alt="{{ $cardUser->name }}"
+                                         class="emp-overtime-photo-img transition-transform duration-500 group-hover:scale-105"
+                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <div class="flex-col items-center justify-center text-white" style="display:none; width:100%; height:100%; align-items:center; justify-content:center;">
+                                        <div class="flex items-center justify-center text-white shadow-md" style="width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,0.18); border:2px solid rgba(255,255,255,0.45); margin-bottom:14px;">
+                                            <svg class="w-7 h-7 text-white drop-shadow-xs" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                @else
+                                    <div class="flex flex-col items-center justify-center text-white w-full h-full" style="align-items:center; justify-content:center;">
+                                        <div class="flex items-center justify-center text-white shadow-md" style="width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,0.18); border:2px solid rgba(255,255,255,0.45); margin-bottom:14px;">
+                                            <svg class="w-7 h-7 text-white drop-shadow-xs" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+
+                            <!-- KANAN: Data Lengkap Karyawan -->
+                            <div class="flex-1 min-w-0 flex flex-col justify-between h-full gap-2 relative z-10 py-0.5">
+                                <div class="min-w-0">
+                                    <!-- Status Indikator -->
+                                    <div class="flex items-center justify-between gap-1 text-[10px] font-semibold text-teal-800">
+                                        <span class="inline-flex items-center gap-1 text-teal-700 shrink-0">
+                                            <svg class="w-3 h-3 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <line x1="16" y1="2" x2="16" y2="6" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <line x1="8" y1="2" x2="8" y2="6" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <line x1="3" y1="10" x2="21" y2="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
+                                            {{ (string) $curSelectedMonth !== 'all' && (string) $curSelectedMonth !== '' ? ($monthsList[(int) $curSelectedMonth] ?? 'Periode') . ' ' . ((string) $curSelectedYear !== 'all' && (string) $curSelectedYear !== '' ? $curSelectedYear : date('Y')) : 'Semua Periode' }}
+                                        </span>
+
+                                        @if ($stat['pending_count'] > 0)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black text-amber-900 bg-amber-100 border border-amber-300 shadow-2xs shrink-0 animate-pulse">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                                {{ $stat['pending_count'] }} Menunggu
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 shrink-0">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                Tuntas
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <!-- Nama Karyawan -->
+                                    <h3 class="font-black text-slate-900 text-sm uppercase tracking-tight truncate leading-snug mt-0.5" title="{{ $cardUser->name }}">
+                                        {{ $cardUser->name }}
+                                    </h3>
+
+                                    <!-- Kode Karyawan & Divisi -->
+                                    <div class="flex items-center gap-1.5 mt-1">
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-bold font-mono text-teal-800 bg-[#e0f4f2] border border-teal-200">
+                                            {{ $cardUser->employee_code ?: 'KR' . $cardUser->id }}
+                                        </span>
+                                        <span class="text-slate-300 text-[10px]">•</span>
+                                        <span class="text-[10.5px] font-semibold text-slate-500 truncate">
+                                            {{ $cardUser->division ?: 'Divisi Umum' }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Baris 2: Breakdown Status (Disetujui, Menunggu, Ditolak) -->
+                                <div class="grid grid-cols-3 gap-1 py-1.5 px-2 rounded-xl bg-slate-50/90 border border-slate-100 text-center">
+                                    <div>
+                                        <div class="text-[8.5px] font-semibold text-emerald-600">Disetujui</div>
+                                        <div class="text-[11.5px] font-black text-emerald-700 leading-tight mt-0.5">{{ $stat['approved_count'] }}</div>
+                                    </div>
+                                    <div class="border-x border-slate-200">
+                                        <div class="text-[8.5px] font-semibold text-amber-600">Menunggu</div>
+                                        <div class="text-[11.5px] font-black text-amber-700 leading-tight mt-0.5">{{ $stat['pending_count'] }}</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[8.5px] font-semibold text-rose-600">Ditolak</div>
+                                        <div class="text-[11.5px] font-black text-rose-700 leading-tight mt-0.5">{{ $stat['rejected_count'] }}</div>
+                                    </div>
+                                </div>
+
+                                <!-- Breakdown Jenis: Dana, Beli, Stok -->
+                                <div class="flex items-center justify-between text-[10px] text-slate-500 px-1 font-medium">
+                                    <span class="inline-flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                        Dana: <strong class="text-slate-700">{{ $stat['dana_count'] }}</strong>
+                                    </span>
+                                    <span class="inline-flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                                        Beli: <strong class="text-slate-700">{{ $stat['beli_count'] }}</strong>
+                                    </span>
+                                    <span class="inline-flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                        Stok: <strong class="text-slate-700">{{ $stat['stok_count'] }}</strong>
+                                    </span>
+                                </div>
+
+                                <!-- Baris 3: Total Nominal & Indikator Status (Tanpa Tombol Detail untuk CEO) -->
+                                <div class="rounded-xl p-2 px-2.5 flex items-center justify-between gap-1.5"
+                                     style="background-color: #eaf6f4; border: 1px solid #d1ede8;">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-[8px] font-bold text-teal-800 uppercase tracking-wider leading-none">TOTAL PENGAJUAN</div>
+                                        <div class="text-[12.5px] font-black text-teal-950 truncate leading-tight mt-0.5">
+                                            Rp {{ number_format($stat['total_nominal'], 0, ',', '.') }}
+                                        </div>
+                                    </div>
+
+                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-bold text-teal-800 bg-white/90 border border-teal-200/80 shadow-2xs shrink-0">
+                                        {{ $stat['total_count'] }} Data
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="col-span-full p-10 text-center bg-white rounded-2xl border border-slate-200/80 text-slate-400 text-xs">
+                            Tidak ada riwayat pengajuan karyawan untuk filter dan periode yang dipilih.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+            @else
             <!-- Daftar Pengajuan Standar -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                 <div style="background: var(--gomsn-header-bg) !important;" class="gomsn-themed-banner px-4 sm:px-5 py-3.5 flex items-center justify-between text-white">
@@ -1039,6 +1210,7 @@
                 </div>
                 @endif
             </div>
+            @endif
         @endif
 
         <!-- ============================================== -->
@@ -1684,6 +1856,78 @@
             animation: approvedRowGlow 3.5s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
             position: relative;
             z-index: 20;
+        }
+
+        /* Kartu Karyawan Modern Style (CEO Monitoring View) */
+        .emp-overtime-card {
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 24px !important;
+            padding: 12px 14px !important;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04) !important;
+            display: flex !important;
+            align-items: center !important;
+            position: relative !important;
+            overflow: hidden !important;
+            gap: 12px !important;
+        }
+        html.dark .emp-overtime-card {
+            background: #131c2e !important;
+            border-color: rgba(51, 65, 85, 0.85) !important;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4) !important;
+        }
+        .emp-overtime-photo-panel {
+            width: 108px !important;
+            min-width: 108px !important;
+            max-width: 108px !important;
+            height: 165px !important;
+            min-height: 165px !important;
+            max-height: 165px !important;
+            border-radius: 18px 18px 45px 18px !important;
+            flex-shrink: 0 !important;
+            position: relative !important;
+            overflow: hidden !important;
+            display: flex !important;
+            align-items: flex-end !important;
+            justify-content: center !important;
+            background: linear-gradient(145deg, #029990 0%, #038078 45%, #015c57 100%) !important;
+        }
+        .emp-overtime-photo-img {
+            width: 100% !important;
+            height: 165px !important;
+            max-height: 165px !important;
+            object-fit: contain !important;
+            object-position: center bottom !important;
+            display: block !important;
+            pointer-events: none !important;
+            filter: drop-shadow(0 8px 14px rgba(0,0,0,0.32)) !important;
+        }
+        @media (max-width: 640px) {
+            .emp-overtime-card {
+                flex-direction: row !important;
+                padding: 10px !important;
+                gap: 10px !important;
+                border-radius: 20px !important;
+            }
+            .emp-overtime-photo-panel {
+                width: 100px !important;
+                min-width: 100px !important;
+                max-width: 100px !important;
+                height: 155px !important;
+                min-height: 155px !important;
+                max-height: 155px !important;
+                border-radius: 16px 16px 38px 16px !important;
+            }
+            .emp-overtime-photo-img {
+                height: 155px !important;
+                max-height: 155px !important;
+            }
+        }
+        /* 4 Kolom di Layar Monitor Besar / TV / Komputer Laptop Besar (>= 1400px) */
+        @media (min-width: 1400px) {
+            .emp-overtime-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            }
         }
     </style>
     @endpush

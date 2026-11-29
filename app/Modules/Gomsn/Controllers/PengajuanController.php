@@ -185,6 +185,50 @@ class PengajuanController extends Controller
         ];
 
         $divisions = $this->getAvailableDivisions();
+        $bulanNames = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+        ];
+
+        // Hitung statistik pengajuan per karyawan (khusus mode monitoring CEO dalam bentuk kartu)
+        $employeeStats = [];
+        if ($user->hasRole('ceo')) {
+            $allPengajuans = (clone $query)->with('user')->get();
+            $groupedByEmployee = $allPengajuans->groupBy('user_id');
+
+            foreach ($groupedByEmployee as $empUserId => $submissions) {
+                $employeeUser = $submissions->first()->user;
+                if (! $employeeUser) {
+                    continue;
+                }
+
+                $approvedItems = $submissions->whereIn('status', ['disetujui', 'menunggu_finance', 'dicairkan', 'menunggu_bukti', 'selesai']);
+                $pendingItems = $submissions->whereIn('status', ['menunggu_atasan', 'menunggu_executive']);
+                $rejectedItems = $submissions->where('status', 'ditolak');
+
+                $employeeStats[] = [
+                    'user' => $employeeUser,
+                    'total_count' => $submissions->count(),
+                    'approved_count' => $approvedItems->count(),
+                    'pending_count' => $pendingItems->count(),
+                    'rejected_count' => $rejectedItems->count(),
+                    'total_nominal' => (float) $submissions->sum('nominal_total'),
+                    'nominal_approved' => (float) $approvedItems->sum('nominal_total'),
+                    'dana_count' => $submissions->where('jenis', 'DANA')->count(),
+                    'beli_count' => $submissions->where('jenis', 'BELI')->count(),
+                    'stok_count' => $submissions->where('jenis', 'STOK')->count(),
+                    'latest_date' => $submissions->max('created_at'),
+                ];
+            }
+
+            usort($employeeStats, function ($a, $b) {
+                if ($b['total_nominal'] !== $a['total_nominal']) {
+                    return $b['total_nominal'] <=> $a['total_nominal'];
+                }
+                return $b['total_count'] <=> $a['total_count'];
+            });
+        }
 
         // Jika filter bulan aktif (bukan semua bulan), tampilkan semua data dalam 1 bulan tanpa dibatasi 15 per halaman
         $perPage = ($selectedMonth !== '') ? 500 : 15;
@@ -211,7 +255,9 @@ class PengajuanController extends Controller
             'financeMetrics',
             'divisions',
             'selectedMonth',
-            'selectedYear'
+            'selectedYear',
+            'employeeStats',
+            'bulanNames'
         ));
     }
 

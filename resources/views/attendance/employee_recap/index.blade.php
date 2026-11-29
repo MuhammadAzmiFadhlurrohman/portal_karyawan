@@ -217,10 +217,16 @@
                 border-radius: 16px 16px 36px 16px !important;
             }
         }
+        /* 4 Kolom di Layar Monitor Besar / TV (>= 1400px) */
+        @media (min-width: 1400px) {
+            .emp-recap-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            }
+        }
     </style>
 
     <!-- Employee Cards Grid (Sesuai Desain Lembur Karyawan dengan Foto) -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+    <div class="emp-recap-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 min-[1400px]:grid-cols-4 2xl:grid-cols-4 gap-4 sm:gap-5">
         @forelse ($cards as $c)
             @php
                 $u = $c['user'];
@@ -364,7 +370,12 @@
                         @endif
                     </div>
 
-                    <!-- Action Button: Lihat Detail -->
+                    <!-- Aksi Tombol (Disembunyikan untuk CEO) -->
+                    @if (auth()->user() && auth()->user()->hasRole('ceo'))
+                        <div class="w-full py-1.5 px-3 rounded-xl text-[11px] font-bold text-teal-800 text-center bg-[#d8f1ec] border border-teal-200">
+                            {{ $c['hadir'] }} Hadir • {{ $c['terlambat'] }} Terlambat
+                        </div>
+                    @else
                     <a href="{{ route('attendance.employee-recap.show', ['user' => $u->id, 'year' => $year, 'month' => $month]) }}" 
                        class="w-full py-2 px-3 rounded-xl text-xs font-bold text-white text-center shadow-xs transition flex items-center justify-center gap-1.5 hover:opacity-95 hover:shadow-md"
                        style="background: var(--gomsn-active-bg) !important;">
@@ -374,6 +385,7 @@
                         </svg>
                         <span>Lihat Detail</span>
                     </a>
+                    @endif
                 </div>
             </div>
         @empty

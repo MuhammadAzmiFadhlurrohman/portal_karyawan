@@ -23,8 +23,8 @@ class EmployeeAttendanceRecapController extends Controller
     public function index(Request $request, DeductionService $deductionService, LeaveService $leaveService): View
     {
         $actor = $request->user();
-        if (! $actor || ! $actor->hasRole(['super_admin', 'admin', 'hrd'])) {
-            abort(403, 'Akses rekap absensi karyawan hanya untuk HRD dan Administrator.');
+        if (! $actor || ! $actor->hasRole(['super_admin', 'admin', 'hrd', 'ceo'])) {
+            abort(403, 'Akses rekap absensi karyawan hanya untuk HRD, Administrator, dan Direksi.');
         }
 
         $now = now('Asia/Jakarta');
@@ -167,10 +167,16 @@ class EmployeeAttendanceRecapController extends Controller
      * Display the individual employee attendance detail page.
      * Replicates the layout in reference image 2.
      */
-    public function show(Request $request, User $user, DeductionService $deductionService, LeaveService $leaveService): View
+    public function show(Request $request, User $user, DeductionService $deductionService, LeaveService $leaveService): View|\Illuminate\Http\RedirectResponse
     {
         $actor = $request->user();
         if (! $actor || ! $actor->hasRole(['super_admin', 'admin', 'hrd'])) {
+            if ($actor && $actor->hasRole('ceo')) {
+                return redirect()->route('attendance.employee-recap', [
+                    'year' => (int) $request->integer('year', (int) now('Asia/Jakarta')->format('Y')),
+                    'month' => (int) $request->integer('month', (int) now('Asia/Jakarta')->format('n')),
+                ]);
+            }
             abort(403, 'Akses detail absensi karyawan hanya untuk HRD dan Administrator.');
         }
 

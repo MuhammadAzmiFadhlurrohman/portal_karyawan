@@ -679,7 +679,11 @@
                             </div>
 
                             <!-- Tombol Detail / Setujui -->
-                            @if ($stat['pending_count'] > 0 && ! $isHrd && ! auth()->user()->hasRole('ceo'))
+                            @if (auth()->user() && auth()->user()->hasRole('ceo'))
+                            <span class="px-2.5 py-1 rounded-full text-teal-800 text-[10px] font-bold shadow-2xs shrink-0 whitespace-nowrap bg-teal-100/90 border border-teal-200">
+                                {{ $stat['total_days'] }} Hari
+                            </span>
+                            @elseif ($stat['pending_count'] > 0 && ! $isHrd)
                             <a href="{{ route('gomsn.overtime.index', ['bulan' => $isFilterUnprocessed ? 'unprocessed' : $selectedBulan, 'tahun' => $selectedTahun, 'user_id' => $cardUser->id, 'view_mode' => $viewMode]) }}"
                                class="px-2.5 py-1.5 rounded-full text-white text-[10.5px] font-extrabold shadow-xs hover:opacity-95 transition-all transform active:scale-95 shrink-0 whitespace-nowrap flex items-center gap-1"
                                style="background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;">
@@ -713,7 +717,7 @@
         <!-- ============================================================== -->
         <!-- 3. HALAMAN DETAIL LEMBUR (PERSIS GAMBAR 2 - SAAT KLIK LIHAT DETAIL) -->
         <!-- ============================================================== -->
-        @if ($selectedUserId || (! $isAtasan && ! $isFinance && ! $isHrd && ! $isSuperAdmin) || ($isHrd && $viewMode === 'saya'))
+        @if (! auth()->user()->hasRole('ceo') && ($selectedUserId || (! $isAtasan && ! $isFinance && ! $isHrd && ! $isSuperAdmin) || ($isHrd && $viewMode === 'saya')))
         <div class="space-y-5">
             <!-- Header Navigasi Kembali & Keterangan Karyawan -->
             @if ($selectedUserId)

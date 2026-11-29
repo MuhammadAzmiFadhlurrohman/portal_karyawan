@@ -1624,7 +1624,7 @@
                         <svg width="14" height="14" class="text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         Rekapitulasi Presensi
                     </span>
-                    <a href="{{ $user->hasRole('ceo') ? route('attendance.reports') : route('attendance.index') }}" class="font-bold text-teal-700 hover:text-teal-800 inline-flex items-center gap-1">
+                    <a href="{{ $user->hasRole('ceo') ? route('attendance.employee-recap') : route('attendance.index') }}" class="font-bold text-teal-700 hover:text-teal-800 inline-flex items-center gap-1">
                         Rekap Absen &rarr;
                     </a>
                 </div>
