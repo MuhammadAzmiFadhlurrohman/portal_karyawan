@@ -453,10 +453,16 @@
                 .ios-switch-track.is-paid .ios-switch-knob {
                     transform: translateX(12px) !important;
                 }
+                /* 4 Kolom di Layar Monitor Besar / TV / Laptop Besar (>= 1400px) */
+                @media (min-width: 1400px) {
+                    .emp-overtime-grid {
+                        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+                    }
+                }
             </style>
 
-            <!-- Grid Kartu Karyawan (3 Kolom Sempurna) -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <!-- Grid Kartu Karyawan (Responsif: 1 mobile, 2 tablet, 3 laptop, 4 monitor besar/TV) -->
+            <div class="emp-overtime-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 min-[1400px]:grid-cols-4 2xl:grid-cols-4 gap-4 sm:gap-5">
                 @forelse ($employeeStats as $stat)
                 @php
                     $cardUser = $stat['user'];
