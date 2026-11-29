@@ -1632,7 +1632,7 @@
                                     <!-- WhatsApp Dropdown Menu -->
                                     <div id="msg-dropdown-{{ $chron->id }}"
                                          style="bottom: calc(100% + 6px); top: auto; right: 0;"
-                                         class="msg-action-dropdown hidden absolute right-0 w-52 sm:w-56 rounded-2xl bg-white/95 backdrop-blur-md shadow-[0_12px_32px_rgba(15,23,42,0.16)] border border-slate-200/80 ring-1 ring-slate-900/5 p-1.5 z-50 select-none divide-y divide-slate-100">
+                                         class="msg-action-dropdown hidden absolute right-0 w-52 sm:w-56 rounded-2xl bg-white backdrop-blur-md shadow-[0_12px_36px_rgba(15,23,42,0.16)] p-1.5 z-50 select-none divide-y divide-slate-100 border-0">
                                         
                                         <div class="space-y-0.5 pb-1">
                                             <!-- 1. Salin -->
@@ -5799,7 +5799,7 @@ async function handleChatFormSubmit(e) {
                         </button>
                         <div id="msg-dropdown-${chron.id}"
                              style="bottom: calc(100% + 6px); top: auto; right: 0;"
-                             class="msg-action-dropdown hidden absolute right-0 w-52 sm:w-56 rounded-2xl bg-white/95 backdrop-blur-md shadow-[0_12px_32px_rgba(15,23,42,0.16)] border border-slate-200/80 ring-1 ring-slate-900/5 p-1.5 z-50 select-none divide-y divide-slate-100">
+                             class="msg-action-dropdown hidden absolute right-0 w-52 sm:w-56 rounded-2xl bg-white backdrop-blur-md shadow-[0_12px_36px_rgba(15,23,42,0.16)] p-1.5 z-50 select-none divide-y divide-slate-100 border-0">
                             <div class="space-y-0.5 pb-1">
                                 <button type="button" onclick="copyMessageText(${chron.id})" class="group/item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-semibold text-slate-700 hover:bg-teal-50/70 hover:text-teal-900 transition-all duration-150 cursor-pointer text-left">
                                     <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
@@ -7305,7 +7305,7 @@ function renderIncomingLiveMessage(data) {
                     </button>
                     <div id="msg-dropdown-${data.id}"
                          style="bottom: calc(100% + 6px); top: auto; right: 0;"
-                         class="msg-action-dropdown hidden absolute right-0 w-52 sm:w-56 rounded-2xl bg-white/95 backdrop-blur-md shadow-[0_12px_32px_rgba(15,23,42,0.16)] border border-slate-200/80 ring-1 ring-slate-900/5 p-1.5 z-50 select-none divide-y divide-slate-100">
+                         class="msg-action-dropdown hidden absolute right-0 w-52 sm:w-56 rounded-2xl bg-white backdrop-blur-md shadow-[0_12px_36px_rgba(15,23,42,0.16)] p-1.5 z-50 select-none divide-y divide-slate-100 border-0">
                         <div class="space-y-0.5">
                             <button type="button" onclick="copyMessageText(${data.id})" class="group/item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-semibold text-slate-700 hover:bg-teal-50/70 hover:text-teal-900 transition-all duration-150 cursor-pointer text-left">
                                 <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
