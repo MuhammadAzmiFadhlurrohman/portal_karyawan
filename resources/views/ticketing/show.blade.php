@@ -5504,10 +5504,16 @@ function getDivisionBadgeStyle(divisionOrRole) {
     return { bg: '#F1F5F9', text: '#475569', border: '#E2E8F0' };
 }
 
+let isChatSubmitting = false;
+
 async function handleChatFormSubmit(e) {
     if (e) {
         if (typeof e.preventDefault === 'function') e.preventDefault();
         if (typeof e.stopPropagation === 'function') e.stopPropagation();
+    }
+
+    if (isChatSubmitting) {
+        return false;
     }
 
     if (typeof stopVoiceRecognition === 'function') {
@@ -5530,9 +5536,11 @@ async function handleChatFormSubmit(e) {
         return false;
     }
 
-    const authUserBadge = '{{ auth()->user()?->chat_badge ?? 'Staf' }}';
-    const authAvatarUrl = '{{ auth()->user()?->avatar_url ?? '' }}';
-    const authInitials = '{{ auth()->user()?->initials ?? 'A' }}';
+    isChatSubmitting = true;
+
+    const authUserBadge = {!! json_encode(auth()->user()?->chat_badge ?? 'Staf') !!};
+    const authAvatarUrl = {!! json_encode(auth()->user()?->avatar_url ?? '') !!};
+    const authInitials = {!! json_encode(auth()->user()?->initials ?? 'A') !!};
 
     const replyId = document.getElementById('chron_reply_to_id')?.value;
     const replySender = document.getElementById('chron_reply_sender')?.value;
@@ -5572,6 +5580,8 @@ async function handleChatFormSubmit(e) {
         const bubble = document.createElement('div');
         bubble.className = 'flex justify-end items-start gap-1.5 sm:gap-2 my-1 group/bubble relative animate-message-in';
         bubble.id = tempRowId;
+        bubble.dataset.pending = 'true';
+        bubble.dataset.clientMsg = msg;
         
         let mediaNotice = '';
         const attachedPhotoFile = (mediaInput && mediaInput.files && mediaInput.files[0]) || null;
@@ -5703,8 +5713,14 @@ async function handleChatFormSubmit(e) {
 
         // Transition pending clock icon -> double grey checkmark (Terkirim) like WhatsApp
         const tempBubbleRow = document.getElementById(tempRowId);
-        if (tempBubbleRow && chron) {
+        const existingRealRow = chron && chron.id ? document.getElementById('chron-row-' + chron.id) : null;
+
+        if (existingRealRow && tempBubbleRow && tempBubbleRow !== existingRealRow) {
+            // Live stream / SSE or polling already rendered the real message! Remove the optimistic placeholder to prevent duplicate
+            tempBubbleRow.remove();
+        } else if (tempBubbleRow && chron) {
             tempBubbleRow.id = 'chron-row-' + chron.id;
+            tempBubbleRow.removeAttribute('data-pending');
             const bubbleBox = tempBubbleRow.firstElementChild;
             if (bubbleBox) {
                 bubbleBox.id = 'chron-bubble-' + chron.id;
@@ -5863,6 +5879,7 @@ async function handleChatFormSubmit(e) {
         // Tampilkan notifikasi error agar user langsung tahu penyebabnya
         alert(err.message || 'Gagal mengirim pesan');
     } finally {
+        isChatSubmitting = false;
         if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
@@ -7137,9 +7154,22 @@ function handleIncomingLivePayload(data) {
     highestChronologyId = Math.max(highestChronologyId, data.id);
     dismissOverdueAlert();
 
-    // If message already rendered (e.g. self optimistic message), ignore
+    // 1. If message already rendered (e.g. self optimistic message already resolved or ID exists), ignore
     if (document.getElementById('chron-row-' + data.id)) {
         return;
+    }
+
+    // 2. If this is a message from the current user (is_self), check if there is an in-flight optimistic bubble
+    if (data.is_self) {
+        const stream = document.getElementById('chat-stream-container') || document.getElementById('chat-stream-box');
+        if (stream) {
+            // Find pending optimistic bubble
+            const pendingBubble = stream.querySelector('[data-pending="true"]');
+            if (pendingBubble) {
+                // Remove the optimistic placeholder so renderIncomingLiveMessage renders the final message without duplication
+                pendingBubble.remove();
+            }
+        }
     }
 
     renderIncomingLiveMessage(data);
@@ -7266,6 +7296,7 @@ function renderIncomingLiveMessage(data) {
     }
 
     const highlightClass = data.is_self ? 'new-chat-highlight-self' : 'new-chat-highlight-incoming';
+    const liveBadgeStyle = getDivisionBadgeStyle(data.sender_badge);
 
     const bubbleBox = `
         <div id="chron-bubble-${data.id}"
@@ -7288,9 +7319,9 @@ function renderIncomingLiveMessage(data) {
                     <span class="font-bold text-[11px] ${data.is_self ? 'text-teal-950' : 'text-slate-800'} truncate">
                         ${escapeChatHtml(data.sender_name)}
                     </span>
-                    <span style="${data.is_self ? 'background-color: #D6E8FF; color: #0369A1;' : 'background-color: #F1F5F9; color: #475569;'}"
-                          class="px-1.5 py-0.5 rounded-full text-[8.5px] font-semibold tracking-wide shrink-0 leading-none">
-                        ${escapeChatHtml(data.sender_badge)}
+                    <span style="background-color: ${liveBadgeStyle.bg}; color: ${liveBadgeStyle.text}; border: 1px solid ${liveBadgeStyle.border};"
+                          class="px-1.5 py-0.5 rounded-full text-[8.5px] font-bold tracking-wide shrink-0 leading-none shadow-2xs">
+                        ${escapeChatHtml(data.sender_badge || 'Petugas')}
                     </span>
                 </div>
 
