@@ -2963,8 +2963,8 @@
             </div>
             <button type="button" 
                     onclick="closeDispatchModal()" 
-                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition active:scale-95 text-lg font-bold">
-                &times;
+                    class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
@@ -3265,7 +3265,9 @@ function dispatchTeamModal() {
         <div class="px-6 py-5 text-white flex items-center justify-between"
              style="background: var(--gomsn-header-bg) !important;">
             <h3 class="font-heading font-extrabold text-base text-white">Ajukan Jeda SLA (Stop Clock)</h3>
-            <button type="button" onclick="closeStopClockModal()" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center text-lg">&times;</button>
+            <button type="button" onclick="closeStopClockModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         <form method="POST" action="{{ route('tickets.stop-clock.store', $tiket) }}" class="p-6 space-y-4 text-xs">
@@ -3748,7 +3750,9 @@ function coreManeuverModal() {
                     <p class="text-[11px] text-teal-200/80 font-normal">Pencatatan penempatan closure fisik, kapasitas kabel eksisting, jumper & matrix splicing fiber</p>
                 </div>
             </div>
-            <button type="button" onclick="closeJcModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-lg transition">&times;</button>
+            <button type="button" onclick="closeJcModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         <form method="POST" action="{{ route('tickets.joint-closures.store', $tiket) }}" class="p-5 sm:p-6 max-h-[82vh] overflow-y-auto space-y-5 custom-scrollbar">
@@ -4197,7 +4201,9 @@ function coreManeuverModal() {
                     <p class="text-[11px] text-teal-200/80 font-normal">Splicing, Bypassing & Pengalihan Core Fiber Optik</p>
                 </div>
             </div>
-            <button type="button" onclick="closeManeuverModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-lg transition">&times;</button>
+            <button type="button" onclick="closeManeuverModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         <form method="POST" action="{{ route('tickets.maneuvers.store', $tiket) }}" class="p-5 sm:p-6 max-h-[82vh] overflow-y-auto space-y-5 custom-scrollbar">
@@ -4508,7 +4514,9 @@ function coreManeuverModal() {
         <div class="px-6 py-5 text-white flex items-center justify-between"
              style="background: var(--gomsn-header-bg) !important;">
             <h3 class="font-heading font-extrabold text-base text-white">Verifikasi Closing Tiket (NOC)</h3>
-            <button type="button" onclick="closeVerifyCloseModal()" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center text-lg">&times;</button>
+            <button type="button" onclick="closeVerifyCloseModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         <form method="POST" action="{{ route('tickets.verify-close', $tiket) }}" class="p-6 space-y-4 text-xs">
@@ -4543,8 +4551,8 @@ function coreManeuverModal() {
                 </div>
             </div>
             <button type="button" onclick="closeCancelModal()"
-                    class="w-8 h-8 rounded-full text-rose-200 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer text-lg">
-                &times;
+                    class="w-9 h-9 rounded-full text-rose-200 hover:text-white hover:bg-white/10 active:scale-95 flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
@@ -4600,8 +4608,8 @@ function coreManeuverModal() {
                 </div>
             </div>
             <button type="button" onclick="closeReopenModal()"
-                    class="w-8 h-8 rounded-full text-amber-200 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer text-lg">
-                &times;
+                    class="w-9 h-9 rounded-full text-amber-200 hover:text-white hover:bg-white/10 active:scale-95 flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
@@ -4657,8 +4665,8 @@ function coreManeuverModal() {
                 </div>
             </div>
             <button type="button" onclick="closeEditTicketModal()"
-                    class="w-8 h-8 rounded-full text-slate-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer text-lg">
-                &times;
+                    class="w-9 h-9 rounded-full text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
@@ -4854,8 +4862,8 @@ function coreManeuverModal() {
                 <h3 class="font-bold text-sm sm:text-base text-white tracking-tight">Input Resume Pekerjaan</h3>
             </div>
             <button type="button" onclick="closeResumeModal()"
-                    class="w-8 h-8 rounded-full text-slate-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer text-lg">
-                &times;
+                    class="w-9 h-9 rounded-full text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 

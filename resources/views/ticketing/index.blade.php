@@ -526,7 +526,9 @@
                     <p class="text-xs text-teal-200/80">Format nomor otomatis: <span class="font-mono text-[#5eead4] font-bold">BDG-YYYYMMDD-XXX</span></p>
                 </div>
             </div>
-            <button type="button" onclick="closeBackboneModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer text-lg">&times;</button>
+            <button type="button" onclick="closeBackboneModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         <form method="POST" action="{{ route('tickets.backbone.store') }}" class="p-6 space-y-4">
@@ -615,7 +617,9 @@
                     <p class="text-xs text-teal-200/80">Format nomor otomatis: <span class="font-mono text-emerald-300 font-bold">BRD-YYYYMMDD-XXX</span></p>
                 </div>
             </div>
-            <button type="button" onclick="closeBroadbandModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer text-lg">&times;</button>
+            <button type="button" onclick="closeBroadbandModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         <form method="POST" action="{{ route('tickets.broadband.store') }}" class="p-6 space-y-4">
