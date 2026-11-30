@@ -699,13 +699,13 @@ function mobileMenuCustomizer(userId) {
                     @endif
                     {
                         id: 'jadwal_kerja',
-                        defaultTitle: 'Jadwal Kerja Saya',
-                        defaultSubtitle: 'Kalender Shift',
+                        defaultTitle: '{{ (auth()->user() && auth()->user()->isAtasanTeknik()) ? 'Jadwal Piket' : ($isHrdRole ? 'Jadwal Kerja Saya' : 'Jadwal Kerja') }}',
+                        defaultSubtitle: '{{ (auth()->user() && auth()->user()->isAtasanTeknik()) ? 'Kelola Piket & Shift' : 'Kalender Shift' }}',
                         defaultColor: 'indigo',
-                        url: '{{ route('attendance.schedules') }}',
+                        url: '{{ route('attendance.schedules', (auth()->user() && auth()->user()->isAtasanTeknik()) ? ['view' => 'month'] : []) }}',
                         visible: true,
                         badge: null,
-                        keywords: 'jadwal kerja shift kalender roster tukar shift',
+                        keywords: 'jadwal kerja shift kalender roster tukar shift jadwal piket atur piket',
                         iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>'
                     },
                     {

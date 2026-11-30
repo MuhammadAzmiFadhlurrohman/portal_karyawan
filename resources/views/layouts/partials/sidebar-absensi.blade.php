@@ -1,5 +1,6 @@
 @php
     $isCeoUser = auth()->user() && auth()->user()->hasRole('ceo');
+    $isAtasanTeknikRole = $isAtasanTeknikRole ?? (auth()->user() && auth()->user()->isAtasanTeknik());
 @endphp
 
 <div x-data="{ openAbsensi: {{ $isAbsensiActive ? 'true' : 'false' }} }">
@@ -107,12 +108,12 @@
         </a>
         @endif
 
-        <a href="{{ route('attendance.schedules') }}"
-           @if (request()->routeIs('attendance.schedules', 'attendance.swaps*')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif
-           class="flex items-center gap-3 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ request()->routeIs('attendance.schedules', 'attendance.swaps*') ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
+        <a href="{{ route('attendance.schedules', $isAtasanTeknikRole ? ['view' => 'month'] : []) }}"
+           @if (request()->routeIs('attendance.schedules*', 'attendance.swaps*')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif
+           class="flex items-center gap-3 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ request()->routeIs('attendance.schedules*', 'attendance.swaps*') ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
             <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            <span>{{ $isHrdRole ? 'Jadwal Kerja Saya' : 'Jadwal Kerja' }}</span>
-            @if (request()->routeIs('attendance.schedules', 'attendance.swaps*'))
+            <span>{{ $isHrdRole ? 'Jadwal Kerja Saya' : ($isAtasanTeknikRole ? 'Jadwal Piket' : 'Jadwal Kerja') }}</span>
+            @if (request()->routeIs('attendance.schedules*', 'attendance.swaps*'))
             <span class="ml-auto w-2 h-2 rounded-full bg-white shadow-xs"></span>
             @endif
         </a>

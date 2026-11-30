@@ -111,6 +111,22 @@ class User extends Authenticatable
     }
 
     /**
+     * Determine if user has Atasan Teknik / Manager Teknisi authority.
+     */
+    public function isAtasanTeknik(): bool
+    {
+        if ($this->hasRole(['atasan_teknik', 'manager_teknisi'])) {
+            return true;
+        }
+
+        if ($this->hasRole('atasan') && str_contains(strtolower((string) $this->division), 'teknik')) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * Scope to exclude supervisors, managers, executives, admins, and system placeholder accounts
      * from shift and piket roster scheduling.
      *

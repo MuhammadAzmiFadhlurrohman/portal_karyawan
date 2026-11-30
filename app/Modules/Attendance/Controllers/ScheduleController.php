@@ -21,7 +21,7 @@ class ScheduleController extends Controller
 {
     /**
      * Determine if a user can manage / generate schedules.
-     * Hanya role Admin (admin & super_admin) yang berhak mengatur/mengelola jadwal kerja.
+     * Role Admin (admin & super_admin) dan Atasan Teknik berhak mengatur/mengelola jadwal kerja dan piket.
      */
     protected function canManageSchedule(?User $user): bool
     {
@@ -29,7 +29,7 @@ class ScheduleController extends Controller
             return false;
         }
 
-        return $user->hasRole(['super_admin', 'admin']);
+        return $user->hasRole(['super_admin', 'admin']) || $user->isAtasanTeknik();
     }
     /**
      * Display schedule pages:
@@ -60,9 +60,16 @@ class ScheduleController extends Controller
         $actor = $request->user();
         $canManageSchedule = $this->canManageSchedule($actor);
 
-        // Jika bukan admin yang berhak mengelola, selalu tampilkan jadwal sendiri (personal)
+        // Jika bukan yang berhak mengelola, selalu tampilkan jadwal sendiri (personal)
         if (! $canManageSchedule) {
             $view = 'personal';
+        }
+
+        // Jika Atasan Teknik membuka jadwal tanpa parameter view, langsung tampilkan bulan aktif (Screen 3 Roster Shift & Piket)
+        if (! $view && $actor && $actor->isAtasanTeknik() && ! $actor->hasRole(['super_admin', 'admin'])) {
+            $view = 'month';
+            $year = $now->year;
+            $month = $now->month;
         }
 
         // Jika role Admin membuka Jadwal Kerja tanpa parameter view, arahkan default ke Kelola Periode Bulan

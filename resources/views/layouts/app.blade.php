@@ -1093,6 +1093,7 @@
                     $sidebarIsCeo = $sidebarUser && $sidebarUser->hasRole('ceo');
                     $canViewReports = $sidebarUser && $sidebarUser->hasRole(['super_admin', 'admin', 'ceo']) && ! $sidebarUser->hasRole('finance') && strtolower($sidebarUser->division ?? '') !== 'finance';
                     $isHrdRole = $sidebarUser && $sidebarUser->hasRole('hrd') && ! $sidebarUser->hasRole(['super_admin', 'admin', 'ceo']);
+                    $isAtasanTeknikRole = $sidebarUser && $sidebarUser->isAtasanTeknik();
                     $canViewEmployeeRecap = $sidebarUser && $sidebarUser->hasRole(['super_admin', 'admin', 'hrd', 'ceo']);
 
                     $isOvertimeRoute = request()->routeIs('gomsn.overtime.*');
