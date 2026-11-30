@@ -214,6 +214,9 @@ class OvertimeController extends Controller
             $allSelectedUserLemburs = (clone $query)->get();
             $totalNominalLembur = $allSelectedUserLemburs->sum(fn ($i) => (int) $i->nominal);
             $totalCountLembur = $allSelectedUserLemburs->count();
+        } else {
+            $totalNominalLembur = isset($monthLemburs) ? $monthLemburs->sum(fn ($i) => (int) $i->nominal) : (clone $monthBaseQuery)->get()->sum(fn ($i) => (int) $i->nominal);
+            $totalCountLembur = $totalLemburCount;
         }
 
         $lemburList = $query->orderBy('tanggal', 'desc')->orderBy('created_at', 'desc')->paginate(25)->withQueryString();

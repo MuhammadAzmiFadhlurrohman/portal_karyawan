@@ -62,12 +62,19 @@ class CeoMonitoringViewTest extends TestCase
 
     public function test_ceo_sees_overtime_cards_without_detail_action_button(): void
     {
-        $response = $this->actingAs($this->ceo)->get(route('gomsn.overtime.index', ['user_id' => $this->karyawan->id]));
+        $response = $this->actingAs($this->ceo)->get(route('gomsn.overtime.index'));
 
         $response->assertStatus(200);
         $response->assertSee('Daftar Karyawan Lembur');
+        $response->assertSee('Total Pengajuan');
+        $response->assertSee('Total Disetujui');
+        $response->assertSee('Menunggu Persetujuan');
+        $response->assertSee('Total Uang Lembur');
+
         // Detail table section must not be rendered for CEO even if user_id query param is supplied
-        $response->assertDontSee('Tabel Detail Lembur');
+        $responseDetail = $this->actingAs($this->ceo)->get(route('gomsn.overtime.index', ['user_id' => $this->karyawan->id]));
+        $responseDetail->assertStatus(200);
+        $responseDetail->assertDontSee('Tabel Detail Lembur');
     }
 
     public function test_ceo_accesses_attendance_employee_recap_and_redirects_away_from_details(): void
