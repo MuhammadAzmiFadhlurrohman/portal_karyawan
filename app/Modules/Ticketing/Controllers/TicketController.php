@@ -140,8 +140,13 @@ class TicketController extends Controller
         $availableOdps = Odp::query()->orderBy('nama_odp')->pluck('nama_odp');
         $availableOlts = Olt::query()->orderBy('nama_olt')->pluck('nama_olt');
         $technicians = $this->getActiveTechnicians();
+        $techniciansData = $technicians->map(fn($t) => [
+            'id' => (int) $t->id,
+            'name' => (string) $t->name,
+            'position' => (string) ($t->position ?? 'Teknisi Lapangan'),
+        ])->values();
 
-        return view('ticketing.create', compact('slaMatrix', 'backbonePreview', 'broadbandPreview', 'segments', 'initialCategory', 'availableOdps', 'availableOlts', 'technicians'));
+        return view('ticketing.create', compact('slaMatrix', 'backbonePreview', 'broadbandPreview', 'segments', 'initialCategory', 'availableOdps', 'availableOlts', 'technicians', 'techniciansData'));
     }
 
     /**

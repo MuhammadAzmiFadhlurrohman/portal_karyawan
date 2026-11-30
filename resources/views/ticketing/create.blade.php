@@ -817,12 +817,17 @@
 </div>
 
 @push('scripts')
+@php
+    $techniciansData = $techniciansData ?? ($technicians ?? collect())->map(function($t) {
+        return [
+            'id' => (int) $t->id,
+            'name' => (string) $t->name,
+            'position' => (string) ($t->position ?? 'Teknisi Lapangan'),
+        ];
+    })->values();
+@endphp
 <script>
-window.availableTechnicians = @json($technicians->map(fn($t) => [
-    'id' => (int) $t->id,
-    'name' => (string) $t->name,
-    'position' => (string) ($t->position ?? 'Teknisi Lapangan'),
-])->values());
+window.availableTechnicians = @json($techniciansData);
 
 function openTicketForm(config) {
     // Current WIB datetime helper in YYYY-MM-DDTHH:mm format
