@@ -563,65 +563,138 @@
                          x-transition:enter="transition ease-out duration-200"
                          x-transition:enter-start="opacity-0 -translate-y-2"
                          x-transition:enter-end="opacity-100 translate-y-0"
-                         class="p-4 sm:p-5 rounded-2xl bg-teal-50/50 border border-teal-200/80 space-y-4"
+                         class="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-teal-50/60 to-slate-50/50 border border-teal-200/90 space-y-4 shadow-xs"
                          style="display: none;">
                         
-                        <div class="flex items-center justify-between border-b border-teal-100 pb-2.5">
-                            <div class="flex items-center gap-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
-                                <h4 class="font-heading font-extrabold text-xs sm:text-sm text-teal-950">
-                                    Formasi Tim Teknisi Lapangan
-                                </h4>
+                        <!-- Header Formasi -->
+                        <div class="flex items-center justify-between border-b border-teal-100/90 pb-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="flex h-2.5 w-2.5 relative">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-600"></span>
+                                </span>
+                                <div>
+                                    <h4 class="font-heading font-extrabold text-xs sm:text-sm text-teal-950 leading-tight">
+                                        Formasi Tim Teknisi Lapangan
+                                    </h4>
+                                    <p class="text-[11px] text-teal-700/80 mt-0.5">
+                                        Tentukan teknisi utama dan anggota pendukung untuk penanganan gangguan
+                                    </p>
+                                </div>
                             </div>
-                            <span class="text-[11px] text-teal-700 font-semibold bg-teal-100/70 px-2.5 py-0.5 rounded-full">
-                                1 PIC Utama + Crew Pendukung
+                            <span class="text-[11px] text-teal-800 font-bold bg-white border border-teal-200/90 px-3 py-1 rounded-full shadow-2xs shrink-0">
+                                1 PIC + Crew
                             </span>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4.5 items-stretch">
                             <!-- 1. Leader PIC Utama (Wajib) -->
-                            <div class="space-y-1.5">
-                                <label class="block text-xs font-bold text-slate-800">
-                                    Leader Teknisi (PIC Utama) <span class="text-rose-500">*</span>
-                                </label>
-                                <select name="lead_id"
-                                        x-model="leadId"
-                                        @change="onLeadChange($event)"
-                                        :required="dispatchMode === 'noc'"
-                                        class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3 py-2.5 text-slate-800 transition font-medium shadow-2xs">
-                                    <option value="">-- Pilih Leader Teknisi --</option>
-                                    @foreach($technicians as $tech)
-                                        <option value="{{ $tech->id }}">{{ $tech->name }} ({{ $tech->position ?? 'Teknisi Lapangan' }})</option>
-                                    @endforeach
-                                </select>
-                                <p class="text-[11px] text-slate-500 leading-snug">
-                                    Penanggung jawab utama di lapangan yang memimpin perbaikan dan submit closing tiket.
-                                </p>
+                            <div class="flex flex-col justify-between space-y-3 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <label class="block text-xs font-bold text-slate-800">
+                                            Leader Teknisi (PIC Utama) <span class="text-rose-500">*</span>
+                                        </label>
+                                        <span class="text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 border border-teal-200/70 px-2 py-0.5 rounded-md">
+                                            Wajib
+                                        </span>
+                                    </div>
+                                    <div class="relative">
+                                        <select name="lead_id"
+                                                x-model="leadId"
+                                                @change="onLeadChange($event)"
+                                                :required="dispatchMode === 'noc'"
+                                                class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3 py-2.5 text-slate-800 transition font-medium shadow-2xs">
+                                            <option value="">-- Pilih Leader Teknisi --</option>
+                                            @foreach($technicians as $tech)
+                                                <option value="{{ $tech->id }}">{{ $tech->name }} ({{ $tech->position ?? 'Teknisi Lapangan' }})</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 leading-snug">
+                                        Penanggung jawab utama di lapangan yang memimpin perbaikan dan submit closing tiket.
+                                    </p>
+                                </div>
+
+                                <!-- PIC Status / Preview Card (Fills vertical height) -->
+                                <div class="pt-2">
+                                    <template x-if="selectedLead">
+                                        <div class="p-3.5 rounded-xl bg-gradient-to-br from-teal-50/70 via-emerald-50/40 to-teal-50/30 border border-teal-200/80 flex items-start gap-3 transition">
+                                            <div class="w-10 h-10 rounded-xl bg-teal-600 text-white font-extrabold flex items-center justify-center shrink-0 shadow-xs text-xs tracking-wider"
+                                                 x-text="getInitials(selectedLead.name)">
+                                            </div>
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <h5 class="font-bold text-slate-900 text-xs sm:text-sm truncate" x-text="selectedLead.name"></h5>
+                                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                        PIC Terpilih
+                                                    </span>
+                                                </div>
+                                                <p class="text-[11px] text-slate-500 mt-0.5" x-text="selectedLead.position || 'Teknisi Lapangan'"></p>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <template x-if="!selectedLead">
+                                        <div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 text-center space-y-1">
+                                            <div class="w-8 h-8 rounded-full bg-slate-200/70 text-slate-500 flex items-center justify-center mx-auto text-xs">
+                                                👤
+                                            </div>
+                                            <p class="text-xs font-semibold text-slate-600">Belum Ada Leader Terpilih</p>
+                                            <p class="text-[11px] text-slate-400">Pilih teknisi di dropdown atas sebagai penanggung jawab utama.</p>
+                                        </div>
+                                    </template>
+                                </div>
                             </div>
 
                             <!-- 2. Anggota Tim Pendukung (Crew) -->
-                            <div class="space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <label class="block text-xs font-bold text-slate-800">
-                                        Anggota Pendukung (Crew Lapangan) <span class="text-slate-400 font-normal">(Opsional)</span>
-                                    </label>
-                                    <span class="text-[10px] font-bold text-teal-700 bg-teal-100/80 px-2 py-0.5 rounded-full"
-                                          x-text="memberIds.length + ' Crew Terpilih'"></span>
-                                </div>
+                            <div class="flex flex-col justify-between space-y-3 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <label class="block text-xs font-bold text-slate-800">
+                                            Anggota Pendukung (Crew Lapangan) <span class="text-slate-400 font-normal">(Opsional)</span>
+                                        </label>
+                                        <span class="text-[10px] font-bold text-teal-800 bg-teal-100/80 px-2.5 py-0.5 rounded-full border border-teal-200/60"
+                                              x-text="memberIds.length + ' Crew Terpilih'"></span>
+                                    </div>
 
-                                <!-- Selected Crew Chips -->
-                                <div class="p-2 bg-white rounded-xl border border-slate-200 min-h-[42px] max-h-24 overflow-y-auto flex flex-wrap gap-1.5 items-center shadow-2xs">
-                                    <template x-for="mid in memberIds" :key="'chip_'+mid">
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-teal-900 border border-teal-200">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
-                                            <span x-text="getTechName(mid)"></span>
+                                    <!-- Unified Integrated Picker Card -->
+                                    <div class="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+                                        <!-- Integrated Search Header -->
+                                        <div class="relative bg-slate-50/80 border-b border-slate-200/80 px-2.5 py-1.5 flex items-center gap-2">
+                                            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                            </svg>
+                                            <input type="text"
+                                                   x-model="searchMember"
+                                                   placeholder="Cari nama teknisi pendukung..."
+                                                   class="w-full text-xs bg-transparent border-0 focus:ring-0 p-0 text-slate-700 placeholder-slate-400">
                                             <button type="button" 
-                                                    @click="removeMember(mid)" 
-                                                    class="text-slate-400 hover:text-rose-600 font-bold ml-0.5 text-xs transition cursor-pointer">&times;</button>
-                                        </span>
-                                    </template>
-                                    <div x-show="memberIds.length === 0" class="text-[11px] text-slate-400 italic px-1">
-                                        Belum ada crew pendukung yang dipilih.
+                                                    x-show="searchMember" 
+                                                    @click="searchMember = ''" 
+                                                    class="text-slate-400 hover:text-slate-600 text-xs px-1 font-bold cursor-pointer">&times;</button>
+                                        </div>
+
+                                        <!-- Scrollable Checklist -->
+                                        <div class="max-h-36 overflow-y-auto p-1 divide-y divide-slate-100">
+                                            <template x-for="tech in filteredMembers" :key="'tech_mem_'+tech.id">
+                                                <div @click="toggleMember(tech.id)"
+                                                     class="flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer transition select-none text-xs"
+                                                     :class="isMember(tech.id) ? 'bg-teal-50/80 font-semibold text-teal-900' : 'hover:bg-slate-50 text-slate-700'">
+                                                    <div class="flex items-center gap-2.5 truncate">
+                                                        <div class="w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition"
+                                                             :class="isMember(tech.id) ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'">
+                                                            <svg x-show="isMember(tech.id)" class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                                        </div>
+                                                        <span class="truncate" x-text="tech.name"></span>
+                                                    </div>
+                                                    <span class="text-[10px] text-slate-400 shrink-0 ml-2" x-text="tech.position || 'Teknisi'"></span>
+                                                </div>
+                                            </template>
+                                            <div x-show="filteredMembers.length === 0" class="py-3 text-center text-slate-400 text-xs italic">
+                                                Tidak ada teknisi lain yang tersedia.
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -630,37 +703,21 @@
                                     <input type="hidden" name="member_ids[]" :value="mid">
                                 </template>
 
-                                <!-- Search & Quick Checklist Box -->
-                                <div class="space-y-1.5">
-                                    <div class="relative">
-                                        <input type="text"
-                                               x-model="searchMember"
-                                               placeholder="🔍 Cari nama teknisi pendukung..."
-                                               class="w-full text-xs rounded-xl border border-slate-300 bg-white pl-8 pr-7 py-1.5 focus:border-teal-500 focus:ring-teal-500 text-slate-700">
-                                        <button type="button" 
-                                                x-show="searchMember" 
-                                                @click="searchMember = ''" 
-                                                class="absolute right-2 top-1.5 text-slate-400 hover:text-slate-600 text-xs">&times;</button>
-                                    </div>
-
-                                    <div class="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 divide-y divide-slate-100 shadow-2xs">
-                                        <template x-for="tech in filteredMembers" :key="'tech_mem_'+tech.id">
-                                            <div @click="toggleMember(tech.id)"
-                                                 class="flex items-center justify-between p-1.5 rounded-lg cursor-pointer transition select-none text-xs"
-                                                 :class="isMember(tech.id) ? 'bg-teal-50 font-semibold text-teal-900' : 'hover:bg-slate-50 text-slate-700'">
-                                                <div class="flex items-center gap-2 truncate">
-                                                    <div class="w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0"
-                                                         :class="isMember(tech.id) ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'">
-                                                        <svg x-show="isMember(tech.id)" class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                                                    </div>
-                                                    <span class="truncate" x-text="tech.name"></span>
-                                                </div>
-                                                <span class="text-[10px] text-slate-400 shrink-0 ml-1" x-text="tech.position || 'Teknisi'"></span>
-                                            </div>
+                                <!-- Selected Crew Chips Tray (Bottom) -->
+                                <div class="pt-1">
+                                    <div x-show="memberIds.length > 0" class="p-2 bg-slate-50/80 rounded-xl border border-slate-200/80 flex flex-wrap gap-1.5 items-center max-h-24 overflow-y-auto">
+                                        <template x-for="mid in memberIds" :key="'chip_'+mid">
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-teal-900 border border-teal-200 shadow-2xs">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+                                                <span x-text="getTechName(mid)"></span>
+                                                <button type="button" 
+                                                        @click="removeMember(mid)" 
+                                                        class="text-slate-400 hover:text-rose-600 font-bold ml-0.5 text-xs transition cursor-pointer">&times;</button>
+                                            </span>
                                         </template>
-                                        <div x-show="filteredMembers.length === 0" class="py-2.5 text-center text-slate-400 text-xs">
-                                            Tidak ada teknisi lain yang tersedia.
-                                        </div>
+                                    </div>
+                                    <div x-show="memberIds.length === 0" class="text-[11px] text-slate-400 italic text-center py-1">
+                                        Belum ada crew pendukung yang dipilih.
                                     </div>
                                 </div>
                             </div>
@@ -931,6 +988,13 @@ function openTicketForm(config) {
         getTechName(id) {
             const found = this.technicians.find(t => Number(t.id) === Number(id));
             return found ? found.name : ('ID: ' + id);
+        },
+
+        getInitials(name) {
+            if (!name) return 'PIC';
+            const parts = name.trim().split(/\s+/);
+            if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+            return (parts[0][0] + parts[1][0]).toUpperCase();
         },
 
         onLeadChange(e) {
