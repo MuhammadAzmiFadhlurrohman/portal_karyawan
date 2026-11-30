@@ -7,11 +7,10 @@
     initialCategory: '{{ $initialCategory ?? 'backbone' }}',
     backbonePreview: '{{ $backbonePreview }}',
     broadbandPreview: '{{ $broadbandPreview }}',
-    creatorName: '{{ auth()->user()->name }}',
+    creatorName: '{{ addslashes(auth()->user()->name) }}',
     backboneStoreUrl: '{{ route('tickets.backbone.store') }}',
     broadbandStoreUrl: '{{ route('tickets.broadband.store') }}',
-    imsSearchUrl: '{{ route('tickets.ims.search') }}',
-    technicians: {!! json_encode($technicians->map(fn($t) => ['id' => $t->id, 'name' => $t->name, 'position' => $t->position ?? 'Teknisi Lapangan'])->values()) !!}
+    imsSearchUrl: '{{ route('tickets.ims.search') }}'
 })">
 
     <!-- Top Header Banner (Corporate Ocean Teal Gradient - Compact Sleek) -->
@@ -591,9 +590,9 @@
                                         :required="dispatchMode === 'noc'"
                                         class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3 py-2.5 text-slate-800 transition font-medium shadow-2xs">
                                     <option value="">-- Pilih Leader Teknisi --</option>
-                                    <template x-for="tech in technicians" :key="'lead_'+tech.id">
-                                        <option :value="tech.id" x-text="tech.name + (tech.position ? ' (' + tech.position + ')' : '')"></option>
-                                    </template>
+                                    @foreach($technicians as $tech)
+                                        <option value="{{ $tech->id }}">{{ $tech->name }} ({{ $tech->position ?? 'Teknisi Lapangan' }})</option>
+                                    @endforeach
                                 </select>
                                 <p class="text-[11px] text-slate-500 leading-snug">
                                     Penanggung jawab utama di lapangan yang memimpin perbaikan dan submit closing tiket.
@@ -819,6 +818,12 @@
 
 @push('scripts')
 <script>
+window.availableTechnicians = @json($technicians->map(fn($t) => [
+    'id' => (int) $t->id,
+    'name' => (string) $t->name,
+    'position' => (string) ($t->position ?? 'Teknisi Lapangan'),
+])->values());
+
 function openTicketForm(config) {
     // Current WIB datetime helper in YYYY-MM-DDTHH:mm format
     const getWibLocalStr = () => {
@@ -881,7 +886,7 @@ function openTicketForm(config) {
 
         // Technician dispatch state
         dispatchMode: 'atasan',
-        technicians: config.technicians || [],
+        technicians: window.availableTechnicians || config.technicians || [],
         leadId: '',
         memberIds: [],
         searchMember: '',
@@ -1031,6 +1036,7 @@ function openTicketForm(config) {
         }
     };
 }
+window.openTicketForm = openTicketForm;
 </script>
 @endpush
 @endsection
