@@ -702,7 +702,7 @@ function mobileMenuCustomizer(userId) {
                         defaultTitle: '{{ (auth()->user() && auth()->user()->isAtasanTeknik()) ? 'Jadwal Piket' : ($isHrdRole ? 'Jadwal Kerja Saya' : 'Jadwal Kerja') }}',
                         defaultSubtitle: '{{ (auth()->user() && auth()->user()->isAtasanTeknik()) ? 'Kelola Piket & Shift' : 'Kalender Shift' }}',
                         defaultColor: 'indigo',
-                        url: '{{ route('attendance.schedules', (auth()->user() && auth()->user()->isAtasanTeknik()) ? ['view' => 'month'] : []) }}',
+                        url: '{{ route('attendance.schedules') }}',
                         visible: true,
                         badge: null,
                         keywords: 'jadwal kerja shift kalender roster tukar shift jadwal piket atur piket',

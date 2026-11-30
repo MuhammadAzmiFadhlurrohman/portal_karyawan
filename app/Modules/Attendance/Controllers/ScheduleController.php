@@ -59,20 +59,14 @@ class ScheduleController extends Controller
         /** @var User $actor */
         $actor = $request->user();
         $canManageSchedule = $this->canManageSchedule($actor);
+        $isAdmin = $actor && $actor->hasRole(['super_admin', 'admin']);
 
         // Jika bukan yang berhak mengelola, selalu tampilkan jadwal sendiri (personal)
         if (! $canManageSchedule) {
             $view = 'personal';
         }
 
-        // Jika Atasan Teknik membuka jadwal tanpa parameter view, langsung tampilkan bulan aktif (Screen 3 Roster Shift & Piket)
-        if (! $view && $actor && $actor->isAtasanTeknik() && ! $actor->hasRole(['super_admin', 'admin'])) {
-            $view = 'month';
-            $year = $now->year;
-            $month = $now->month;
-        }
-
-        // Jika role Admin membuka Jadwal Kerja tanpa parameter view, arahkan default ke Kelola Periode Bulan
+        // Jika membuka Jadwal tanpa parameter view, arahkan default ke Kelola Periode Bulan (Screen 1)
         if (! $view && $canManageSchedule && ! ($request->has('year') && $request->has('month'))) {
             $view = 'list';
         }
@@ -147,9 +141,11 @@ class ScheduleController extends Controller
         }
 
         // -------------------------------------------------------------------------
-        // Screen 2: Generate Jadwal Bulanan
+        // Screen 2: Generate Jadwal Bulanan (Khusus Admin)
         // -------------------------------------------------------------------------
         if ($view === 'generate') {
+            abort_unless($isAdmin, 403, 'Hanya Administrator yang berhak mengakses halaman generate jadwal.');
+
             $activeUsers = User::query()->where('is_active', true)->excludeAtasan()->orderBy('name')->get();
 
             return view('attendance.schedules', [
@@ -162,7 +158,8 @@ class ScheduleController extends Controller
                 'shifts' => $shifts,
                 'offices' => $offices,
                 'allDivisions' => $allDivisions,
-                'canManageSchedule' => $this->canManageSchedule($request->user()),
+                'canManageSchedule' => $canManageSchedule,
+                'isAdmin' => true,
             ]);
         }
 
@@ -210,6 +207,7 @@ class ScheduleController extends Controller
                 'offices' => $offices,
                 'conflicts' => $userConflicts,
                 'canManageSchedule' => $canManageSchedule,
+                'isAdmin' => $isAdmin,
             ]);
         }
 
@@ -319,7 +317,8 @@ class ScheduleController extends Controller
                 'holidays' => $holidays,
                 'conflicts' => $conflicts,
                 'allDivisions' => $allDivisions,
-                'canManageSchedule' => $this->canManageSchedule($request->user()),
+                'canManageSchedule' => $canManageSchedule,
+                'isAdmin' => $isAdmin,
             ]);
         }
 
@@ -333,18 +332,19 @@ class ScheduleController extends Controller
             'summaries' => $summaries,
             'shifts' => $shifts,
             'offices' => $offices,
-            'canManageSchedule' => $this->canManageSchedule($request->user()),
+            'canManageSchedule' => $canManageSchedule,
+            'isAdmin' => $isAdmin,
         ]);
     }
 
     /**
-     * Screen 2 Submission: Generate Monthly Schedules
+     * Screen 2 Submission: Generate Monthly Schedules (Khusus Admin)
      */
     public function generate(Request $request, ScheduleService $scheduleService): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($this->canManageSchedule($actor), 403);
+        abort_unless($actor && $actor->hasRole(['super_admin', 'admin']), 403, 'Hanya Administrator yang berhak membuat atau generate jadwal bulanan.');
 
         $validated = $request->validate([
             'year' => ['required', 'integer', 'min:2025', 'max:2035'],
@@ -413,13 +413,13 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Delete entire monthly schedule.
+     * Delete entire monthly schedule (Khusus Admin).
      */
     public function deleteMonth(Request $request, ScheduleService $scheduleService): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($this->canManageSchedule($actor), 403);
+        abort_unless($actor && $actor->hasRole(['super_admin', 'admin']), 403, 'Hanya Administrator yang berhak menghapus periode jadwal kerja bulanan.');
 
         $validated = $request->validate([
             'year' => ['required', 'integer', 'min:2020', 'max:2035'],
@@ -445,13 +445,13 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Add national holiday and set workday shift on that date to 'L'.
+     * Add national holiday and set workday shift on that date to 'L' (Khusus Admin).
      */
     public function storeHoliday(Request $request, ScheduleService $scheduleService): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($this->canManageSchedule($actor), 403);
+        abort_unless($actor && $actor->hasRole(['super_admin', 'admin']), 403, 'Hanya Administrator yang berhak mengatur hari libur nasional.');
 
         $validated = $request->validate([
             'date' => ['required', 'date'],
@@ -469,13 +469,13 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Delete national holiday.
+     * Delete national holiday (Khusus Admin).
      */
     public function deleteHoliday(NationalHoliday $holiday, Request $request, ScheduleService $scheduleService): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($this->canManageSchedule($actor), 403);
+        abort_unless($actor && $actor->hasRole(['super_admin', 'admin']), 403, 'Hanya Administrator yang berhak menghapus hari libur nasional.');
 
         $scheduleService->deleteHoliday($holiday, $actor->id);
 
@@ -891,11 +891,11 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Backward-compatible Preview Generate
+     * Backward-compatible Preview Generate (Khusus Admin)
      */
     public function previewGenerate(Request $request, ScheduleService $scheduleService): RedirectResponse
     {
-        abort_unless($this->canManageSchedule($request->user()), 403);
+        abort_unless($request->user() && $request->user()->hasRole(['super_admin', 'admin']), 403, 'Hanya Administrator yang berhak membuat atau generate jadwal bulanan.');
 
         $validated = $request->validate([
             'year' => ['required', 'integer', 'min:2025', 'max:2035'],
@@ -928,13 +928,13 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Backward-compatible Commit Generate
+     * Backward-compatible Commit Generate (Khusus Admin)
      */
     public function commitGenerate(Request $request, ScheduleService $scheduleService): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($this->canManageSchedule($actor), 403);
+        abort_unless($actor && $actor->hasRole(['super_admin', 'admin']), 403, 'Hanya Administrator yang berhak membuat atau generate jadwal bulanan.');
 
         $validated = $request->validate([
             'year' => ['required', 'integer', 'min:2025', 'max:2035'],
@@ -966,13 +966,13 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Update single schedule cell (supports AJAX instant update on Screen 5).
+     * Update single schedule cell (supports AJAX instant update on Screen 5) - Khusus Admin.
      */
     public function updateCell(Request $request): JsonResponse|RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($this->canManageSchedule($actor), 403);
+        abort_unless($actor && $actor->hasRole(['super_admin', 'admin']), 403, 'Hanya Administrator yang berhak mengubah jadwal kerja custom karyawan.');
 
         $validated = $request->validate([
             'user_id' => ['required', 'exists:users,id'],

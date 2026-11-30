@@ -1,4 +1,7 @@
 <x-layouts.app title="Jadwal Kerja Karyawan">
+    @php
+        $isAdmin = $isAdmin ?? (auth()->user() && auth()->user()->hasRole(['super_admin', 'admin']));
+    @endphp
     <div x-data="{
         searchQuery: '',
         showUploadModal: false,
@@ -728,8 +731,8 @@
                         </div>
                     </div>
 
-                    <!-- Right: Action Button (+ Generate Jadwal) -->
-                    @if ($canManageSchedule)
+                    <!-- Right: Action Button (+ Generate Jadwal - Khusus Admin) -->
+                    @if ($isAdmin)
                     <div class="relative z-10 shrink-0">
                         <a href="{{ route('attendance.schedules', ['view' => 'generate']) }}"
                            class="btn-primary !py-2.5 !px-4 text-xs font-bold shadow-md shadow-teal-900/30 flex items-center gap-2 cursor-pointer transition">
@@ -811,8 +814,8 @@
                                     <span>Detail</span>
                                 </a>
 
-                                <!-- Hapus Button -->
-                                @if ($canManageSchedule)
+                                <!-- Hapus Button (Khusus Admin) -->
+                                @if ($isAdmin)
                                     <button type="button"
                                             @click="deleteYear = {{ $item['year'] }}; deleteMonth = {{ $item['month'] }}; deleteMonthName = '{{ $item['month_name'] }} {{ $item['year'] }}'; showDeleteModal = true"
                                             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-all shadow-2xs cursor-pointer">
@@ -1234,8 +1237,8 @@
                         </span>
                     </div>
 
-                    @if ($canManageSchedule)
-                        <!-- Inline Form Tambah Libur -->
+                    @if ($isAdmin)
+                        <!-- Inline Form Tambah Libur (Khusus Admin) -->
                         <form method="POST" action="{{ route('attendance.schedules.holidays.store') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                             @csrf
                             <input type="hidden" name="year" value="{{ $year }}">
@@ -1270,7 +1273,7 @@
                                     <span class="font-bold font-mono">{{ $h->date->format('d/m/Y') }}</span>
                                     <span>•</span>
                                     <span>{{ $h->name }}</span>
-                                    @if ($canManageSchedule)
+                                    @if ($isAdmin)
                                         <form method="POST" action="{{ route('attendance.schedules.holidays.destroy', $h) }}" class="inline">
                                             @csrf
                                             @method('DELETE')
@@ -2191,7 +2194,9 @@
                         <div class="min-w-0">
                             <h1 class="font-heading text-base sm:text-lg font-extrabold text-white tracking-tight leading-snug flex items-center gap-2">
                                 <span>Custom Jadwal Kerja</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-400/20 text-teal-200 border border-teal-300/30">Admin Mode</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $isAdmin ? 'bg-teal-400/20 text-teal-200 border border-teal-300/30' : 'bg-white/15 text-slate-200 border border-white/20' }}">
+                                    {{ $isAdmin ? 'Admin Mode' : 'Mode Lihat' }}
+                                </span>
                             </h1>
                             <p class="text-[11px] sm:text-xs text-teal-100/85 mt-0.5 leading-snug truncate">
                                 {{ strtoupper($targetUser->name) }} &bull; {{ $targetUser->employee_code ?: 'KR'.$targetUser->id }} &bull; Divisi: {{ $targetUser->division ?: 'Operasional' }}
@@ -2329,37 +2334,47 @@
 
                             <!-- Middle: Shift Select Dropdown & Quick Custom Button (Touch-friendly) -->
                             <div class="pt-2">
-                                <div class="flex items-center justify-between mb-1">
-                                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Shift Kerja:</label>
-                                    <button type="button"
-                                            id="mobile-custom-btn-day-{{ $d }}"
-                                            data-start="{{ $schedule?->effective_start_time ?? '08:00' }}"
-                                            data-end="{{ $schedule?->effective_end_time ?? '17:00' }}"
-                                            @click="openCustomModal({{ $d }}, '{{ $currentDate->toDateString() }}', $el.getAttribute('data-start'), $el.getAttribute('data-end'), '{{ sprintf('%02d', $d) }} {{ $monthName }} {{ $year }}')"
-                                            class="inline-flex items-center gap-1 text-[11px] font-bold text-[#155E63] hover:underline cursor-pointer">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                        <span>⚙️ Atur Jam Sendiri</span>
-                                    </button>
-                                </div>
-                                <div class="relative">
-                                    <select id="mobile-select-day-{{ $d }}"
-                                            @change="saveShift({{ $d }}, '{{ $currentDate->toDateString() }}', $event.target.value)"
-                                            class="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2 pr-8 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#155E63] focus:ring-1 focus:ring-[#155E63] cursor-pointer">
-                                        <optgroup label="Shift Terdaftar">
-                                            @foreach ($shifts->where('code', '!=', 'CUST') as $s)
-                                                <option value="{{ $s->id }}" {{ (! $hasCustomHours && $assignedShift && $assignedShift->id === $s->id) ? 'selected' : '' }}>
-                                                    {{ $s->name }} ({{ $s->code }}) {{ $s->is_day_off ? '— Libur' : '• ' . substr((string)$s->start_time, 0, 5) . '–' . substr((string)$s->end_time, 0, 5) }}
+                                @if ($isAdmin)
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Shift Kerja:</label>
+                                        <button type="button"
+                                                id="mobile-custom-btn-day-{{ $d }}"
+                                                data-start="{{ $schedule?->effective_start_time ?? '08:00' }}"
+                                                data-end="{{ $schedule?->effective_end_time ?? '17:00' }}"
+                                                @click="openCustomModal({{ $d }}, '{{ $currentDate->toDateString() }}', $el.getAttribute('data-start'), $el.getAttribute('data-end'), '{{ sprintf('%02d', $d) }} {{ $monthName }} {{ $year }}')"
+                                                class="inline-flex items-center gap-1 text-[11px] font-bold text-[#155E63] hover:underline cursor-pointer">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            <span>⚙️ Atur Jam Sendiri</span>
+                                        </button>
+                                    </div>
+                                    <div class="relative">
+                                        <select id="mobile-select-day-{{ $d }}"
+                                                @change="saveShift({{ $d }}, '{{ $currentDate->toDateString() }}', $event.target.value)"
+                                                class="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2 pr-8 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#155E63] focus:ring-1 focus:ring-[#155E63] cursor-pointer">
+                                            <optgroup label="Shift Terdaftar">
+                                                @foreach ($shifts->where('code', '!=', 'CUST') as $s)
+                                                    <option value="{{ $s->id }}" {{ (! $hasCustomHours && $assignedShift && $assignedShift->id === $s->id) ? 'selected' : '' }}>
+                                                        {{ $s->name }} ({{ $s->code }}) {{ $s->is_day_off ? '— Libur' : '• ' . substr((string)$s->start_time, 0, 5) . '–' . substr((string)$s->end_time, 0, 5) }}
+                                                    </option>
+                                                @endforeach
+                                            </optgroup>
+                                            <optgroup label="Pengaturan Khusus Admin">
+                                                <option value="custom" {{ $hasCustomHours ? 'selected' : '' }}>
+                                                    ⏱️ Atur Jam Sendiri (Custom Jam)
                                                 </option>
-                                            @endforeach
-                                        </optgroup>
-                                        <optgroup label="Pengaturan Khusus Admin">
-                                            <option value="custom" {{ $hasCustomHours ? 'selected' : '' }}>
-                                                ⏱️ Atur Jam Sendiri (Custom Jam)
-                                            </option>
-                                        </optgroup>
-                                    </select>
-                                    <svg class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                                </div>
+                                            </optgroup>
+                                        </select>
+                                        <svg class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                                    </div>
+                                @else
+                                    <div class="flex items-center justify-between py-1">
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Shift Kerja:</span>
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold {{ $isRowRed ? 'bg-rose-100 text-rose-800' : ($hasCustomHours ? 'bg-teal-100 text-teal-900' : 'bg-slate-100 text-slate-800') }}">
+                                            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $assignedShift?->color ?: '#3B82F6' }}"></span>
+                                            <span>{{ $hasCustomHours ? 'Custom Jam' : ($assignedShift?->name ?? 'Shift Pagi') }} ({{ $hasCustomHours ? 'CUST' : ($assignedShift?->code ?? 'P') }})</span>
+                                        </span>
+                                    </div>
+                                @endif
                             </div>
 
                             <!-- Bottom row: Working hours indicator -->
@@ -2432,38 +2447,45 @@
 
                                         <!-- Shift Dropdown & Atur Jam Button (AJAX Auto Save) -->
                                         <td class="py-2.5 px-4">
-                                            <div class="flex items-center gap-2 max-w-sm">
-                                                <div class="relative flex-1">
-                                                    <select id="desktop-select-day-{{ $d }}"
-                                                            @change="saveShift({{ $d }}, '{{ $currentDate->toDateString() }}', $event.target.value)"
-                                                            class="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-1.5 pr-8 text-xs text-slate-800 font-semibold focus:outline-hidden focus:border-[#155E63] focus:ring-1 focus:ring-[#155E63] shadow-2xs cursor-pointer">
-                                                        <optgroup label="Shift Terdaftar">
-                                                            @foreach ($shifts->where('code', '!=', 'CUST') as $s)
-                                                                <option value="{{ $s->id }}" {{ (! $hasCustomHours && $assignedShift && $assignedShift->id === $s->id) ? 'selected' : '' }}>
-                                                                    {{ $s->name }} ({{ $s->code }})
+                                            @if ($isAdmin)
+                                                <div class="flex items-center gap-2 max-w-sm">
+                                                    <div class="relative flex-1">
+                                                        <select id="desktop-select-day-{{ $d }}"
+                                                                @change="saveShift({{ $d }}, '{{ $currentDate->toDateString() }}', $event.target.value)"
+                                                                class="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-1.5 pr-8 text-xs text-slate-800 font-semibold focus:outline-hidden focus:border-[#155E63] focus:ring-1 focus:ring-[#155E63] shadow-2xs cursor-pointer">
+                                                            <optgroup label="Shift Terdaftar">
+                                                                @foreach ($shifts->where('code', '!=', 'CUST') as $s)
+                                                                    <option value="{{ $s->id }}" {{ (! $hasCustomHours && $assignedShift && $assignedShift->id === $s->id) ? 'selected' : '' }}>
+                                                                        {{ $s->name }} ({{ $s->code }})
+                                                                    </option>
+                                                                @endforeach
+                                                            </optgroup>
+                                                            <optgroup label="Pengaturan Khusus Admin">
+                                                                <option value="custom" {{ $hasCustomHours ? 'selected' : '' }}>
+                                                                    ⏱️ Atur Jam Sendiri (Custom)
                                                                 </option>
-                                                            @endforeach
-                                                        </optgroup>
-                                                        <optgroup label="Pengaturan Khusus Admin">
-                                                            <option value="custom" {{ $hasCustomHours ? 'selected' : '' }}>
-                                                                ⏱️ Atur Jam Sendiri (Custom)
-                                                            </option>
-                                                        </optgroup>
-                                                    </select>
-                                                    <svg class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                                                </div>
+                                                            </optgroup>
+                                                        </select>
+                                                        <svg class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                                                    </div>
 
-                                                <button type="button"
-                                                        id="custom-btn-day-{{ $d }}"
-                                                        data-start="{{ $schedule?->effective_start_time ?? '08:00' }}"
-                                                        data-end="{{ $schedule?->effective_end_time ?? '17:00' }}"
-                                                        @click="openCustomModal({{ $d }}, '{{ $currentDate->toDateString() }}', $el.getAttribute('data-start'), $el.getAttribute('data-end'), '{{ sprintf('%02d', $d) }} {{ $monthName }} {{ $year }}')"
-                                                        title="Atur jam masuk &amp; pulang custom khusus admin"
-                                                        class="px-2.5 py-1.5 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-[#155E63] text-xs font-bold transition flex items-center gap-1 shrink-0 shadow-2xs cursor-pointer">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                                    <span>Atur Jam</span>
-                                                </button>
-                                            </div>
+                                                    <button type="button"
+                                                            id="custom-btn-day-{{ $d }}"
+                                                            data-start="{{ $schedule?->effective_start_time ?? '08:00' }}"
+                                                            data-end="{{ $schedule?->effective_end_time ?? '17:00' }}"
+                                                            @click="openCustomModal({{ $d }}, '{{ $currentDate->toDateString() }}', $el.getAttribute('data-start'), $el.getAttribute('data-end'), '{{ sprintf('%02d', $d) }} {{ $monthName }} {{ $year }}')"
+                                                            title="Atur jam masuk &amp; pulang custom khusus admin"
+                                                            class="px-2.5 py-1.5 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-[#155E63] text-xs font-bold transition flex items-center gap-1 shrink-0 shadow-2xs cursor-pointer">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                        <span>Atur Jam</span>
+                                                    </button>
+                                                </div>
+                                            @else
+                                                <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $isRowRed ? 'bg-rose-100 text-rose-800 border border-rose-200' : ($hasCustomHours ? 'bg-teal-100 text-teal-900 border border-teal-200' : 'bg-slate-100 text-slate-800 border border-slate-200') }}">
+                                                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $assignedShift?->color ?: '#3B82F6' }}"></span>
+                                                    <span>{{ $hasCustomHours ? 'Custom Jam' : ($assignedShift?->name ?? 'Shift Pagi') }} ({{ $hasCustomHours ? 'CUST' : ($assignedShift?->code ?? 'P') }})</span>
+                                                </div>
+                                            @endif
                                         </td>
 
                                         <!-- Jam Kerja -->
