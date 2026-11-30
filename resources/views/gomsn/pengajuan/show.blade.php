@@ -741,7 +741,7 @@
                                     @csrf
                                     <div>
                                         <label class="block text-[11px] font-bold text-slate-700 mb-1">Metode Pencairan: <span class="text-rose-500">*</span></label>
-                                        <select name="metode_pencairan" x-model="method" class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 bg-white font-medium text-slate-800 focus:ring-teal-700 focus:border-teal-700">
+                                        <select name="metode_pencairan" x-model="method" class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 bg-white font-medium text-slate-800 focus:ring-teal-700 focus:border-teal-700 shadow-2xs" style="border: 1px solid #cbd5e1 !important;">
                                             <option value="Transfer">Transfer Bank</option>
                                             <option value="Cash">Cash (Tunai)</option>
                                         </select>

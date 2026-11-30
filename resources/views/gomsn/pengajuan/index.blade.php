@@ -1523,7 +1523,7 @@
                                 <label class="block text-xs font-bold text-slate-800 mb-1.5">
                                     Metode Pencairan: <span class="text-rose-500">*</span>
                                 </label>
-                                <select x-model="disburseMethod" class="w-full text-xs rounded-xl border-slate-300 py-2.5 px-3 focus:ring-teal-700 focus:border-teal-700 bg-white font-medium text-slate-700">
+                                <select x-model="disburseMethod" class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-teal-700 focus:border-teal-700 bg-white font-medium text-slate-700 shadow-2xs" style="border: 1px solid #cbd5e1 !important;">
                                     <option value="">-- Pilih Metode --</option>
                                     <option value="Transfer">Transfer</option>
                                     <option value="Cash">Cash</option>
@@ -1551,7 +1551,7 @@
                                 <input type="hidden" name="metode_pencairan" value="Penyerahan Stok Gudang">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Penyerahan Barang (Opsional):</label>
-                                    <input type="text" name="notes" placeholder="Catatan penyerahan barang di gudang..." class="w-full text-xs rounded-xl border-slate-300 py-2.5 px-3 bg-white">
+                                    <input type="text" name="notes" placeholder="Catatan penyerahan barang di gudang..." class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 bg-white" style="border: 1px solid #cbd5e1 !important;">
                                 </div>
                                 <button type="submit" class="w-full bg-[#10B981] hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
@@ -1576,7 +1576,7 @@
                                     <label class="block text-xs font-bold text-rose-800">Alasan Penolakan Finance: <span class="text-rose-500">*</span></label>
                                     <textarea name="reason" x-model="rejectReason" required rows="2" 
                                               placeholder="Tuliskan alasan penolakan permohonan ini..."
-                                              class="w-full text-xs rounded-xl border-rose-300 p-2.5 focus:ring-rose-500 focus:border-rose-500 bg-white"></textarea>
+                                              class="w-full text-xs rounded-xl border border-rose-300 p-2.5 focus:ring-rose-500 focus:border-rose-500 bg-white" style="border: 1px solid #fda4af !important;"></textarea>
                                     <div class="flex items-center gap-2">
                                         <button type="submit" class="bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-2xs cursor-pointer">
                                             Konfirmasi Tolak Pengajuan
@@ -1635,7 +1635,7 @@
                                     <label class="block text-xs font-bold text-rose-800">Alasan Penolakan Finance: <span class="text-rose-500">*</span></label>
                                     <textarea name="reason" x-model="rejectReason" required rows="2" 
                                               placeholder="Tuliskan alasan penolakan permohonan ini..."
-                                              class="w-full text-xs rounded-xl border-rose-300 p-2.5 focus:ring-rose-500 focus:border-rose-500 bg-white"></textarea>
+                                              class="w-full text-xs rounded-xl border border-rose-300 p-2.5 focus:ring-rose-500 focus:border-rose-500 bg-white" style="border: 1px solid #fda4af !important;"></textarea>
                                     <div class="flex items-center gap-2">
                                         <button type="submit" class="bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-2xs cursor-pointer">
                                             Konfirmasi Tolak Pengajuan
