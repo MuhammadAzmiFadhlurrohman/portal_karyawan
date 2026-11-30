@@ -139,8 +139,9 @@ class TicketController extends Controller
 
         $availableOdps = Odp::query()->orderBy('nama_odp')->pluck('nama_odp');
         $availableOlts = Olt::query()->orderBy('nama_olt')->pluck('nama_olt');
+        $technicians = $this->getActiveTechnicians();
 
-        return view('ticketing.create', compact('slaMatrix', 'backbonePreview', 'broadbandPreview', 'segments', 'initialCategory', 'availableOdps', 'availableOlts'));
+        return view('ticketing.create', compact('slaMatrix', 'backbonePreview', 'broadbandPreview', 'segments', 'initialCategory', 'availableOdps', 'availableOlts', 'technicians'));
     }
 
     /**
@@ -258,7 +259,15 @@ class TicketController extends Controller
             'parent_ticket_id' => ['nullable', 'exists:tiket,id'],
             'photos' => ['nullable', 'array'],
             'photos.*' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:12288'],
+            'dispatch_mode' => ['nullable', 'string', 'in:atasan,noc'],
+            'lead_id' => ['nullable', 'exists:users,id'],
+            'member_ids' => ['nullable', 'array'],
+            'member_ids.*' => ['exists:users,id'],
         ]);
+
+        if ($request->input('dispatch_mode') === 'noc' && ! $request->filled('lead_id')) {
+            return back()->withInput()->withErrors(['lead_id' => 'Pilih Leader Teknisi (PIC) terlebih dahulu karena Anda memilih penugasan langsung oleh NOC.']);
+        }
 
         $priority = $validated['priority'] ?? 'P2';
         $wilayah = ! empty($validated['wilayah']) ? $validated['wilayah'] : 'Area Bandung & Sekitarnya';
@@ -328,25 +337,58 @@ class TicketController extends Controller
             }
         }
 
-        $msg = "Tiket Backbone {$noTiket} berhasil dibuat.";
+        $dispatchMode = $request->input('dispatch_mode', 'atasan');
+        $leadId = (int) $request->input('lead_id');
+        $memberIds = array_map('intval', (array) $request->input('member_ids', []));
+
+        if ($dispatchMode === 'noc' && $leadId > 0) {
+            $dispatchResult = $this->dispatchService->dispatch(
+                $tiket,
+                $leadId,
+                $memberIds,
+                $user
+            );
+
+            // Notify assigned technicians
+            try {
+                $assignedUserIds = array_filter(array_unique(array_merge([$leadId], $memberIds)));
+                app(FcmService::class)->sendToUsers(
+                    userIds: $assignedUserIds,
+                    eventType: 'tiket',
+                    title: 'Penugasan Tiket Baru',
+                    body: "Tiket [{$noTiket}] {$validated['backbone_segment']} telah ditugaskan kepada Anda oleh {$user->name}.",
+                    deepLink: route('tickets.show', $tiket->id),
+                    extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-dispatch-' . $tiket->id]
+                );
+            } catch (\Throwable) {}
+
+            $msg = "Tiket Backbone {$noTiket} berhasil dibuat dan langsung ditugaskan ke teknisi.";
+            if (! empty($dispatchResult['overload_warnings'])) {
+                $msg .= ' Catatan beban: ' . implode(' | ', $dispatchResult['overload_warnings']);
+            }
+        } else {
+            // Send notification to Atasan Teknik to dispatch technicians
+            try {
+                $dispatcherIds = User::role(['atasan_teknik', 'atasan_umum', 'manager_teknisi', 'admin', 'super_admin'])->pluck('id')->toArray();
+                $dispatcherIds = array_values(array_diff(array_unique($dispatcherIds), [$user->id]));
+                if (! empty($dispatcherIds)) {
+                    app(FcmService::class)->sendToUsers(
+                        userIds: $dispatcherIds,
+                        eventType: 'tiket',
+                        title: "Tiket Backbone Baru [{$noTiket}]",
+                        body: "{$user->name} membuka tiket Backbone ({$priority}): {$validated['backbone_segment']}. Silakan tugaskan teknisi lapangan.",
+                        deepLink: route('tickets.show', $tiket->id),
+                        extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-new-' . $tiket->id]
+                    );
+                }
+            } catch (\Throwable) {}
+
+            $msg = "Tiket Backbone {$noTiket} berhasil dibuat dan diteruskan ke Atasan Teknik untuk penugasan.";
+        }
+
         if ($existingActive) {
             $msg .= " (Peringatan: Terdapat tiket aktif {$existingActive->no_tiket} pada segmen yang sama)";
         }
-
-        try {
-            $dispatcherIds = User::role(['atasan_teknik', 'atasan_umum', 'manager_teknisi', 'admin', 'super_admin'])->pluck('id')->toArray();
-            $dispatcherIds = array_values(array_diff(array_unique($dispatcherIds), [$user->id]));
-            if (! empty($dispatcherIds)) {
-                app(FcmService::class)->sendToUsers(
-                    userIds: $dispatcherIds,
-                    eventType: 'tiket',
-                    title: "Tiket Backbone Baru [{$noTiket}]",
-                    body: "{$user->name} membuka tiket Backbone ({$priority}): {$validated['backbone_segment']}",
-                    deepLink: route('tickets.show', $tiket->id),
-                    extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-new-' . $tiket->id]
-                );
-            }
-        } catch (\Throwable) {}
 
         return redirect()->route('tickets.show', $tiket)->with('success', $msg);
     }
@@ -377,7 +419,15 @@ class TicketController extends Controller
             'is_manual_fallback' => ['nullable', 'boolean'],
             'photos' => ['nullable', 'array'],
             'photos.*' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:12288'],
+            'dispatch_mode' => ['nullable', 'string', 'in:atasan,noc'],
+            'lead_id' => ['nullable', 'exists:users,id'],
+            'member_ids' => ['nullable', 'array'],
+            'member_ids.*' => ['exists:users,id'],
         ]);
+
+        if ($request->input('dispatch_mode') === 'noc' && ! $request->filled('lead_id')) {
+            return back()->withInput()->withErrors(['lead_id' => 'Pilih Leader Teknisi (PIC) terlebih dahulu karena Anda memilih penugasan langsung oleh NOC.']);
+        }
 
         $priority = $validated['priority'] ?? 'P2';
         $cid = $validated['customer_id'] ?? null;
@@ -468,7 +518,55 @@ class TicketController extends Controller
             }
         }
 
-        $msg = "Tiket Broadband {$noTiket} berhasil dibuat.";
+        $dispatchMode = $request->input('dispatch_mode', 'atasan');
+        $leadId = (int) $request->input('lead_id');
+        $memberIds = array_map('intval', (array) $request->input('member_ids', []));
+
+        if ($dispatchMode === 'noc' && $leadId > 0) {
+            $dispatchResult = $this->dispatchService->dispatch(
+                $tiket,
+                $leadId,
+                $memberIds,
+                $user
+            );
+
+            // Notify assigned technicians
+            try {
+                $assignedUserIds = array_filter(array_unique(array_merge([$leadId], $memberIds)));
+                app(FcmService::class)->sendToUsers(
+                    userIds: $assignedUserIds,
+                    eventType: 'tiket',
+                    title: 'Penugasan Tiket Baru',
+                    body: "Tiket [{$noTiket}] {$validated['customer_name']} telah ditugaskan kepada Anda oleh {$user->name}.",
+                    deepLink: route('tickets.show', $tiket->id),
+                    extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-dispatch-' . $tiket->id]
+                );
+            } catch (\Throwable) {}
+
+            $msg = "Tiket Broadband {$noTiket} berhasil dibuat dan langsung ditugaskan ke teknisi.";
+            if (! empty($dispatchResult['overload_warnings'])) {
+                $msg .= ' Catatan beban: ' . implode(' | ', $dispatchResult['overload_warnings']);
+            }
+        } else {
+            // Send notification to Atasan Teknik to dispatch technicians
+            try {
+                $dispatcherIds = User::role(['atasan_teknik', 'atasan_umum', 'manager_teknisi', 'admin', 'super_admin'])->pluck('id')->toArray();
+                $dispatcherIds = array_values(array_diff(array_unique($dispatcherIds), [$user->id]));
+                if (! empty($dispatcherIds)) {
+                    app(FcmService::class)->sendToUsers(
+                        userIds: $dispatcherIds,
+                        eventType: 'tiket',
+                        title: "Tiket Broadband Baru [{$noTiket}]",
+                        body: "{$user->name} membuka tiket Broadband ({$priority}): {$validated['customer_name']}. Silakan tugaskan teknisi lapangan.",
+                        deepLink: route('tickets.show', $tiket->id),
+                        extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-new-' . $tiket->id]
+                    );
+                }
+            } catch (\Throwable) {}
+
+            $msg = "Tiket Broadband {$noTiket} berhasil dibuat dan diteruskan ke Atasan Teknik untuk penugasan.";
+        }
+
         if (! $isValidated) {
             $msg .= ' (Perhatian: Tiket berstatus Belum Tervalidasi IMS - AC-11)';
         }
@@ -476,37 +574,18 @@ class TicketController extends Controller
             $msg .= " (Peringatan: Terdapat tiket aktif {$existingActive->no_tiket} untuk pelanggan ini)";
         }
 
-        try {
-            $dispatcherIds = User::role(['atasan_teknik', 'atasan_umum', 'manager_teknisi', 'admin', 'super_admin'])->pluck('id')->toArray();
-            $dispatcherIds = array_values(array_diff(array_unique($dispatcherIds), [$user->id]));
-            if (! empty($dispatcherIds)) {
-                app(FcmService::class)->sendToUsers(
-                    userIds: $dispatcherIds,
-                    eventType: 'tiket',
-                    title: "Tiket Broadband Baru [{$noTiket}]",
-                    body: "{$user->name} membuka tiket Broadband ({$priority}): {$validated['customer_name']}",
-                    deepLink: route('tickets.show', $tiket->id),
-                    extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-new-' . $tiket->id]
-                );
-            }
-        } catch (\Throwable) {}
-
         return redirect()->route('tickets.show', $tiket)->with('success', $msg);
     }
 
     /**
      * Dispatch ticket (§7.2).
-     * Penugasan teknisi diberikan oleh role atasan teknik dan atasan umum.
+     * Penugasan teknisi dapat diberikan oleh Atasan Teknik, Atasan Umum, Admin, maupun NOC / Pembuat Tiket.
      */
     public function dispatchTicket(Request $request, Tiket $tiket): RedirectResponse
     {
         $user = $request->user();
-        if ($user->hasRole(['noc', 'atasan_noc']) || $user->division === 'NOC' || $user->id === $tiket->created_by) {
-            abort(403, 'NOC yang membuka tiket tidak dapat melakukan penugasan teknisi. Penugasan teknisi hanya dapat diberikan oleh Atasan Teknik atau Atasan Umum.');
-        }
-
-        if (! $user->can('dispatch', $tiket) && ! $user->hasRole(['super_admin', 'admin', 'atasan_teknik', 'atasan_umum', 'atasan', 'manager_teknisi'])) {
-            abort(403, 'Penugasan teknisi hanya dapat diberikan oleh Atasan Teknik atau Atasan Umum.');
+        if (! $user->can('dispatch', $tiket) && ! $user->hasRole(['super_admin', 'admin', 'atasan_teknik', 'atasan_umum', 'atasan', 'manager_teknisi', 'noc', 'atasan_noc']) && $user->id !== $tiket->created_by && $user->division !== 'NOC') {
+            abort(403, 'Penugasan teknisi hanya dapat diberikan oleh Atasan Teknik, Atasan Umum, atau NOC pembuat tiket.');
         }
 
         $validated = $request->validate([

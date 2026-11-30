@@ -172,15 +172,13 @@
                     @endforeach
 
                     @if($tiket->assignees->isEmpty())
-                        @if(auth()->id() !== $tiket->created_by && !auth()->user()->hasRole(['noc', 'atasan_noc']) && auth()->user()->division !== 'NOC')
-                            @can('dispatch', $tiket)
-                                <button type="button" onclick="openDispatchModal()"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-bold text-xs bg-amber-400 text-slate-950 hover:bg-amber-300 transition cursor-pointer shadow-sm">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-                                    <span>Tugaskan Tim</span>
-                                </button>
-                            @endcan
-                        @endif
+                        @can('dispatch', $tiket)
+                            <button type="button" onclick="openDispatchModal()"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-bold text-xs bg-amber-400 text-slate-950 hover:bg-amber-300 transition cursor-pointer shadow-sm">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                                <span>Tugaskan Tim</span>
+                            </button>
+                        @endcan
                     @endif
                 </div>
             </div>
@@ -227,15 +225,13 @@
                                 </svg>
                                 <span>Salin ke WA</span>
                             </button>
-                            @if(auth()->id() !== $tiket->created_by && !auth()->user()->hasRole(['noc', 'atasan_noc']) && auth()->user()->division !== 'NOC')
-                                @can('dispatch', $tiket)
-                                    <button type="button" @click="open = false; openDispatchModal()"
-                                            class="w-full text-left px-3.5 py-2 text-xs font-semibold hover:bg-teal-50 hover:text-teal-900 transition flex items-center gap-2.5">
-                                        <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                                        <span>Penugasan Tim (Atasan)</span>
-                                    </button>
-                                @endcan
-                            @endif
+                            @can('dispatch', $tiket)
+                                <button type="button" @click="open = false; openDispatchModal()"
+                                        class="w-full text-left px-3.5 py-2 text-xs font-semibold hover:bg-teal-50 hover:text-teal-900 transition flex items-center gap-2.5">
+                                    <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                    <span>Penugasan Tim Teknisi</span>
+                                </button>
+                            @endcan
 
                             @if($tiket->status !== 'CLOSE' && $tiket->status !== 'CANCELLED')
                                 <button type="button" @click="open = false; openStopClockModal()"
@@ -2920,8 +2916,7 @@
 <!-- MODALS SECTION -->
 <!-- ========================================================================= -->
 
-<!-- Modal Dispatch Penugasan Tim (Khusus Atasan Teknik / Atasan Umum - Disembunyikan dari NOC Pembuat Tiket) -->
-@if(auth()->id() !== $tiket->created_by && !auth()->user()->hasRole(['noc', 'atasan_noc']) && auth()->user()->division !== 'NOC')
+<!-- Modal Dispatch Penugasan Tim (Atasan Teknik / Atasan Umum / NOC) -->
 @can('dispatch', $tiket)
 <div id="modal-dispatch" 
      class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
@@ -3243,7 +3238,6 @@ function dispatchTeamModal() {
 }
 </script>
 @endcan
-@endif
 
 <!-- Modal Stop Clock -->
 <div id="modal-stopclock" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">

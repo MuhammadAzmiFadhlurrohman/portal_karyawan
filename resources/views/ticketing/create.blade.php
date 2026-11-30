@@ -10,7 +10,8 @@
     creatorName: '{{ auth()->user()->name }}',
     backboneStoreUrl: '{{ route('tickets.backbone.store') }}',
     broadbandStoreUrl: '{{ route('tickets.broadband.store') }}',
-    imsSearchUrl: '{{ route('tickets.ims.search') }}'
+    imsSearchUrl: '{{ route('tickets.ims.search') }}',
+    technicians: {!! json_encode($technicians->map(fn($t) => ['id' => $t->id, 'name' => $t->name, 'position' => $t->position ?? 'Teknisi Lapangan'])->values()) !!}
 })">
 
     <!-- Top Header Banner (Corporate Ocean Teal Gradient - Compact Sleek) -->
@@ -480,6 +481,194 @@
                     </template>
                 </div>
 
+                <!-- ========================================================= -->
+                <!-- SECTION: PENUGASAN TEKNISI LAPANGAN -->
+                <!-- ========================================================= -->
+                <div class="space-y-4 pt-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-[#0D9488]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                            </svg>
+                            <span>Pilihan Penugasan Teknisi Lapangan</span>
+                        </label>
+                        <span class="text-[11px] text-slate-400 font-medium">Tentukan siapa yang memilih teknisi</span>
+                    </div>
+
+                    <!-- Radio Card Selector: Atasan vs NOC -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <!-- Opsi 1: Oleh Atasan Teknik -->
+                        <button type="button"
+                                @click="dispatchMode = 'atasan'"
+                                :class="dispatchMode === 'atasan' ? 'border-[#0D9488] bg-teal-50/50 shadow-xs ring-2 ring-teal-500/20' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'"
+                                class="p-4 rounded-2xl border-2 transition text-left cursor-pointer flex items-center justify-between group">
+                            <div class="flex items-center gap-3">
+                                <div :class="dispatchMode === 'atasan' ? 'bg-[#0D9488] text-white shadow-sm' : 'bg-slate-100 text-slate-500 group-hover:bg-teal-50 group-hover:text-[#0D9488]'"
+                                     class="w-11 h-11 rounded-xl flex items-center justify-center transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h4 class="font-heading font-extrabold text-sm text-slate-800">Oleh Atasan Teknik</h4>
+                                    <p class="text-xs text-slate-400 mt-0.5">Didelegasikan ke Atasan Teknik</p>
+                                </div>
+                            </div>
+                            <!-- Radio indicator -->
+                            <div :class="dispatchMode === 'atasan' ? 'border-[#0D9488] bg-[#0D9488] text-white' : 'border-slate-300 bg-white text-transparent'"
+                                 class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </div>
+                        </button>
+
+                        <!-- Opsi 2: Oleh NOC (Pembuat Tiket Sendiri) -->
+                        <button type="button"
+                                @click="dispatchMode = 'noc'"
+                                :class="dispatchMode === 'noc' ? 'border-[#0D9488] bg-teal-50/50 shadow-xs ring-2 ring-teal-500/20' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'"
+                                class="p-4 rounded-2xl border-2 transition text-left cursor-pointer flex items-center justify-between group">
+                            <div class="flex items-center gap-3">
+                                <div :class="dispatchMode === 'noc' ? 'bg-[#0D9488] text-white shadow-sm' : 'bg-slate-100 text-slate-500 group-hover:bg-teal-50 group-hover:text-[#0D9488]'"
+                                     class="w-11 h-11 rounded-xl flex items-center justify-center transition">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h4 class="font-heading font-extrabold text-sm text-slate-800">Oleh NOC (Pilih Langsung)</h4>
+                                    <p class="text-xs text-slate-400 mt-0.5">Pembuat tiket menentukan teknisi</p>
+                                </div>
+                            </div>
+                            <!-- Radio indicator -->
+                            <div :class="dispatchMode === 'noc' ? 'border-[#0D9488] bg-[#0D9488] text-white' : 'border-slate-300 bg-white text-transparent'"
+                                 class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Hidden input for dispatch_mode -->
+                    <input type="hidden" name="dispatch_mode" :value="dispatchMode">
+
+                    <!-- Info Box saat Mode Atasan -->
+                    <div x-show="dispatchMode === 'atasan'" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-slate-600 text-xs flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <p class="leading-relaxed">
+                            Tiket akan berstatus <strong class="text-slate-800">OPEN</strong> dan notifikasi penugasan akan dikirimkan kepada <strong>Atasan Teknik</strong> untuk menentukan tim teknisi yang berangkat ke lokasi.
+                        </p>
+                    </div>
+
+                    <!-- Form Pemilihan Teknisi (Muncul jika dispatchMode === 'noc') -->
+                    <div x-show="dispatchMode === 'noc'"
+                         x-transition:enter="transition ease-out duration-200"
+                         x-transition:enter-start="opacity-0 -translate-y-2"
+                         x-transition:enter-end="opacity-100 translate-y-0"
+                         class="p-4 sm:p-5 rounded-2xl bg-teal-50/50 border border-teal-200/80 space-y-4"
+                         style="display: none;">
+                        
+                        <div class="flex items-center justify-between border-b border-teal-100 pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+                                <h4 class="font-heading font-extrabold text-xs sm:text-sm text-teal-950">
+                                    Formasi Tim Teknisi Lapangan
+                                </h4>
+                            </div>
+                            <span class="text-[11px] text-teal-700 font-semibold bg-teal-100/70 px-2.5 py-0.5 rounded-full">
+                                1 PIC Utama + Crew Pendukung
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                            <!-- 1. Leader PIC Utama (Wajib) -->
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-800">
+                                    Leader Teknisi (PIC Utama) <span class="text-rose-500">*</span>
+                                </label>
+                                <select name="lead_id"
+                                        x-model="leadId"
+                                        @change="onLeadChange($event)"
+                                        :required="dispatchMode === 'noc'"
+                                        class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3 py-2.5 text-slate-800 transition font-medium shadow-2xs">
+                                    <option value="">-- Pilih Leader Teknisi --</option>
+                                    <template x-for="tech in technicians" :key="'lead_'+tech.id">
+                                        <option :value="tech.id" x-text="tech.name + (tech.position ? ' (' + tech.position + ')' : '')"></option>
+                                    </template>
+                                </select>
+                                <p class="text-[11px] text-slate-500 leading-snug">
+                                    Penanggung jawab utama di lapangan yang memimpin perbaikan dan submit closing tiket.
+                                </p>
+                            </div>
+
+                            <!-- 2. Anggota Tim Pendukung (Crew) -->
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="block text-xs font-bold text-slate-800">
+                                        Anggota Pendukung (Crew Lapangan) <span class="text-slate-400 font-normal">(Opsional)</span>
+                                    </label>
+                                    <span class="text-[10px] font-bold text-teal-700 bg-teal-100/80 px-2 py-0.5 rounded-full"
+                                          x-text="memberIds.length + ' Crew Terpilih'"></span>
+                                </div>
+
+                                <!-- Selected Crew Chips -->
+                                <div class="p-2 bg-white rounded-xl border border-slate-200 min-h-[42px] max-h-24 overflow-y-auto flex flex-wrap gap-1.5 items-center shadow-2xs">
+                                    <template x-for="mid in memberIds" :key="'chip_'+mid">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-teal-900 border border-teal-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+                                            <span x-text="getTechName(mid)"></span>
+                                            <button type="button" 
+                                                    @click="removeMember(mid)" 
+                                                    class="text-slate-400 hover:text-rose-600 font-bold ml-0.5 text-xs transition cursor-pointer">&times;</button>
+                                        </span>
+                                    </template>
+                                    <div x-show="memberIds.length === 0" class="text-[11px] text-slate-400 italic px-1">
+                                        Belum ada crew pendukung yang dipilih.
+                                    </div>
+                                </div>
+
+                                <!-- Hidden inputs for form submit -->
+                                <template x-for="mid in memberIds" :key="'input_mid_'+mid">
+                                    <input type="hidden" name="member_ids[]" :value="mid">
+                                </template>
+
+                                <!-- Search & Quick Checklist Box -->
+                                <div class="space-y-1.5">
+                                    <div class="relative">
+                                        <input type="text"
+                                               x-model="searchMember"
+                                               placeholder="🔍 Cari nama teknisi pendukung..."
+                                               class="w-full text-xs rounded-xl border border-slate-300 bg-white pl-8 pr-7 py-1.5 focus:border-teal-500 focus:ring-teal-500 text-slate-700">
+                                        <button type="button" 
+                                                x-show="searchMember" 
+                                                @click="searchMember = ''" 
+                                                class="absolute right-2 top-1.5 text-slate-400 hover:text-slate-600 text-xs">&times;</button>
+                                    </div>
+
+                                    <div class="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 divide-y divide-slate-100 shadow-2xs">
+                                        <template x-for="tech in filteredMembers" :key="'tech_mem_'+tech.id">
+                                            <div @click="toggleMember(tech.id)"
+                                                 class="flex items-center justify-between p-1.5 rounded-lg cursor-pointer transition select-none text-xs"
+                                                 :class="isMember(tech.id) ? 'bg-teal-50 font-semibold text-teal-900' : 'hover:bg-slate-50 text-slate-700'">
+                                                <div class="flex items-center gap-2 truncate">
+                                                    <div class="w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0"
+                                                         :class="isMember(tech.id) ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'">
+                                                        <svg x-show="isMember(tech.id)" class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                                    </div>
+                                                    <span class="truncate" x-text="tech.name"></span>
+                                                </div>
+                                                <span class="text-[10px] text-slate-400 shrink-0 ml-1" x-text="tech.position || 'Teknisi'"></span>
+                                            </div>
+                                        </template>
+                                        <div x-show="filteredMembers.length === 0" class="py-2.5 text-center text-slate-400 text-xs">
+                                            Tidak ada teknisi lain yang tersedia.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Footer Action Buttons -->
                 <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                     <a href="{{ route('tickets.index') }}"
@@ -548,6 +737,12 @@
                         <div class="flex items-center justify-between border-b border-white/5 pb-2">
                             <span class="text-slate-400 font-medium">PIC Pembuat:</span>
                             <span class="font-bold text-white" x-text="creatorName"></span>
+                        </div>
+                        <div class="flex items-center justify-between border-b border-white/5 pb-2">
+                            <span class="text-slate-400 font-medium">Penugasan Teknisi:</span>
+                            <span class="font-semibold text-white truncate max-w-[160px] text-right text-[11px]"
+                                  x-text="dispatchMode === 'noc' ? (selectedLead ? selectedLead.name + (memberIds.length ? ' (+' + memberIds.length + ' Crew)' : '') : 'Pilih PIC...') : 'Oleh Atasan Teknik'">
+                            </span>
                         </div>
                         <div class="flex items-center justify-between border-b border-white/5 pb-2">
                             <span class="text-slate-400 font-medium">Segment / Target:</span>
@@ -683,6 +878,57 @@ function openTicketForm(config) {
         isDragging: false,
         selectedFiles: [],
         rawFiles: [],
+
+        // Technician dispatch state
+        dispatchMode: 'atasan',
+        technicians: config.technicians || [],
+        leadId: '',
+        memberIds: [],
+        searchMember: '',
+
+        get selectedLead() {
+            if (!this.leadId) return null;
+            return this.technicians.find(t => Number(t.id) === Number(this.leadId)) || null;
+        },
+
+        get filteredMembers() {
+            const curLead = this.leadId ? Number(this.leadId) : null;
+            const list = this.technicians.filter(t => !curLead || Number(t.id) !== curLead);
+            if (!this.searchMember) return list;
+            const q = this.searchMember.toLowerCase();
+            return list.filter(t => t.name.toLowerCase().includes(q) || (t.position && t.position.toLowerCase().includes(q)));
+        },
+
+        isMember(id) {
+            return this.memberIds.includes(Number(id));
+        },
+
+        toggleMember(id) {
+            id = Number(id);
+            if (!id) return;
+            if (this.isMember(id)) {
+                this.removeMember(id);
+            } else {
+                this.memberIds.push(id);
+            }
+        },
+
+        removeMember(id) {
+            id = Number(id);
+            this.memberIds = this.memberIds.filter(m => Number(m) !== id);
+        },
+
+        getTechName(id) {
+            const found = this.technicians.find(t => Number(t.id) === Number(id));
+            return found ? found.name : ('ID: ' + id);
+        },
+
+        onLeadChange(e) {
+            const val = Number(e.target.value);
+            if (val) {
+                this.removeMember(val);
+            }
+        },
 
         selectCategory(cat) {
             this.category = cat;
