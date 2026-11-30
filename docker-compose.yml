@@ -9,6 +9,7 @@ services:
     volumes:
       - .:/var/www/html
       - ./docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini
+      - ./docker/php/zz-docker.conf:/usr/local/etc/php-fpm.d/zz-docker.conf
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:

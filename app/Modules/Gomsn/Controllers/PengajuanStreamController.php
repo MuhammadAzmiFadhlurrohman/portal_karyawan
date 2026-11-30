@@ -130,7 +130,7 @@ class PengajuanStreamController extends Controller
             $lastEventTime = $request->header('Last-Event-ID');
             $lastChecked = $lastEventTime ? date('Y-m-d H:i:s', (int) $lastEventTime) : now()->subSeconds(3)->toDateTimeString();
 
-            $maxSeconds = 25; // Stream for ~25s then finish gracefully so browser EventSource reconnects cleanly
+            $maxSeconds = 6; // Stream for ~6s then finish gracefully so PHP-FPM workers are promptly released
             $start = time();
 
             while ((time() - $start) < $maxSeconds) {

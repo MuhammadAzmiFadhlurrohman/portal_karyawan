@@ -836,114 +836,125 @@
                     $navCanApproveKoreksi = $navUser && ! $navIsHrdOnly && ! $navIsCeo && ($navUser->can('attendance.correction.approve') || $navUser->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi', 'super_admin', 'admin']));
                     $navIsAtasan = $navUser && ! $navIsCeo && ($navCanApprovePengajuan || $navUser->can('gomsn.lembur.approve'));
                     $navIsFinance = $navUser && ($navUser->hasRole(['finance', 'admin', 'super_admin']) || $navUser->can('gomsn.pengajuan.approve_finance'));
-                    $navPendingAtasanCount = 0;
-                    $navPendingFinanceCount = 0;
-                    $navPendingLemburCount = 0;
-                    $navPendingKoreksiCount = 0;
-                    $navPendingLeaveHrdCount = 0;
-                    $navLowStockCount = 0;
-                    if ($navCanApprovePengajuan) {
-                        $navQ = \App\Models\Pengajuan::where('status', 'menunggu_atasan')->where('user_id', '!=', $navUser->id);
-                        if (! $navUser->hasRole(['super_admin', 'admin'])) {
-                            $navQ->where('atasan_id', $navUser->id);
+                    $navCachedData = \Illuminate\Support\Facades\Cache::remember('nav_summary_user_' . ($navUser?->id ?? 0), 20, function () use ($navUser, $navCanApprovePengajuan, $navIsAtasan, $navCanApproveKoreksi, $isHrdRole) {
+                        $pendingAtasan = 0;
+                        if ($navCanApprovePengajuan) {
+                            $navQ = \App\Models\Pengajuan::where('status', 'menunggu_atasan')->where('user_id', '!=', $navUser->id);
+                            if (! $navUser->hasRole(['super_admin', 'admin'])) {
+                                $navQ->where('atasan_id', $navUser->id);
+                            }
+                            $pendingAtasan = $navQ->count();
                         }
-                        $navPendingAtasanCount = $navQ->count();
-                    }
-                    if ($navIsFinance) {
-                        // Pencairan finance tidak dijadikan badge notifikasi sesuai permintaan user
-                        $navPendingFinanceCount = 0;
-                    }
-                    if ($navIsAtasan) {
-                        $navLQ = \App\Models\Lembur::where('status', 'pending')->where('user_id', '!=', $navUser->id);
-                        if (! $navUser->hasRole(['super_admin', 'admin', 'hrd'])) {
-                            $navLQ->where(function ($q) use ($navUser) {
-                                $q->where('atasan_id', $navUser->id);
+
+                        $pendingLembur = 0;
+                        if ($navIsAtasan) {
+                            $navLQ = \App\Models\Lembur::where('status', 'pending')->where('user_id', '!=', $navUser->id);
+                            if (! $navUser->hasRole(['super_admin', 'admin', 'hrd'])) {
+                                $navLQ->where(function ($q) use ($navUser) {
+                                    $q->where('atasan_id', $navUser->id);
+                                    if (! empty($navUser->division)) {
+                                        $q->orWhereHas('user', function ($qu) use ($navUser) {
+                                            $qu->whereRaw('LOWER(division) = ?', [strtolower($navUser->division)]);
+                                        });
+                                    }
+                                });
+                            }
+                            $pendingLembur = $navLQ->count();
+                        }
+
+                        $pendingKoreksi = 0;
+                        if ($navCanApproveKoreksi) {
+                            $navCQ = \App\Models\AttendanceCorrection::whereIn('status', ['pending_supervisor', 'pending_hrd']);
+                            if (! $navUser->hasRole(['super_admin', 'admin'])) {
+                                $navCQ->where('user_id', '!=', $navUser->id);
                                 if (! empty($navUser->division)) {
-                                    $q->orWhereHas('user', function ($qu) use ($navUser) {
+                                    $navCQ->whereHas('user', function ($qu) use ($navUser) {
                                         $qu->whereRaw('LOWER(division) = ?', [strtolower($navUser->division)]);
                                     });
                                 }
-                            });
+                            }
+                            $pendingKoreksi = $navCQ->count();
                         }
-                        $navPendingLemburCount = $navLQ->count();
-                    }
-                    if ($navCanApproveKoreksi) {
-                        $navCQ = \App\Models\AttendanceCorrection::whereIn('status', ['pending_supervisor', 'pending_hrd']);
-                        if (! $navUser->hasRole(['super_admin', 'admin'])) {
-                            $navCQ->where('user_id', '!=', $navUser->id);
-                            if (! empty($navUser->division)) {
-                                $navCQ->whereHas('user', function ($qu) use ($navUser) {
-                                    $qu->whereRaw('LOWER(division) = ?', [strtolower($navUser->division)]);
-                                });
+
+                        $pendingLeaveHrd = 0;
+                        if ($isHrdRole || ($navUser && $navUser->hasRole(['super_admin', 'admin']))) {
+                            $pendingLeaveHrd = \App\Models\Leave::whereIn('status', ['pending_hrd', 'pending_supervisor'])->count();
+                        }
+
+                        $assignedTickets = 0;
+                        if ($navUser) {
+                            $navUserRoles = $navUser->roles->pluck('name')->toArray();
+                            $isNavAtasanTeknik = ! empty(array_intersect(['super_admin', 'admin', 'atasan_teknik', 'atasan_umum', 'atasan', 'manager_teknisi'], $navUserRoles));
+                            if ($isNavAtasanTeknik) {
+                                $assignedTickets = \App\Models\Tiket::whereIn('status', ['OPEN', 'PROSES', 'PENDING_VERIFIKASI'])
+                                    ->where(function ($q) use ($navUser) {
+                                        $q->doesntHave('ticketAssignees')
+                                          ->orWhereHas('ticketAssignees', fn ($sq) => $sq->where('user_id', $navUser->id));
+                                    })->count();
+                            } else {
+                                $assignedTickets = \App\Models\Tiket::whereIn('status', ['OPEN', 'PROSES', 'PENDING_VERIFIKASI'])
+                                    ->whereHas('ticketAssignees', fn ($sq) => $sq->where('user_id', $navUser->id))
+                                    ->count();
                             }
                         }
-                        $navPendingKoreksiCount = $navCQ->count();
-                    }
-                    if ($isHrdRole || ($navUser && $navUser->hasRole(['super_admin', 'admin']))) {
-                        $navPendingLeaveHrdCount = \App\Models\Leave::whereIn('status', ['pending_hrd', 'pending_supervisor'])->count();
-                    }
-                    if ($navIsFinance) {
-                        $navLowStockCount = 0;
-                    }
+
+                        $bellItems = [];
+                        if ($navUser) {
+                            try {
+                                $navBellUid = (int) $navUser->id;
+                                $navBellLogs = \App\Models\NotificationLog::query()
+                                    ->whereNotIn('event_type', ['shift_reminder_clock_in', 'shift_reminder_clock_out'])
+                                    ->where(function ($q) use ($navBellUid) {
+                                        $q->where(function ($sub) use ($navBellUid) {
+                                            $sub->where('user_id', $navBellUid)->where('event_type', '!=', 'broadcast');
+                                        })->orWhere(function ($sub) use ($navBellUid) {
+                                            $sub->where('event_type', 'broadcast')->where(function ($b) use ($navBellUid) {
+                                                $b->whereJsonContains('payload->user_ids', $navBellUid)
+                                                  ->orWhere('payload->target_type', 'all');
+                                            });
+                                        });
+                                    })
+                                    ->orderByDesc('sent_at')
+                                    ->orderByDesc('id')
+                                    ->limit(30)
+                                    ->get(['id', 'payload', 'sent_at', 'created_at']);
+
+                                foreach ($navBellLogs as $bl) {
+                                    $bp = is_array($bl->payload) ? $bl->payload : [];
+                                    $bt = mb_strtolower((string) ($bp['title'] ?? ''));
+                                    if (str_contains($bt, 'pengingat absen masuk') || str_contains($bt, 'pengingat absen pulang')) {
+                                        continue;
+                                    }
+                                    $bellItems[] = [
+                                        'id' => $bl->id,
+                                        'ts' => ($bl->sent_at ?? $bl->created_at)?->timestamp ?? 0,
+                                    ];
+                                }
+                            } catch (\Throwable $e) {}
+                        }
+
+                        return [
+                            'pendingAtasan' => $pendingAtasan,
+                            'pendingLembur' => $pendingLembur,
+                            'pendingKoreksi' => $pendingKoreksi,
+                            'pendingLeaveHrd' => $pendingLeaveHrd,
+                            'assignedTickets' => $assignedTickets,
+                            'bellItems' => $bellItems,
+                        ];
+                    });
+
+                    $navPendingAtasanCount = $navCachedData['pendingAtasan'] ?? 0;
+                    $navPendingFinanceCount = 0;
+                    $navPendingLemburCount = $navCachedData['pendingLembur'] ?? 0;
+                    $navPendingKoreksiCount = $navCachedData['pendingKoreksi'] ?? 0;
+                    $navPendingLeaveHrdCount = $navCachedData['pendingLeaveHrd'] ?? 0;
+                    $navLowStockCount = 0;
+                    $navAssignedTicketCount = $navCachedData['assignedTickets'] ?? 0;
+                    $navBellNotifItems = $navCachedData['bellItems'] ?? [];
+
                     $isPengajuanActive = request()->routeIs('gomsn.pengajuan.*') || request()->routeIs('attendance.corrections.*') || request()->routeIs('attendance.leaves.approvals*') || request()->routeIs('gomsn.overtime.*') || request()->routeIs('gomsn.inventory.*');
                     $totalPengajuanBadges = $navPendingAtasanCount + $navPendingLemburCount + $navPendingKoreksiCount + $navPendingLeaveHrdCount;
-
-                    // Hitung jumlah tiket aktif yang ditujukan untuk teknisi / atasan teknik
-                    $navAssignedTicketCount = 0;
-                    if ($navUser) {
-                        $navUserRoles = $navUser->roles->pluck('name')->toArray();
-                        $isNavAtasanTeknik = ! empty(array_intersect(['super_admin', 'admin', 'atasan_teknik', 'atasan_umum', 'atasan', 'manager_teknisi'], $navUserRoles));
-                        if ($isNavAtasanTeknik) {
-                            $navAssignedTicketCount = \App\Models\Tiket::whereIn('status', ['OPEN', 'PROSES', 'PENDING_VERIFIKASI'])
-                                ->where(function ($q) use ($navUser) {
-                                    $q->doesntHave('ticketAssignees')
-                                      ->orWhereHas('ticketAssignees', fn ($sq) => $sq->where('user_id', $navUser->id));
-                                })->count();
-                        } else {
-                            $navAssignedTicketCount = \App\Models\Tiket::whereIn('status', ['OPEN', 'PROSES', 'PENDING_VERIFIKASI'])
-                                ->whereHas('ticketAssignees', fn ($sq) => $sq->where('user_id', $navUser->id))
-                                ->count();
-                        }
-                    }
-
-                    // Data ringkas notifikasi & aksi pending untuk badge lonceng di header (Desktop & Mobile)
                     $navBellActionCount = ($totalPengajuanBadges ?? 0) + ($navAssignedTicketCount ?? 0);
-                    $navBellNotifItems = [];
-                    if ($navUser) {
-                        try {
-                            $navBellUid = (int) $navUser->id;
-                            $navBellLogs = \App\Models\NotificationLog::query()
-                                ->whereNotIn('event_type', ['shift_reminder_clock_in', 'shift_reminder_clock_out'])
-                                ->where(function ($q) use ($navBellUid) {
-                                    $q->where(function ($sub) use ($navBellUid) {
-                                        $sub->where('user_id', $navBellUid)->where('event_type', '!=', 'broadcast');
-                                    })->orWhere(function ($sub) use ($navBellUid) {
-                                        $sub->where('event_type', 'broadcast')->where(function ($b) use ($navBellUid) {
-                                            $b->whereJsonContains('payload->user_ids', $navBellUid)
-                                              ->orWhere('payload->target_type', 'all');
-                                        });
-                                    });
-                                })
-                                ->orderByDesc('sent_at')
-                                ->orderByDesc('id')
-                                ->limit(30)
-                                ->get(['id', 'payload', 'sent_at', 'created_at']);
-
-                            foreach ($navBellLogs as $bl) {
-                                $bp = is_array($bl->payload) ? $bl->payload : [];
-                                $bt = mb_strtolower((string) ($bp['title'] ?? ''));
-                                if (str_contains($bt, 'pengingat absen masuk') || str_contains($bt, 'pengingat absen pulang')) {
-                                    continue;
-                                }
-                                $navBellNotifItems[] = [
-                                    'id' => $bl->id,
-                                    'ts' => ($bl->sent_at ?? $bl->created_at)?->timestamp ?? 0,
-                                ];
-                            }
-                        } catch (\Throwable $e) {
-                            $navBellNotifItems = [];
-                        }
-                    }
                     $navBellConfig = [
                         'userId' => $navUser?->id ?? 0,
                         'actionCount' => $navBellActionCount,
@@ -2240,7 +2251,9 @@
         }
     </script>
     @include('layouts.partials.fcm-client')
-    @include('layouts.partials.pengajuan-sse-client')
+    @if (request()->routeIs('gomsn.pengajuan.*'))
+        @include('layouts.partials.pengajuan-sse-client')
+    @endif
     @endauth
 
     @stack('scripts')

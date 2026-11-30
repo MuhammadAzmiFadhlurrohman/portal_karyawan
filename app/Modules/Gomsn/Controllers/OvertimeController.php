@@ -129,10 +129,11 @@ class OvertimeController extends Controller
         $unprocessedTotalCount = 0;
         $previousMonthsWithPending = [];
 
-        // Filter Periode Bulan & Tahun
+        // Filter Periode Bulan & Tahun (Optimasi range tanggal agar memanfaatkan index)
+        $startPeriod = Carbon::create($selectedTahun, $selectedBulan, 1)->startOfMonth()->startOfDay()->toDateTimeString();
+        $endPeriod = Carbon::create($selectedTahun, $selectedBulan, 1)->endOfMonth()->endOfDay()->toDateTimeString();
         $monthBaseQuery = (clone $baseQuery)
-            ->whereYear('tanggal', $selectedTahun)
-            ->whereMonth('tanggal', $selectedBulan);
+            ->whereBetween('tanggal', [$startPeriod, $endPeriod]);
 
         // Export Excel / CSV jika diminta
         if ($request->has('export') && $request->input('export') === 'excel') {
