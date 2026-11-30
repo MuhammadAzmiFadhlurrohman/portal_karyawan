@@ -850,7 +850,8 @@
                         $navPendingAtasanCount = $navQ->count();
                     }
                     if ($navIsFinance) {
-                        $navPendingFinanceCount = \App\Models\Pengajuan::where('status', 'menunggu_finance')->count();
+                        // Pencairan finance tidak dijadikan badge notifikasi sesuai permintaan user
+                        $navPendingFinanceCount = 0;
                     }
                     if ($navIsAtasan) {
                         $navLQ = \App\Models\Lembur::where('status', 'pending')->where('user_id', '!=', $navUser->id);
@@ -985,11 +986,6 @@
                                 <span>{{ $navIsCeo ? 'Monitoring Pengajuan' : ($navCanApprovePengajuan ? 'Pengajuan Saya' : 'Pengajuan') }}</span>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                @if ($navIsFinance)
-                                <span id="nav-badge-finance-pengajuan" class="{{ $navPendingFinanceCount > 0 ? '' : 'hidden' }} px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400 text-slate-900 shadow-xs">
-                                    {{ $navPendingFinanceCount }}
-                                </span>
-                                @endif
                                 @if (request()->routeIs('gomsn.pengajuan.index') || request()->routeIs('gomsn.pengajuan.create'))
                                 <span class="w-2 h-2 rounded-full bg-white shadow-xs"></span>
                                 @endif
@@ -1675,7 +1671,7 @@
         }
 
         $mobilePengajuanUrl = $navIsCeo ? route('gomsn.pengajuan.index', ['tab' => 'all']) : ($navCanApprovePengajuan ? route('gomsn.pengajuan.approvals') : route('gomsn.pengajuan.index'));
-        $mobilePengajuanBadge = $navIsCeo ? 0 : ($navCanApprovePengajuan ? ($navPendingAtasanCount ?? 0) : ($navPendingFinanceCount ?? 0));
+        $mobilePengajuanBadge = $navIsCeo ? 0 : ($navCanApprovePengajuan ? ($navPendingAtasanCount ?? 0) : 0);
     @endphp
 
     <div class="md:hidden fixed bottom-3 inset-x-3 sm:inset-x-6 max-w-md mx-auto z-40 pointer-events-none pt-4"

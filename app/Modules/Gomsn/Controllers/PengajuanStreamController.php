@@ -58,7 +58,7 @@ class PengajuanStreamController extends Controller
      */
     protected function getFinancePendingCount(User $user): int
     {
-        return Pengajuan::where('status', 'menunggu_finance')->count();
+        return 0; // Pencairan finance tidak dihitung sebagai notif/badge
     }
 
     /**

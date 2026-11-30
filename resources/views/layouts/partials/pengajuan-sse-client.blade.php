@@ -56,12 +56,9 @@
                     try {
                         const data = JSON.parse(e.data);
                         updateBadge('nav-badge-atasan-pengajuan', data.badge_atasan);
-                        updateBadge('nav-badge-finance-pengajuan', data.badge_finance);
 
                         if (isUserAtasan) {
                             updateBadge('mobile-nav-badge-pengajuan', data.badge_atasan);
-                        } else if (isUserFinance) {
-                            updateBadge('mobile-nav-badge-pengajuan', data.badge_finance);
                         }
                     } catch(err) {}
                 });
@@ -82,11 +79,6 @@
                 es.addEventListener('pengajuan_finance', function(e) {
                     try {
                         const data = JSON.parse(e.data);
-                        updateBadge('nav-badge-finance-pengajuan', data.badge_finance);
-                        if (!isUserAtasan && isUserFinance) {
-                            updateBadge('mobile-nav-badge-pengajuan', data.badge_finance);
-                        }
-                        
                         // Dispatch custom event for views to update table/cards without refresh
                         window.dispatchEvent(new CustomEvent('live-pengajuan-finance', { detail: data }));
                     } catch(err) {}
