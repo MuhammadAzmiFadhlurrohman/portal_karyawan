@@ -63,7 +63,7 @@ class OvertimeController extends Controller
 
         if ($isFinance && ! $isSuperAdmin) {
             // Finance mengapprove / membayar pengajuan lembur yang sudah disetujui atasan
-            $baseQuery->whereIn('status', ['approved_atasan', 'paid']);
+            $baseQuery->whereIn('status', ['approved', 'approved_atasan', 'paid']);
         } elseif ($isHrd && ! $isSuperAdmin) {
             // HRD tidak melakukan approve, hanya memonitor lembur yang sudah disetujui atasan (atau lembur miliknya sendiri pada mode 'saya')
             if ($viewMode === 'saya') {
@@ -71,7 +71,7 @@ class OvertimeController extends Controller
             } else {
                 // Mode 'karyawan': khusus melihat lembur seluruh staf yang sudah disetujui atasan
                 $baseQuery->where('user_id', '!=', $user->id)
-                    ->whereIn('status', ['approved_atasan', 'paid']);
+                    ->whereIn('status', ['approved', 'approved_atasan', 'paid']);
             }
         } elseif ($isAtasan && ! $isSuperAdmin && ! $isFinance) {
             // Atasan HANYA melihat pengajuan lembur milik bawahan
@@ -115,7 +115,7 @@ class OvertimeController extends Controller
             // HRD tidak melakukan approve lembur karyawan, jadi tidak ada antrean pending approval
             $pendingStatus = null;
         } elseif ($isFinance && ! $isSuperAdmin) {
-            $pendingStatus = 'approved_atasan';
+            $pendingStatus = ['approved', 'approved_atasan'];
         } else {
             $pendingStatus = 'pending';
         }
@@ -148,13 +148,13 @@ class OvertimeController extends Controller
         if ($selectedUserId) {
             $userMonthQuery = (clone $monthBaseQuery)->where('user_id', $selectedUserId);
             $totalLemburCount = (clone $userMonthQuery)->count();
-            $menungguCount = $pendingStatus ? (clone $userMonthQuery)->where('status', $pendingStatus)->count() : 0;
-            $disetujuiCount = (clone $userMonthQuery)->whereIn('status', ['approved_atasan', 'paid'])->count();
+            $menungguCount = $pendingStatus ? (clone $userMonthQuery)->whereIn('status', (array) $pendingStatus)->count() : 0;
+            $disetujuiCount = (clone $userMonthQuery)->whereIn('status', ['approved', 'approved_atasan', 'paid'])->count();
             $ditolakCount = (clone $userMonthQuery)->where('status', 'rejected')->count();
         } else {
             $totalLemburCount = (clone $monthBaseQuery)->count();
-            $menungguCount = $pendingStatus ? (clone $monthBaseQuery)->where('status', $pendingStatus)->count() : 0;
-            $disetujuiCount = (clone $monthBaseQuery)->whereIn('status', ['approved_atasan', 'paid'])->count();
+            $menungguCount = $pendingStatus ? (clone $monthBaseQuery)->whereIn('status', (array) $pendingStatus)->count() : 0;
+            $disetujuiCount = (clone $monthBaseQuery)->whereIn('status', ['approved', 'approved_atasan', 'paid'])->count();
             $ditolakCount = (clone $monthBaseQuery)->where('status', 'rejected')->count();
         }
 
@@ -170,7 +170,7 @@ class OvertimeController extends Controller
                 }
                 $totalNominal = $items->sum(fn ($i) => (int) $i->nominal);
                 $paidCount = $items->where('status', 'paid')->count();
-                $unpaidCount = $items->where('status', 'approved_atasan')->count();
+                $unpaidCount = $items->whereIn('status', ['approved', 'approved_atasan'])->count();
                 // is_paid: semua lembur karyawan yang disetujui sudah lunas/dibayarkan
                 $isPaid = ($items->count() > 0 && $unpaidCount === 0 && $paidCount > 0);
 
@@ -179,8 +179,8 @@ class OvertimeController extends Controller
                     'total_days' => $items->pluck('tanggal')->map(fn ($d) => Carbon::parse($d)->toDateString())->unique()->count(),
                     'total_count' => $items->count(),
                     'total_nominal' => $totalNominal,
-                    'pending_count' => $pendingStatus ? $items->where('status', $pendingStatus)->count() : 0,
-                    'approved_count' => $items->whereIn('status', ['approved_atasan', 'paid'])->count(),
+                    'pending_count' => $pendingStatus ? $items->whereIn('status', (array) $pendingStatus)->count() : 0,
+                    'approved_count' => $items->whereIn('status', ['approved', 'approved_atasan', 'paid'])->count(),
                     'rejected_count' => $items->where('status', 'rejected')->count(),
                     'is_paid' => $isPaid,
                     'paid_count' => $paidCount,
@@ -690,7 +690,7 @@ class OvertimeController extends Controller
 
         if ($targetStatus === 'paid') {
             $updated = (clone $query)
-                ->where('status', 'approved_atasan')
+                ->whereIn('status', ['approved', 'approved_atasan'])
                 ->update([
                     'status' => 'paid',
                     'paid_at' => Carbon::now(),

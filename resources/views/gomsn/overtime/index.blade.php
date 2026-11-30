@@ -851,7 +851,7 @@
                                         <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                         <span>Selesai Dibayar</span>
                                     </span>
-                                @elseif ($item->status === 'approved_atasan')
+                                @elseif ($item->status === 'approved_atasan' || $item->status === 'approved')
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-sky-700 border-2 border-sky-300 shadow-2xs">
                                         <svg class="w-3.5 h-3.5 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                         <span>Disetujui Atasan</span>
@@ -872,7 +872,7 @@
                             <!-- Action Buttons -->
                             <div class="flex items-center gap-2 ml-auto">
                                 <!-- Finance Pay Button -->
-                                @if ($isFinance && $item->status === 'approved_atasan')
+                                @if ($isFinance && in_array($item->status, ['approved_atasan', 'approved']))
                                     <button type="button" 
                                             @click="openPayModal({{ $item->id }}, '{{ $item->nomor_lembur }}', '{{ $item->user->name }}', {{ $uangLembur }})"
                                             class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition cursor-pointer">
@@ -992,7 +992,7 @@
                                 <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                     <div class="flex items-center justify-center gap-1.5">
                                         <!-- Finance Pay Button -->
-                                        @if ($isFinance && $item->status === 'approved_atasan')
+                                        @if ($isFinance && in_array($item->status, ['approved_atasan', 'approved']))
                                             <button type="button" 
                                                     @click="openPayModal({{ $item->id }}, '{{ $item->nomor_lembur }}', '{{ $item->user->name }}', {{ $uangLembur }})"
                                                     class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-xs transition cursor-pointer">

@@ -68,7 +68,7 @@ class OvertimeService
         // Overlapping check (§8.2)
         $hasOverlap = Lembur::query()
             ->where('user_id', $user->id)
-            ->whereIn('status', ['pending', 'approved_atasan', 'paid'])
+            ->whereIn('status', ['pending', 'approved', 'approved_atasan', 'paid'])
             ->where(function ($q) use ($start, $end) {
                 $q->whereBetween('jam_mulai', [$start, $end])
                     ->orWhereBetween('jam_selesai', [$start, $end])
@@ -394,7 +394,7 @@ class OvertimeService
      */
     public function payOvertime(Lembur $lembur, User $financeUser, string $reference): Lembur
     {
-        if ($lembur->status !== 'approved_atasan') {
+        if (! in_array($lembur->status, ['approved', 'approved_atasan'])) {
             throw new Exception('Hanya lembur yang sudah disetujui atasan yang dapat dibayarkan.');
         }
 

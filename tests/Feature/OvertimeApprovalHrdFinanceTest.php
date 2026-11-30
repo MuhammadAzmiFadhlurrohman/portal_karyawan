@@ -49,13 +49,30 @@ class OvertimeApprovalHrdFinanceTest extends TestCase
             'status' => 'approved_atasan',
         ]);
 
+        $karyawan2 = User::factory()->create(['division' => 'NOC']);
+        $karyawan2->assignRole('karyawan');
+
+        // Create overtime with approved status (from database sync)
+        $lembur2 = Lembur::create([
+            'nomor_lembur' => 'LBR-TEST-002',
+            'user_id' => $karyawan2->id,
+            'tanggal' => Carbon::now()->toDateString(),
+            'jam_mulai' => Carbon::now()->setTime(17, 0),
+            'jam_selesai' => Carbon::now()->setTime(20, 0),
+            'durasi_menit' => 180,
+            'alasan' => 'Pekerjaan jaringan',
+            'status' => 'approved',
+        ]);
+
         $responseFinance = $this->actingAs($finance)->get(route('gomsn.overtime.index'));
         $responseFinance->assertStatus(200);
         $responseFinance->assertSee($karyawan->name);
+        $responseFinance->assertSee($karyawan2->name);
 
         $responseHrd = $this->actingAs($hrd)->get(route('gomsn.overtime.index'));
         $responseHrd->assertStatus(200);
         $responseHrd->assertSee($karyawan->name);
+        $responseHrd->assertSee($karyawan2->name);
     }
 
     public function test_hrd_can_create_overtime_for_themselves(): void
