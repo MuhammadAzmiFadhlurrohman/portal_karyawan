@@ -111,11 +111,9 @@ class OvertimeController extends Controller
         }
 
         // Status pending yang relevan dengan peran pengguna untuk aksi persetujuan/pembayaran
-        if ($isHrd && ! $isSuperAdmin && $viewMode !== 'saya') {
-            // HRD tidak melakukan approve lembur karyawan, jadi tidak ada antrean pending approval
+        if (($isHrd || $isFinance) && ! $isSuperAdmin && $viewMode !== 'saya') {
+            // HRD dan Finance tidak memiliki antrean pending approval (pembayaran dilakukan langsung via toggle on/off pada kartu)
             $pendingStatus = null;
-        } elseif ($isFinance && ! $isSuperAdmin) {
-            $pendingStatus = ['approved', 'approved_atasan'];
         } else {
             $pendingStatus = 'pending';
         }

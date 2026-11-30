@@ -230,5 +230,58 @@ class OvertimeApprovalHrdFinanceTest extends TestCase
         $this->assertEquals('approved_atasan', $lembur->status);
         $this->assertNull($lembur->paid_at);
     }
+
+    public function test_finance_has_on_off_toggle_and_no_need_action_alert(): void
+    {
+        $finance = User::factory()->create(['division' => 'Finance']);
+        $finance->assignRole('finance');
+
+        $karyawan = User::factory()->create(['division' => 'Teknik']);
+        $karyawan->assignRole('karyawan');
+
+        $currentDate = Carbon::now();
+        $lembur = Lembur::create([
+            'nomor_lembur' => 'LBR-FIN-001',
+            'user_id' => $karyawan->id,
+            'tanggal' => $currentDate->toDateString(),
+            'jam_mulai' => $currentDate->copy()->setTime(17, 0),
+            'jam_selesai' => $currentDate->copy()->setTime(20, 0),
+            'durasi_menit' => 180,
+            'alasan' => 'Tugas lembur selesai',
+            'status' => 'approved',
+        ]);
+
+        // Finance views index: should see toggle switch, no "Perlu Tindakan" alert banner, no "Setujui (X)" button
+        $response = $this->actingAs($finance)->get(route('gomsn.overtime.index'));
+        $response->assertStatus(200);
+        $response->assertDontSee('Perlu Tindakan');
+        $response->assertDontSee('pengajuan lembur yang perlu disetujui');
+        $response->assertDontSee('Setujui (');
+        $response->assertSee('toggleStatus()');
+
+        // Finance can toggle payment on directly from employee card
+        $responseOn = $this->actingAs($finance)->postJson(route('gomsn.overtime.toggle-payment'), [
+            'user_id' => $karyawan->id,
+            'bulan' => $currentDate->month,
+            'tahun' => $currentDate->year,
+            'target_status' => 'paid',
+        ]);
+        $responseOn->assertStatus(200);
+        $responseOn->assertJson(['success' => true, 'is_paid' => true]);
+        $lembur->refresh();
+        $this->assertEquals('paid', $lembur->status);
+
+        // Finance can toggle back to unpaid
+        $responseOff = $this->actingAs($finance)->postJson(route('gomsn.overtime.toggle-payment'), [
+            'user_id' => $karyawan->id,
+            'bulan' => $currentDate->month,
+            'tahun' => $currentDate->year,
+            'target_status' => 'unpaid',
+        ]);
+        $responseOff->assertStatus(200);
+        $responseOff->assertJson(['success' => true, 'is_paid' => false]);
+        $lembur->refresh();
+        $this->assertEquals('approved_atasan', $lembur->status);
+    }
 }
 

@@ -335,8 +335,8 @@
                 </span>
             </div>
 
-            <!-- Card Alert Summary di Atas Grid Jika Ada Lembur yang Perlu Disetujui (Atasan / Finance / Admin) -->
-            @if ($menungguCount > 0 && ! $isHrd && ! auth()->user()->hasRole('ceo'))
+            <!-- Card Alert Summary di Atas Grid Jika Ada Lembur yang Perlu Disetujui (Atasan / Admin) -->
+            @if ($menungguCount > 0 && ! $isHrd && ! $isFinance && ! auth()->user()->hasRole('ceo'))
             <div class="py-2.5 px-3.5 sm:px-4 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50 via-orange-50/40 to-amber-50 flex items-center justify-between gap-3 shadow-2xs">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
@@ -542,8 +542,8 @@
                                     </svg>
                                     {{ ($bulanNames[$selectedBulan] ?? 'November') . ' ' . $selectedTahun }}
                                 </span>
-                                @if ($isHrd)
-                                    <!-- Tombol Toggle Status Pembayaran Lembur Karyawan: Belum / Dibayar (Khusus Role HRD, Instan Tanpa Refresh) -->
+                                @if ($isHrd || $isFinance)
+                                    <!-- Tombol Toggle Status Pembayaran Lembur Karyawan: Belum / Dibayar (Khusus Role HRD & Finance, Instan Tanpa Refresh) -->
                                     <div x-data="{
                                         isPaid: {{ $stat['is_paid'] ? 'true' : 'false' }},
                                         loading: false,
@@ -687,7 +687,7 @@
                             <span class="px-2.5 py-1 rounded-full text-teal-800 text-[10px] font-bold shadow-2xs shrink-0 whitespace-nowrap bg-teal-100/90 border border-teal-200">
                                 {{ $stat['total_days'] }} Hari
                             </span>
-                            @elseif ($stat['pending_count'] > 0 && ! $isHrd)
+                            @elseif ($stat['pending_count'] > 0 && ! $isHrd && ! $isFinance)
                             <a href="{{ route('gomsn.overtime.index', ['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'user_id' => $cardUser->id, 'view_mode' => $viewMode]) }}"
                                class="px-2.5 py-1.5 rounded-full text-white text-[10.5px] font-extrabold shadow-xs hover:opacity-95 transition-all transform active:scale-95 shrink-0 whitespace-nowrap flex items-center gap-1"
                                style="background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;">
