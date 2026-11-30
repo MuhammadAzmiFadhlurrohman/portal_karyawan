@@ -957,14 +957,8 @@
 
                         <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 flex items-center justify-between text-xs shadow-2xs">
                             <span class="text-[11px] text-slate-500 font-medium">Titik Lokasi:</span>
-                            <span class="font-bold text-slate-800 text-[11px] truncate max-w-[200px]" x-text="gpsStatus"></span>
+                            <span class="font-bold text-slate-800 text-[11px] truncate max-w-[200px]" x-text="getClockOutOfficeName()">Kantor Bandung</span>
                         </div>
-                    </div>
-
-                    <!-- Helpful Notice -->
-                    <div class="flex items-start gap-2.5 rounded-xl bg-amber-50/80 border border-amber-200/70 p-3 text-[11px] text-amber-900 leading-snug">
-                        <span class="text-base leading-none">💡</span>
-                        <span>Pastikan seluruh file dan tugas pekerjaan Anda hari ini telah tersimpan dengan aman sebelum meninggalkan kantor.</span>
                     </div>
 
                     <!-- Footer Action Buttons -->
@@ -1619,6 +1613,24 @@
 
                 closeClockOutModal() {
                     this.showClockOutModal = false;
+                },
+
+                getClockOutOfficeName() {
+                    const office = officesMap[this.selectedOffice];
+                    if (office && office.name) {
+                        if (/bandung/i.test(office.name)) {
+                            return 'Kantor Bandung';
+                        }
+                        return office.name.replace(/Kantor (Pusat|Operasional) /i, 'Kantor ');
+                    }
+                    if (this.gpsStatus) {
+                        if (/bandung/i.test(this.gpsStatus)) {
+                            return 'Kantor Bandung';
+                        }
+                        const cleaned = this.gpsStatus.replace(/\s*\([^)]*\)/g, '').trim();
+                        if (cleaned) return cleaned.replace(/Kantor (Pusat|Operasional) /i, 'Kantor ');
+                    }
+                    return 'Kantor Bandung';
                 },
 
                 // Styled Dialog Alert (SweetAlert2)
