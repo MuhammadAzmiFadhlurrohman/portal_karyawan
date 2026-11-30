@@ -489,7 +489,7 @@
                             <template x-if="!isDetecting && !photoPreview && cameraActive && !enrollScreenDetected && !faceDetected">
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
                                     <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
-                                    <span>Posisikan wajah Anda tepat di tengah frame</span>
+                                    <span x-text="detectorLoaded ? 'Posisikan wajah Anda tepat di tengah frame' : 'Menyiapkan modul AI biometrik...'"></span>
                                 </span>
                             </template>
                             <template x-if="!isDetecting && !photoPreview && !cameraActive">
@@ -1024,6 +1024,7 @@
                 clockInBaselineSamples: 0,
 
                 // Face-api Model & Enroll Anti-Spoof states
+                detectorLoaded: false,
                 modelsLoaded: false,
                 loadingModels: false,
                 faceDetected: false,
@@ -1056,40 +1057,53 @@
 
                 init() {
                     this.detectGPS();
-                    this.loadFaceApiModels();
+                    this.ensureFaceApiLoaded();
+                },
+
+                ensureFaceApiLoaded() {
+                    if (typeof faceapi !== 'undefined') {
+                        this.loadFaceApiModels();
+                    } else {
+                        let attempts = 0;
+                        const checkInterval = setInterval(() => {
+                            attempts++;
+                            if (typeof faceapi !== 'undefined') {
+                                clearInterval(checkInterval);
+                                this.loadFaceApiModels();
+                            } else if (attempts > 50) {
+                                clearInterval(checkInterval);
+                            }
+                        }, 100);
+                    }
                 },
 
                 async loadFaceApiModels() {
                     if (this.modelsLoaded || this.loadingModels) return;
-                    if (typeof faceapi === 'undefined') {
-                        console.warn('face-api.js library belum selesai dimuat di browser.');
-                        return;
-                    }
+                    if (typeof faceapi === 'undefined') return;
+
                     this.loadingModels = true;
                     const localUri = '{{ asset("vendor/face-api/models") }}';
-                    const cdnUri = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
+                    const cdnUri = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
 
                     try {
+                        // 1. Prioritaskan TinyFaceDetector (~190 KB) agar deteksi wajah kamera instan (<1 detik)
+                        if (!this.detectorLoaded) {
+                            try {
+                                await faceapi.nets.tinyFaceDetector.loadFromUri(localUri);
+                            } catch (_) {
+                                await faceapi.nets.tinyFaceDetector.loadFromUri(cdnUri);
+                            }
+                            this.detectorLoaded = true;
+                        }
+
+                        // 2. Muat model landmarks & recognition paralel di latar belakang
                         await Promise.all([
-                            faceapi.nets.tinyFaceDetector.loadFromUri(localUri),
-                            faceapi.nets.faceLandmark68Net.loadFromUri(localUri),
-                            faceapi.nets.faceRecognitionNet.loadFromUri(localUri),
+                            faceapi.nets.faceLandmark68Net.loadFromUri(localUri).catch(() => faceapi.nets.faceLandmark68Net.loadFromUri(cdnUri)),
+                            faceapi.nets.faceRecognitionNet.loadFromUri(localUri).catch(() => faceapi.nets.faceRecognitionNet.loadFromUri(cdnUri)),
                         ]);
                         this.modelsLoaded = true;
-                        console.log('✓ Model face-api berhasil dimuat dari lokal.');
-                    } catch (errLocal) {
-                        console.warn('Gagal memuat model face-api lokal, mencoba CDN fallback...', errLocal);
-                        try {
-                            await Promise.all([
-                                faceapi.nets.tinyFaceDetector.loadFromUri(cdnUri),
-                                faceapi.nets.faceLandmark68Net.loadFromUri(cdnUri),
-                                faceapi.nets.faceRecognitionNet.loadFromUri(cdnUri),
-                            ]);
-                            this.modelsLoaded = true;
-                            console.log('✓ Model face-api berhasil dimuat dari CDN fallback.');
-                        } catch (errCdn) {
-                            console.error('Gagal memuat model face-api:', errCdn);
-                        }
+                    } catch (err) {
+                        console.warn('Gagal memuat model face-api:', err);
                     } finally {
                         this.loadingModels = false;
                     }
@@ -1399,15 +1413,17 @@
                                 this.faceDetected = false;
 
                                 let scanBusy = false;
-                                // Real-time face + anti-screen detection loop
+                                let frameCount = 0;
+                                // Real-time face + anti-screen detection loop (Cepat, Ringan & Responsif)
                                 this.enrollScanInterval = setInterval(async () => {
                                     if (scanBusy || !this.cameraActive || !video || video.paused || video.ended) return;
-                                    if (typeof faceapi !== 'undefined' && this.modelsLoaded && video.videoWidth > 0) {
+                                    if (typeof faceapi !== 'undefined' && (this.detectorLoaded || this.modelsLoaded) && video.videoWidth > 0) {
                                         scanBusy = true;
                                         try {
-                                            const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }));
+                                            const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.35 }));
                                             this.faceDetected = !!det;
-                                            if (det && this.enrollDetector) {
+                                            frameCount++;
+                                            if (det && this.enrollDetector && (frameCount % 2 === 0)) {
                                                 const box = det.detection ? det.detection.box : det.box;
                                                 const scan = this.enrollDetector.analyzeFrame(video, box);
                                                 this.enrollScreenScore = scan.score;
@@ -1419,7 +1435,7 @@
                                         } catch (_) {}
                                         scanBusy = false;
                                     }
-                                }, 250);
+                                }, 180);
                             })
                             .catch((err) => {
                                 this.cameraActive = false;
@@ -1466,7 +1482,7 @@
                     if (typeof faceapi !== 'undefined' && this.modelsLoaded && video.videoWidth > 0) {
                         try {
                             detection = await faceapi
-                                .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }))
+                                .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.35 }))
                                 .withFaceLandmarks()
                                 .withFaceDescriptor();
                         } catch (err) {
@@ -1486,10 +1502,10 @@
                         return;
                     }
 
-                    // Anti-Spoofing 3-frame Capture Burst Verification
+                    // Anti-Spoofing Capture Burst Verification (2 frames, 75ms)
                     let antiSpoofPayload = { screen_detected: false, screen_score: this.enrollScreenScore || 0, avg_score: this.enrollScreenScore || 0 };
                     if (this.enrollDetector) {
-                        const burst = await this.enrollDetector.analyzeCaptureBurst(video, detection.detection.box, 3, 110);
+                        const burst = await this.enrollDetector.analyzeCaptureBurst(video, detection.detection.box, 2, 75);
                         antiSpoofPayload = {
                             screen_detected: burst.blocked,
                             screen_score: burst.maxScore,
@@ -1701,7 +1717,7 @@
                                         scanBusy = true;
                                         try {
                                             const detections = await faceapi
-                                                .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }))
+                                                .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.35 }))
                                                 .withFaceLandmarks();
 
                                             if (!detections || detections.length === 0) {
@@ -1799,7 +1815,7 @@
                     if (typeof faceapi !== 'undefined' && this.modelsLoaded && video.videoWidth > 0) {
                         try {
                             detection = await faceapi
-                                .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }))
+                                .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.35 }))
                                 .withFaceLandmarks()
                                 .withFaceDescriptor();
                         } catch (err) {
@@ -1820,7 +1836,7 @@
                         return;
                     }
 
-                    // 1B. FINAL 3-FRAME ANTI-SCREEN CAPTURE BURST VERIFICATION
+                    // 1B. FINAL 2-FRAME ANTI-SCREEN CAPTURE BURST VERIFICATION
                     let antiSpoofPayload = {
                         screen_detected: false,
                         screen_score: this.clockInScreenScore || 0,
@@ -1830,7 +1846,7 @@
                     };
 
                     if (this.clockInDetector) {
-                        const burst = await this.clockInDetector.analyzeCaptureBurst(video, detection.detection.box, 3, 110);
+                        const burst = await this.clockInDetector.analyzeCaptureBurst(video, detection.detection.box, 2, 75);
                         antiSpoofPayload = {
                             screen_detected: burst.blocked,
                             screen_score: burst.maxScore,
