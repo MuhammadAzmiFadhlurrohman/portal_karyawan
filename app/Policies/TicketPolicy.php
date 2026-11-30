@@ -179,4 +179,34 @@ class TicketPolicy
         // 4. Any technician from Teknik division
         return $user->division === 'Teknik' || $user->hasRole(['teknisi', 'karyawan_teknik']);
     }
+
+    /**
+     * Determine whether the user can edit ticket details (§NOC / Admin Edit).
+     */
+    public function edit(User $user, Tiket $tiket): bool
+    {
+        if (in_array($tiket->status, ['CLOSE', 'CANCELLED'], true)) {
+            return false;
+        }
+
+        return $user->hasRole(['super_admin', 'admin', 'noc', 'atasan_noc', 'manager_teknisi', 'atasan_teknik'])
+            || $user->id === $tiket->created_by
+            || $user->division === 'NOC'
+            || $user->can('ticket.edit');
+    }
+
+    /**
+     * Determine whether the user can cancel the ticket.
+     */
+    public function cancel(User $user, Tiket $tiket): bool
+    {
+        if (in_array($tiket->status, ['CLOSE', 'CANCELLED'], true)) {
+            return false;
+        }
+
+        return $user->hasRole(['super_admin', 'admin', 'noc', 'atasan_noc', 'manager_teknisi', 'atasan_teknik'])
+            || $user->id === $tiket->created_by
+            || $user->division === 'NOC'
+            || $user->can('ticket.cancel');
+    }
 }

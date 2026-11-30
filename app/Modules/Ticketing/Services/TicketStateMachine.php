@@ -283,7 +283,7 @@ class TicketStateMachine
      */
     public function cancel(Tiket $tiket, User $user, string $reason): Tiket
     {
-        if (! in_array($tiket->status, ['OPEN', 'PROSES'], true)) {
+        if (! in_array($tiket->status, ['OPEN', 'PROSES', 'PENDING_VERIFIKASI'], true)) {
             throw new Exception("Tiket berstatus {$tiket->status} tidak dapat dibatalkan.");
         }
 

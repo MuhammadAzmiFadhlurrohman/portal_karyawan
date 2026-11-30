@@ -191,6 +191,14 @@
                     <span>Kembali</span>
                 </a>
 
+                @can('edit', $tiket)
+                    <button type="button" onclick="openEditTicketModal()"
+                            class="h-9 sm:h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 rounded-xl font-semibold text-xs text-white bg-teal-500/30 hover:bg-teal-500/40 border border-teal-300/40 hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer shadow-xs whitespace-nowrap">
+                        <svg class="w-3.5 h-3.5 text-teal-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        <span>Edit Tiket</span>
+                    </button>
+                @endcan
+
                 <!-- Menu Aksi Dropdown -->
                 <div class="relative flex-1 md:flex-initial" x-data="{ open: false }">
                     <button type="button"
@@ -218,6 +226,14 @@
                         </div>
 
                         <div class="py-1">
+                            @can('edit', $tiket)
+                                <button type="button" @click="open = false; openEditTicketModal()"
+                                        class="w-full text-left px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-teal-50 hover:text-teal-900 transition flex items-center gap-2.5">
+                                    <svg class="w-4 h-4 text-teal-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                    <span>Edit Data Tiket</span>
+                                </button>
+                            @endcan
+
                             <button type="button" @click="open = false; copyWaTicketFormat()"
                                     class="w-full text-left px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900 transition flex items-center gap-2.5 group">
                                 <svg class="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform shrink-0" fill="currentColor" viewBox="0 0 24 24">
@@ -273,7 +289,7 @@
                                 </div>
                             </a>
                             <a href="{{ route('tickets.export.pdf', ['tiket' => $tiket, 'type' => 'customer']) }}" target="_blank"
-                               class="w-full text-left px-3 py-2 text-xs font-semibold hover:bg-slate-50 transition flex items-center gap-3 group">
+                                class="w-full text-left px-3 py-2 text-xs font-semibold hover:bg-slate-50 transition flex items-center gap-3 group">
                                 <div class="w-8 h-8 rounded-xl bg-sky-100/70 border border-sky-200/50 flex items-center justify-center shrink-0 text-sky-600 shadow-2xs group-hover:scale-105 transition-transform">
                                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm6 12H6v-1c0-2 4-3.1 6-3.1s6 1.1 6 3.1v1z"/></svg>
                                 </div>
@@ -284,17 +300,21 @@
                             </a>
 
                             @if($tiket->status === 'CLOSE')
-                                <button type="button" @click="open = false; openReopenModal()"
-                                        class="w-full text-left px-3.5 py-2 text-xs font-bold text-amber-700 hover:bg-amber-50 transition flex items-center gap-2.5">
-                                    <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                                    <span>Reopen Tiket</span>
-                                </button>
+                                @can('update', $tiket)
+                                    <button type="button" @click="open = false; openReopenModal()"
+                                            class="w-full text-left px-3.5 py-2 text-xs font-bold text-amber-700 hover:bg-amber-50 transition flex items-center gap-2.5">
+                                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                        <span>Reopen Tiket</span>
+                                    </button>
+                                @endcan
                             @elseif($tiket->status !== 'CANCELLED')
-                                <button type="button" @click="open = false; openCancelModal()"
-                                        class="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 transition flex items-center gap-2.5">
-                                    <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                    <span>Batalkan Tiket</span>
-                                </button>
+                                @can('cancel', $tiket)
+                                    <button type="button" @click="open = false; openCancelModal()"
+                                            class="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 transition flex items-center gap-2.5">
+                                        <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                        <span>Batalkan Tiket</span>
+                                    </button>
+                                @endcan
                             @endif
                         </div>
                     </div>
@@ -4507,6 +4527,304 @@ function coreManeuverModal() {
     </div>
 </div>
 
+<!-- Modal Cancel Tiket (NOC / Admin) -->
+<div id="modal-cancel" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto transform transition-all animate-in fade-in zoom-in-95 duration-150">
+        <div class="px-5 py-4 text-white flex items-center justify-between bg-gradient-to-r from-rose-700 to-rose-900">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                    </svg>
+                </span>
+                <div>
+                    <h3 class="font-bold text-sm text-white tracking-tight">Batalkan Tiket Gangguan</h3>
+                    <p class="text-[10px] text-rose-200 font-mono">{{ $tiket->nomor_tiket ?: $tiket->no_tiket }}</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeCancelModal()"
+                    class="w-8 h-8 rounded-full text-rose-200 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer text-lg">
+                &times;
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('tickets.cancel', $tiket) }}" class="p-5 space-y-4 text-xs">
+            @csrf
+            <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2.5 leading-relaxed">
+                <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <div>
+                    <span class="font-bold block">Peringatan Pembatalan Tiket:</span>
+                    Status tiket akan diubah menjadi <strong class="text-rose-900 font-black">CANCELLED</strong> dan penanganan dihentikan. Pembatalan akan dicatat ke kronologi audit.
+                </div>
+            </div>
+
+            <div>
+                <label for="cancel_reason" class="block text-slate-700 font-bold mb-1.5">
+                    Alasan Pembatalan <span class="text-rose-500">*</span>
+                </label>
+                <textarea id="cancel_reason" name="reason" rows="3" required minlength="3" maxlength="500"
+                          placeholder="Tuliskan alasan pembatalan tiket secara jelas (contoh: Tiket duplikat, salah input kategori, kendala sudah resolved mandiri)..."
+                          class="w-full text-xs rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-rose-500 p-3 text-slate-800 placeholder-slate-400 leading-relaxed"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeCancelModal()"
+                        class="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="px-5 py-2.5 rounded-xl text-white font-extrabold text-xs bg-rose-600 hover:bg-rose-700 transition cursor-pointer shadow-lg shadow-rose-600/20 flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    <span>Ya, Batalkan Tiket</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Reopen Tiket (NOC / Admin) -->
+<div id="modal-reopen" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto transform transition-all animate-in fade-in zoom-in-95 duration-150">
+        <div class="px-5 py-4 text-white flex items-center justify-between bg-gradient-to-r from-amber-600 to-amber-700">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </span>
+                <div>
+                    <h3 class="font-bold text-sm text-white tracking-tight">Buka Kembali Tiket (Reopen)</h3>
+                    <p class="text-[10px] text-amber-200 font-mono">{{ $tiket->nomor_tiket ?: $tiket->no_tiket }}</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeReopenModal()"
+                    class="w-8 h-8 rounded-full text-amber-200 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer text-lg">
+                &times;
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('tickets.reopen', $tiket) }}" class="p-5 space-y-4 text-xs">
+            @csrf
+            <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex items-start gap-2.5 leading-relaxed">
+                <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <div>
+                    Tiket yang dibuka kembali akan berstatus <strong class="text-amber-900 font-bold">PROSES</strong> untuk penanganan dan investigasi lanjutan oleh tim teknisi.
+                </div>
+            </div>
+
+            <div>
+                <label for="reopen_reason" class="block text-slate-700 font-bold mb-1.5">
+                    Alasan Reopen Tiket <span class="text-rose-500">*</span>
+                </label>
+                <textarea id="reopen_reason" name="reason" rows="3" required maxlength="500"
+                          placeholder="Tuliskan kendala yang masih terjadi atau alasan pembukaan kembali tiket..."
+                          class="w-full text-xs rounded-xl border border-slate-300 focus:border-amber-500 focus:ring-amber-500 p-3 text-slate-800 placeholder-slate-400 leading-relaxed"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeReopenModal()"
+                        class="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="px-5 py-2.5 rounded-xl text-white font-extrabold text-xs bg-amber-600 hover:bg-amber-700 transition cursor-pointer shadow-lg shadow-amber-600/20 flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>Konfirmasi Reopen</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Edit Tiket (NOC / Admin) -->
+<div id="modal-edit-ticket" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto transform transition-all animate-in fade-in zoom-in-95 duration-150">
+        <div class="px-5 py-4 text-white flex items-center justify-between"
+             style="background: #0f1d35;">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                </span>
+                <div>
+                    <h3 class="font-bold text-sm text-white tracking-tight">Edit Informasi Tiket</h3>
+                    <p class="text-[10px] text-teal-300 font-mono">{{ $tiket->nomor_tiket ?: $tiket->no_tiket }} • Kategori: {{ $tiket->kategori_tiket }}</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeEditTicketModal()"
+                    class="w-8 h-8 rounded-full text-slate-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer text-lg">
+                &times;
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('tickets.update', $tiket) }}" class="p-5 sm:p-6 space-y-4 text-xs">
+            @csrf
+            @method('PUT')
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Prioritas -->
+                <div>
+                    <label class="block text-slate-700 font-bold mb-1.5">
+                        Tingkat Prioritas <span class="text-rose-500">*</span>
+                    </label>
+                    <select name="priority" required
+                            class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800 font-semibold bg-white">
+                        <option value="LOW" @selected(old('priority', $tiket->priority) === 'LOW')>🟢 LOW (Rendah)</option>
+                        <option value="MEDIUM" @selected(old('priority', $tiket->priority) === 'MEDIUM')>🟡 MEDIUM (Sedang)</option>
+                        <option value="HIGH" @selected(old('priority', $tiket->priority) === 'HIGH')>🟠 HIGH (Tinggi)</option>
+                        <option value="CRITICAL" @selected(old('priority', $tiket->priority) === 'CRITICAL')>🔴 CRITICAL (Kritis / Darurat)</option>
+                    </select>
+                </div>
+
+                <!-- SLA Target (Jam) -->
+                <div>
+                    <label class="block text-slate-700 font-bold mb-1.5">
+                        Target SLA (Jam) <span class="text-rose-500">*</span>
+                    </label>
+                    @php
+                        $currentSlaHours = $tiket->sla_target_minutes ? round($tiket->sla_target_minutes / 60, 1) : 4;
+                    @endphp
+                    <div class="relative">
+                        <input type="number" step="0.5" min="0.5" max="168" name="sla_target_hours"
+                               value="{{ old('sla_target_hours', $currentSlaHours) }}" required
+                               class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 pr-12 text-slate-800 font-semibold">
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">Jam</span>
+                    </div>
+                </div>
+            </div>
+
+            @if($tiket->kategori_tiket === 'BACKBONE')
+                <!-- Detail Backbone -->
+                <div class="space-y-4 pt-2 border-t border-slate-100">
+                    <div>
+                        <label class="block text-slate-700 font-bold mb-1.5">
+                            Status Link Impact <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" name="status_link_impact"
+                               value="{{ old('status_link_impact', $tiket->status_link_impact) }}" required
+                               placeholder="Contoh: Backbone : SW BBLU - SW Reog Down"
+                               class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800">
+                    </div>
+
+                    <div>
+                        <label class="block text-slate-700 font-bold mb-1.5">
+                            Segment / Backbone <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" name="backbone_segment" list="segment-options"
+                               value="{{ old('backbone_segment', $tiket->backbone_segment) }}" required
+                               placeholder="Pilih atau ketik segment backbone..."
+                               class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800">
+                        <datalist id="segment-options">
+                            @if(isset($segments) && is_iterable($segments))
+                                @foreach($segments as $seg)
+                                    <option value="{{ $seg }}"></option>
+                                @endforeach
+                            @endif
+                        </datalist>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-1.5">Wilayah / Area Operasional</label>
+                            <input type="text" name="wilayah"
+                                   value="{{ old('wilayah', $tiket->wilayah ?? 'Area Bandung & Sekitarnya') }}"
+                                   class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-1.5">Tipe Penanganan</label>
+                            <input type="text" name="tipe_penanganan"
+                                   value="{{ old('tipe_penanganan', $tiket->tipe_penanganan ?? 'Corrective Maintenance FO') }}"
+                                   class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800">
+                        </div>
+                    </div>
+                </div>
+            @else
+                <!-- Detail Broadband FTTH -->
+                <div class="space-y-4 pt-2 border-t border-slate-100">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-1.5">
+                                ID Pelanggan <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" name="customer_id"
+                                   value="{{ old('customer_id', $tiket->customer_id) }}" required
+                                   class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-1.5">
+                                Nama Pelanggan <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" name="customer_name"
+                                   value="{{ old('customer_name', $tiket->customer_name) }}" required
+                                   class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-1.5">
+                                No. Telepon / WA <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" name="customer_phone"
+                                   value="{{ old('customer_phone', $tiket->customer_phone) }}" required
+                                   class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-slate-700 font-bold mb-1.5">Alamat Pelanggan</label>
+                        <input type="text" name="customer_address"
+                               value="{{ old('customer_address', $tiket->customer_address) }}"
+                               placeholder="Jalan, Nomor Rumah, RT/RW, Kelurahan..."
+                               class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-1.5">ODP / FAT Target</label>
+                            <input type="text" name="customer_odp"
+                                   value="{{ old('customer_odp', $tiket->customer_odp) }}"
+                                   placeholder="Contoh: ODP-BDG-01/04"
+                                   class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-1.5">OLT / Port F/S/P</label>
+                            <input type="text" name="customer_olt"
+                                   value="{{ old('customer_olt', $tiket->customer_olt) }}"
+                                   placeholder="Contoh: OLT-BDG-01 (1/1/2)"
+                                   class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800">
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            <!-- Deskripsi / Temuan Masalah -->
+            <div class="pt-2 border-t border-slate-100">
+                <label class="block text-slate-700 font-bold mb-1.5">Deskripsi Gangguan & Informasi Awal</label>
+                <textarea name="problem_temuan" rows="3" maxlength="1000"
+                          placeholder="Rincian informasi gangguan, lokasi spesifik, atau instruksi investigasi..."
+                          class="w-full text-xs rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-teal-500 p-2.5 text-slate-800 leading-relaxed">{{ old('problem_temuan', $tiket->problem_temuan) }}</textarea>
+            </div>
+
+            <!-- Footer -->
+            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeEditTicketModal()"
+                        class="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="px-5 py-2.5 rounded-xl text-white font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-lg shadow-teal-500/20"
+                        style="background: var(--gomsn-active-bg) !important;">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    <span>Simpan Perubahan</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- ========================================================================= -->
 <!-- MODAL INPUT RESUME PEKERJAAN (Matching Reference UI) -->
 <!-- ========================================================================= -->
@@ -6757,6 +7075,12 @@ function openManeuverModal() { document.getElementById('modal-maneuver').classLi
 function closeManeuverModal() { document.getElementById('modal-maneuver').classList.add('hidden'); }
 function openVerifyCloseModal() { document.getElementById('modal-verify-close').classList.remove('hidden'); }
 function closeVerifyCloseModal() { document.getElementById('modal-verify-close').classList.add('hidden'); }
+function openCancelModal() { document.getElementById('modal-cancel')?.classList.remove('hidden'); }
+function closeCancelModal() { document.getElementById('modal-cancel')?.classList.add('hidden'); }
+function openEditTicketModal() { document.getElementById('modal-edit-ticket')?.classList.remove('hidden'); }
+function closeEditTicketModal() { document.getElementById('modal-edit-ticket')?.classList.add('hidden'); }
+function openReopenModal() { document.getElementById('modal-reopen')?.classList.remove('hidden'); }
+function closeReopenModal() { document.getElementById('modal-reopen')?.classList.add('hidden'); }
 
 // Live HTML5 Geolocation helper
 function getLiveGpsCoordinates() {

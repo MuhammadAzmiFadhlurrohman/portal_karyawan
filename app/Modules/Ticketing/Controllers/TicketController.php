@@ -204,7 +204,21 @@ class TicketController extends Controller
         $materials = MasterMaterial::query()->where('is_active', true)->get();
         $prerequisites = $this->assetService->checkClosingPrerequisites($tiket);
 
-        return view('ticketing.show', compact('tiket', 'intervalStatus', 'technicians', 'materials', 'prerequisites'));
+        $segments = [
+            'BDG-SRE-01 (Soreang - Banjaran)',
+            'BDG-CBG-01 (Cibiru - Gedebage)',
+            'BDG-KPO-01 (Kopo - Pasirkoja)',
+            'BDG-DGO-01 (Dago - Setiabudi)',
+            'BDG-CRA-01 (Ciroyom - Andir)',
+            'BDG-UJG-01 (Ujungberung - Cipadung)',
+            'BDG-CMH-01 (Cimahi - Padalarang)',
+            'BDG-TPO-01 (Taman Kopo Indah)',
+            'BDG-RCA-01 (Rancaekek - Cicalengka)',
+            'SW BBLU - SW Reog',
+            'SW Core Dayeuhkolot - SW Distribusi',
+        ];
+
+        return view('ticketing.show', compact('tiket', 'intervalStatus', 'technicians', 'materials', 'prerequisites', 'segments'));
     }
 
     /**
@@ -827,16 +841,98 @@ class TicketController extends Controller
     }
 
     /**
+     * Update ticket details (§NOC / Admin Edit).
+     */
+    public function updateTicket(Request $request, Tiket $tiket): RedirectResponse
+    {
+        Gate::authorize('edit', $tiket);
+
+        if (in_array($tiket->status, ['CLOSE', 'CANCELLED'], true)) {
+            return redirect()->route('tickets.show', $tiket)->withErrors(['update' => 'Tiket yang sudah selesai atau dibatalkan tidak dapat diedit.']);
+        }
+
+        $rules = [
+            'priority' => ['required', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
+            'sla_target_hours' => ['nullable', 'numeric', 'min:0.5', 'max:168'],
+            'problem_temuan' => ['nullable', 'string', 'max:1000'],
+        ];
+
+        if ($tiket->kategori_tiket === 'BACKBONE') {
+            $rules['status_link_impact'] = ['required', 'string', 'max:255'];
+            $rules['backbone_segment'] = ['required', 'string', 'max:255'];
+            $rules['wilayah'] = ['nullable', 'string', 'max:100'];
+            $rules['tipe_penanganan'] = ['nullable', 'string', 'max:100'];
+        } else {
+            $rules['customer_id'] = ['required', 'string', 'max:50'];
+            $rules['customer_name'] = ['required', 'string', 'max:100'];
+            $rules['customer_phone'] = ['required', 'string', 'max:30'];
+            $rules['customer_address'] = ['nullable', 'string', 'max:255'];
+            $rules['customer_odp'] = ['nullable', 'string', 'max:100'];
+            $rules['customer_olt'] = ['nullable', 'string', 'max:100'];
+        }
+
+        $validated = $request->validate($rules);
+
+        $updateData = [
+            'priority' => $validated['priority'],
+            'problem_temuan' => $validated['problem_temuan'] ?? null,
+        ];
+
+        if (! empty($validated['sla_target_hours'])) {
+            $updateData['sla_target_minutes'] = (int) round(((float) $validated['sla_target_hours']) * 60);
+        }
+
+        if ($tiket->kategori_tiket === 'BACKBONE') {
+            $updateData['status_link_impact'] = $validated['status_link_impact'];
+            $updateData['backbone_segment'] = $validated['backbone_segment'];
+            if (! empty($validated['wilayah'])) {
+                $updateData['wilayah'] = $validated['wilayah'];
+            }
+            if (! empty($validated['tipe_penanganan'])) {
+                $updateData['tipe_penanganan'] = $validated['tipe_penanganan'];
+            }
+        } else {
+            $updateData['customer_id'] = $validated['customer_id'];
+            $updateData['customer_name'] = $validated['customer_name'];
+            $updateData['customer_phone'] = $validated['customer_phone'];
+            $updateData['customer_address'] = $validated['customer_address'] ?? null;
+            $updateData['customer_odp'] = $validated['customer_odp'] ?? null;
+            $updateData['customer_olt'] = $validated['customer_olt'] ?? null;
+        }
+
+        $oldData = $tiket->only(array_keys($updateData));
+        $tiket->update($updateData);
+
+        // Record chronology & audit
+        $user = $request->user();
+        $tiket->chronologies()->create([
+            'user_id' => $user->id,
+            'category' => 'INVESTIGASI',
+            'message' => "Data tiket diperbarui oleh {$user->name}.",
+            'created_at' => Carbon::now('Asia/Jakarta'),
+        ]);
+
+        AuditLogger::record(
+            action: 'ticket.update_details',
+            auditable: $tiket,
+            oldValues: $oldData,
+            newValues: $updateData,
+            reason: "Data tiket diperbarui oleh {$user->name}",
+            actorId: $user->id
+        );
+
+        return redirect()->route('tickets.show', $tiket)->with('success', 'Data tiket berhasil diperbarui.');
+    }
+
+    /**
      * Cancel ticket (§7.2).
      */
     public function cancelTicket(Request $request, Tiket $tiket): RedirectResponse
     {
-        if (! $request->user()->can('ticket.cancel') && ! $request->user()->hasRole(['super_admin', 'admin', 'noc'])) {
-            abort(403, 'Anda tidak memiliki hak akses untuk membatalkan tiket.');
-        }
+        Gate::authorize('cancel', $tiket);
 
         $validated = $request->validate([
-            'reason' => ['required', 'string', 'max:500'],
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
         try {

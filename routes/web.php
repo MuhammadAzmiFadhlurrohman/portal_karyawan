@@ -160,6 +160,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/tickets/backbone', [TicketController::class, 'storeBackbone'])->name('tickets.backbone.store');
     Route::post('/tickets/broadband', [TicketController::class, 'storeBroadband'])->name('tickets.broadband.store');
     Route::get('/tickets/{tiket}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::put('/tickets/{tiket}', [TicketController::class, 'updateTicket'])->name('tickets.update');
     Route::post('/tickets/{tiket}/dispatch', [TicketController::class, 'dispatchTicket'])->name('tickets.dispatch');
     Route::post('/tickets/{tiket}/closing-awal', [TicketController::class, 'closingAwal'])->name('tickets.closing-awal');
     Route::post('/tickets/{tiket}/verify-close', [TicketController::class, 'verifyClose'])->name('tickets.verify-close');
