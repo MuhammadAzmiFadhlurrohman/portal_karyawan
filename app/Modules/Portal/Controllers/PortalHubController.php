@@ -300,7 +300,6 @@ class PortalHubController extends Controller
         $canApprovePengajuan = ! $isHrdOnly && ($user->can('gomsn.pengajuan.approve_atasan') || $user->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi', 'super_admin', 'admin']));
         $canApproveKoreksi = ! $isHrdOnly && ($user->can('attendance.correction.approve') || $user->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi', 'super_admin', 'admin']));
         $isAtasan = $canApprovePengajuan || $user->can('gomsn.lembur.approve');
-        $isFinance = $user->hasRole(['finance', 'admin', 'super_admin']) || $user->can('gomsn.pengajuan.approve_finance');
 
         if ($canApprovePengajuan) {
             $qPengajuan = \App\Models\Pengajuan::where('status', 'menunggu_atasan')->where('user_id', '!=', $userId);
@@ -317,22 +316,6 @@ class PortalHubController extends Controller
                     'url' => route('gomsn.pengajuan.approvals'),
                     'cta' => 'Tinjau & Setujui',
                     'color' => 'amber',
-                    'icon' => 'wallet',
-                ];
-            }
-        }
-
-        if ($isFinance) {
-            $finCnt = \App\Models\Pengajuan::where('status', 'menunggu_finance')->count();
-            if ($finCnt > 0) {
-                $actionItems[] = [
-                    'key' => 'finance_disburse',
-                    'title' => 'Pencairan Finance',
-                    'desc' => "{$finCnt} pengajuan disetujui menunggu proses pencairan dana.",
-                    'count' => $finCnt,
-                    'url' => route('gomsn.pengajuan.approvals'),
-                    'cta' => 'Proses Pencairan',
-                    'color' => 'emerald',
                     'icon' => 'wallet',
                 ];
             }
