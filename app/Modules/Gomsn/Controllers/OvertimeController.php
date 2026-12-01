@@ -46,6 +46,7 @@ class OvertimeController extends Controller
         $isFinance = $user->hasRole('finance');
         $isHrd = $user->hasRole('hrd');
         $isSuperAdmin = $user->hasRole(['super_admin', 'admin', 'ceo']);
+        $isAdminOnly = $user->hasRole(['super_admin', 'admin']);
         $canFilterDivisi = ($isSuperAdmin || $isHrd || $isFinance);
         $canExport = ($isSuperAdmin || $isHrd || $isFinance || $isAtasan);
 
@@ -258,6 +259,7 @@ class OvertimeController extends Controller
             'isFinance',
             'isHrd',
             'isSuperAdmin',
+            'isAdminOnly',
             'pendingLemburCount',
             'selectedBulan',
             'selectedTahun',
@@ -340,17 +342,22 @@ class OvertimeController extends Controller
     }
 
     /**
-     * Update overtime by supervisor (§8.2).
+     * Update overtime by supervisor or Admin (anytime, including status override) (§8.2).
      */
     public function update(Request $request, Lembur $lembur): RedirectResponse
     {
         $user = $request->user();
+        $isAdminOnly = $user->hasRole(['super_admin', 'admin']);
 
-        if (! $this->isAtasanUser($user) && ! $user->hasRole(['super_admin', 'admin', 'hrd'])) {
+        if ($user->hasRole('ceo') && ! $isAdminOnly) {
+            abort(403, 'Akun CEO hanya memiliki akses monitoring lembur.');
+        }
+
+        if (! $this->isAtasanUser($user) && ! $isAdminOnly && ! $user->hasRole('hrd')) {
             abort(403, 'Anda tidak memiliki hak otorisasi untuk mengedit lembur karyawan.');
         }
 
-        if (! $user->hasRole(['super_admin', 'admin', 'hrd'])) {
+        if (! $isAdminOnly && ! $user->hasRole('hrd')) {
             $isSameDivision = $lembur->user && $lembur->user->division && $user->division && strtolower($lembur->user->division) === strtolower($user->division);
             $isDesignated = $lembur->atasan_id === $user->id;
 
@@ -359,13 +366,21 @@ class OvertimeController extends Controller
             }
         }
 
-        $validated = $request->validate([
+        $rules = [
             'tanggal' => ['required', 'date'],
             'jenis_lembur' => ['nullable', 'string', 'max:80'],
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i'],
             'alasan' => ['required', 'string', 'max:255'],
-        ], [
+        ];
+
+        if ($isAdminOnly) {
+            $rules['status'] = ['nullable', 'in:pending,approved_atasan,paid,rejected'];
+            $rules['rejection_reason'] = ['nullable', 'string', 'max:255'];
+            $rules['payment_reference'] = ['nullable', 'string', 'max:100'];
+        }
+
+        $validated = $request->validate($rules, [
             'alasan.required' => 'Alasan lembur wajib diisi.',
             'alasan.max' => 'Alasan lembur maksimal 255 karakter.',
         ]);
@@ -378,13 +393,40 @@ class OvertimeController extends Controller
                 jamSelesai: $validated['jam_selesai'],
                 alasan: $validated['alasan'],
                 jenisLembur: $validated['jenis_lembur'] ?? 'Lembur Hari Kerja',
-                actor: $user
+                actor: $user,
+                bypassMaxDuration: $isAdminOnly
             );
 
-            return back()->with('status', "Pengajuan lembur {$lembur->nomor_lembur} berhasil disesuaikan.");
+            if ($isAdminOnly && ! empty($validated['status'])) {
+                $this->overtimeService->applyAdminStatus(
+                    lembur: $lembur->fresh(),
+                    actor: $user,
+                    targetStatus: (string) $validated['status'],
+                    rejectionReason: $validated['rejection_reason'] ?? null,
+                    paymentReference: $validated['payment_reference'] ?? null
+                );
+            }
+
+            return back()
+                ->with('status', "Pengajuan lembur {$lembur->nomor_lembur} berhasil diperbarui.")
+                ->with('target_lembur_id', $lembur->id);
         } catch (Exception $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * Delete overtime request anytime (Admin only).
+     */
+    public function destroy(Request $request, Lembur $lembur): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user && $user->hasRole(['super_admin', 'admin']), 403, 'Hanya Admin yang berwenang menghapus pengajuan lembur.');
+
+        $nomor = $lembur->nomor_lembur;
+        $this->overtimeService->deleteOvertime($lembur, $user);
+
+        return back()->with('status', "Pengajuan lembur {$nomor} berhasil dihapus.");
     }
 
     /**

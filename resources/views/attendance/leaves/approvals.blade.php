@@ -1,5 +1,38 @@
 <x-layouts.app title="Persetujuan Cuti &amp; Izin">
-    <div class="space-y-4 w-full pb-16" x-data="{ rejectModalOpen: false, selectedLeaveId: null, rejectActionUrl: '' }">
+    @php
+        $isAdminOnly = $user->hasRole(['super_admin', 'admin']);
+    @endphp
+    <div class="space-y-4 w-full pb-16" x-data="{
+        rejectModalOpen: false,
+        selectedLeaveId: null,
+        rejectActionUrl: '',
+        editModalOpen: false,
+        editData: {
+            id: '',
+            actionUrl: '',
+            employee_name: '',
+            leave_type: 'annual',
+            start_date: '',
+            end_date: '',
+            reason: '',
+            status: 'pending_hrd',
+            rejected_reason: ''
+        },
+        openEditModal(item) {
+            this.editData = {
+                id: item.id,
+                actionUrl: '/attendance/leaves/' + item.id,
+                employee_name: item.employee_name || '-',
+                leave_type: item.leave_type || 'annual',
+                start_date: item.start_date,
+                end_date: item.end_date,
+                reason: item.reason || '',
+                status: item.status || 'pending_hrd',
+                rejected_reason: item.rejected_reason || ''
+            };
+            this.editModalOpen = true;
+        }
+    }">
         
         <!-- 1. Header Banner (Compact, Sleek Ocean Teal) -->
         <div class="relative overflow-hidden rounded-2xl border border-cyan-400/25 shadow-md p-4 sm:py-4 sm:px-6 select-none"
@@ -265,7 +298,7 @@
                                         @if ($isPending)
                                             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                                Menunggu HRD
+                                                {{ $item->status === 'pending_supervisor' ? 'Menunggu Atasan' : 'Menunggu HRD' }}
                                             </span>
                                         @elseif ($item->status === 'approved')
                                             <div>
@@ -298,8 +331,20 @@
 
                                     <!-- Aksi -->
                                     <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                                        @if ($isPending)
-                                            <div class="inline-flex items-center justify-end gap-1.5">
+                                        @php
+                                            $leaveEditPayload = $isAdminOnly ? [
+                                                'id' => $item->id,
+                                                'employee_name' => $emp?->name ?? '-',
+                                                'leave_type' => $item->leave_type,
+                                                'start_date' => $item->start_date->format('Y-m-d'),
+                                                'end_date' => $item->end_date->format('Y-m-d'),
+                                                'reason' => $item->reason ?? '',
+                                                'status' => $item->status,
+                                                'rejected_reason' => $item->rejected_reason ?? ($item->cancel_reason ?? ''),
+                                            ] : null;
+                                        @endphp
+                                        <div class="inline-flex items-center justify-end gap-1.5">
+                                            @if ($isPending)
                                                 <button type="button" 
                                                         @click="rejectActionUrl = '{{ route('attendance.leaves.reject', $item) }}'; selectedLeaveId = {{ $item->id }}; rejectModalOpen = true"
                                                         class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold transition shadow-2xs cursor-pointer">
@@ -316,10 +361,28 @@
                                                         <span>Setujui</span>
                                                     </button>
                                                 </form>
-                                            </div>
-                                        @else
-                                            <span class="text-slate-400 text-xs font-medium italic">Selesai</span>
-                                        @endif
+                                            @elseif (! $isAdminOnly)
+                                                <span class="text-slate-400 text-xs font-medium italic">Selesai</span>
+                                            @endif
+
+                                            @if ($isAdminOnly)
+                                                <button type="button"
+                                                        @click='openEditModal(@json($leaveEditPayload))'
+                                                        class="px-2.5 py-1.5 rounded-xl text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+                                                        style="background-color: #d97706;">
+                                                    Edit
+                                                </button>
+                                                <form method="POST" action="{{ route('attendance.leaves.destroy', $item) }}" class="inline-block" onsubmit="return confirm('Yakin ingin menghapus pengajuan cuti/izin ini?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit"
+                                                            class="px-2.5 py-1.5 rounded-xl text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+                                                            style="background-color: #e11d48;">
+                                                        Hapus
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
@@ -367,7 +430,7 @@
                                 @if ($isPending)
                                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
                                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                        <span>Menunggu HRD</span>
+                                        <span>{{ $item->status === 'pending_supervisor' ? 'Menunggu Atasan' : 'Menunggu HRD' }}</span>
                                     </span>
                                 @elseif ($item->status === 'approved')
                                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
@@ -450,7 +513,7 @@
                             </div>
                         </div>
 
-                        <!-- 3. Bottom Action Buttons: Full Symmetrical 2-Column Grid (NEVER CUT OFF!) -->
+                        <!-- 3. Bottom Action Buttons -->
                         @if ($isPending)
                             <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                                 <!-- Tombol Tolak -->
@@ -469,6 +532,38 @@
                                             class="w-full py-2.5 px-3 rounded-xl bg-[#155E63] hover:bg-[#0f4448] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98] shadow-sm shadow-teal-900/15 cursor-pointer">
                                         <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                         <span>Setujui</span>
+                                    </button>
+                                </form>
+                            </div>
+                        @endif
+
+                        @if ($isAdminOnly)
+                            @php
+                                $leaveEditPayloadMobile = [
+                                    'id' => $item->id,
+                                    'employee_name' => $emp?->name ?? '-',
+                                    'leave_type' => $item->leave_type,
+                                    'start_date' => $item->start_date->format('Y-m-d'),
+                                    'end_date' => $item->end_date->format('Y-m-d'),
+                                    'reason' => $item->reason ?? '',
+                                    'status' => $item->status,
+                                    'rejected_reason' => $item->rejected_reason ?? ($item->cancel_reason ?? ''),
+                                ];
+                            @endphp
+                            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                                <button type="button"
+                                        @click='openEditModal(@json($leaveEditPayloadMobile))'
+                                        class="w-full py-2 px-3 rounded-xl text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+                                        style="background-color: #d97706;">
+                                    Edit
+                                </button>
+                                <form method="POST" action="{{ route('attendance.leaves.destroy', $item) }}" class="w-full" onsubmit="return confirm('Yakin ingin menghapus pengajuan cuti/izin ini?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                            class="w-full py-2 px-3 rounded-xl text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+                                            style="background-color: #e11d48;">
+                                        Hapus
                                     </button>
                                 </form>
                             </div>
@@ -529,6 +624,86 @@
                 </form>
             </div>
         </div>
+
+        @if ($isAdminOnly)
+        <!-- MODAL EDIT & OVERRIDE STATUS CUTI/IZIN (KHUSUS ADMIN) -->
+        <div x-show="editModalOpen"
+             x-cloak
+             class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div @click.stop @click.outside="editModalOpen = false" class="bg-white rounded-3xl border border-slate-100 shadow-2xl max-w-lg w-full overflow-hidden">
+                <div class="px-5 py-4 flex items-center justify-between text-white" style="background: var(--gomsn-header-bg) !important;">
+                    <div>
+                        <h3 class="!text-white font-bold text-sm sm:text-base leading-tight">Edit Pengajuan Cuti &amp; Izin (Admin)</h3>
+                        <p class="text-[11px] text-teal-100/85 mt-0.5" x-text="editData.employee_name"></p>
+                    </div>
+                    <button type="button" @click="editModalOpen = false" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer">✕</button>
+                </div>
+
+                <form :action="editData.actionUrl" method="POST" class="p-5 space-y-3.5 text-xs">
+                    @csrf
+                    @method('PUT')
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Jenis Pengajuan *</label>
+                        <select name="leave_type" x-model="editData.leave_type" required
+                                class="w-full rounded-xl border border-slate-200 py-2 px-3 text-xs text-slate-800">
+                            <option value="annual">Cuti Tahunan</option>
+                            <option value="sick">Cuti Sakit</option>
+                            <option value="special">Izin Khusus</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Tanggal Mulai *</label>
+                            <input type="date" name="start_date" x-model="editData.start_date" required
+                                   class="w-full rounded-xl border border-slate-200 py-2 px-3 text-xs text-slate-800" />
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Tanggal Selesai *</label>
+                            <input type="date" name="end_date" x-model="editData.end_date" required
+                                   class="w-full rounded-xl border border-slate-200 py-2 px-3 text-xs text-slate-800" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Alasan *</label>
+                        <textarea name="reason" x-model="editData.reason" rows="2" required minlength="3" maxlength="500"
+                                  class="w-full rounded-xl border border-slate-200 py-2 px-3 text-xs text-slate-800"></textarea>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                        <div>
+                            <label class="block font-bold text-amber-900 mb-1">Override Status Atasan &amp; HRD *</label>
+                            <select name="status" x-model="editData.status" required
+                                    class="w-full rounded-xl border border-amber-300 bg-white py-2 px-3 text-xs font-semibold text-slate-800">
+                                <option value="pending_supervisor">Menunggu Atasan (Pending Supervisor)</option>
+                                <option value="pending_hrd">Disetujui Atasan / Menunggu HRD (Pending HRD)</option>
+                                <option value="approved">Disetujui Final HRD (Approved)</option>
+                                <option value="rejected">Ditolak (Rejected)</option>
+                                <option value="cancelled">Dibatalkan (Cancelled)</option>
+                            </select>
+                        </div>
+
+                        <div x-show="editData.status === 'rejected' || editData.status === 'cancelled'">
+                            <label class="block font-semibold text-slate-700 mb-1">Alasan Penolakan / Pembatalan (Opsional)</label>
+                            <input type="text" name="rejected_reason" x-model="editData.rejected_reason" placeholder="Catatan admin"
+                                   class="w-full rounded-xl border border-slate-200 bg-white py-2 px-3 text-xs text-slate-800" />
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" @click="editModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition cursor-pointer" style="background-color: #0d9488;">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        @endif
 
     </div>
 </x-layouts.app>

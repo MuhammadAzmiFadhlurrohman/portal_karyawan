@@ -194,9 +194,18 @@
                             <p class="text-xs text-slate-500 mt-0.5">Memerlukan persetujuan Atasan atau HRD</p>
                         </div>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-200/80 text-amber-900 border border-amber-300">
-                        Atasan &rarr; HRD
-                    </span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        @if ($user->hasRole(['super_admin', 'admin']))
+                            <a href="{{ route('attendance.leaves.approvals', ['status' => 'all']) }}"
+                               class="px-3 py-1 rounded-full text-xs font-bold text-white shadow-2xs transition"
+                               style="background-color: #d97706;">
+                                Edit &amp; Hapus Semua
+                            </a>
+                        @endif
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-200/80 text-amber-900 border border-amber-300">
+                            Atasan &rarr; HRD
+                        </span>
+                    </div>
                 </div>
 
                 <div class="space-y-3">

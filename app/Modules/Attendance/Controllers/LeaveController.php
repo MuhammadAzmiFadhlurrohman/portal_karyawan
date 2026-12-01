@@ -174,6 +174,41 @@ class LeaveController extends Controller
         }
     }
 
+    public function update(Request $request, Leave $leave, LeaveService $leaveService): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($user && $user->hasRole(['super_admin', 'admin']), 403, 'Hanya Admin yang berwenang mengedit pengajuan cuti/izin.');
+
+        $validated = $request->validate([
+            'leave_type' => ['required', 'in:annual,sick,special'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+            'status' => ['required', 'in:pending_supervisor,pending_hrd,approved,rejected,cancelled'],
+            'rejected_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $leaveService->updateLeaveByAdmin($leave, $user, $validated);
+
+            return back()->with('status', 'Pengajuan cuti/izin dan statusnya berhasil diperbarui oleh Admin.');
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['leave' => $e->getMessage()])->withInput();
+        }
+    }
+
+    public function destroy(Request $request, Leave $leave, LeaveService $leaveService): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($user && $user->hasRole(['super_admin', 'admin']), 403, 'Hanya Admin yang berwenang menghapus pengajuan cuti/izin.');
+
+        $leaveService->deleteLeaveByAdmin($leave, $user);
+
+        return back()->with('status', 'Pengajuan cuti/izin berhasil dihapus oleh Admin.');
+    }
+
     public function approveSupervisor(Request $request, Leave $leave, LeaveService $leaveService): RedirectResponse
     {
         /** @var User $user */

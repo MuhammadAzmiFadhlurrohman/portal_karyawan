@@ -764,4 +764,158 @@ class DeductionService
             Log::error("Failed to send correction notification ({$eventType}) to user {$recipient->id}: {$e->getMessage()}");
         }
     }
+
+    /**
+     * Update attendance correction data & status anytime by Admin.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function updateCorrectionByAdmin(
+        AttendanceCorrection $correction,
+        User $actor,
+        array $payload,
+        LeaveService $leaveService
+    ): AttendanceCorrection {
+        return DB::transaction(function () use ($correction, $actor, $payload, $leaveService): AttendanceCorrection {
+            $wasApproved = $correction->status === 'approved';
+            $targetStatus = (string) ($payload['status'] ?? $correction->status);
+            $rejectedReason = isset($payload['rejected_reason']) ? trim((string) $payload['rejected_reason']) : null;
+
+            $oldValues = [
+                'date' => $correction->date?->format('Y-m-d'),
+                'requested_status' => $correction->requested_status,
+                'requested_attendance_type' => $correction->requested_attendance_type,
+                'requested_clock_in_time' => $correction->requested_clock_in_time,
+                'requested_clock_out_time' => $correction->requested_clock_out_time,
+                'reason' => $correction->reason,
+                'status' => $correction->status,
+            ];
+
+            $correction->update([
+                'date' => (string) $payload['date'],
+                'requested_status' => (string) $payload['requested_status'],
+                'requested_attendance_type' => (string) $payload['requested_attendance_type'],
+                'requested_clock_in_time' => (string) $payload['requested_clock_in_time'],
+                'requested_clock_out_time' => (string) $payload['requested_clock_out_time'],
+                'reason' => (string) $payload['reason'],
+            ]);
+
+            if ($targetStatus === 'approved') {
+                // Ensure approveCorrectionByHrd re-syncs attendance even if already approved
+                if ($correction->status === 'approved') {
+                    $correction->status = 'pending_hrd';
+                    $correction->save();
+                } elseif (! in_array($correction->status, ['pending_supervisor', 'pending_hrd'], true)) {
+                    $correction->status = 'pending_hrd';
+                    $correction->rejected_by = null;
+                    $correction->rejected_reason = null;
+                    $correction->save();
+                }
+
+                $correction = $this->approveCorrectionByHrd($correction->fresh(), $actor, $leaveService);
+            } else {
+                if ($wasApproved && $correction->attendance_id) {
+                    $att = Attendance::query()->find($correction->attendance_id);
+                    if ($att && $att->source === 'correction') {
+                        $att->update([
+                            'status' => 'absent',
+                            'source' => 'manual',
+                            'clock_in_at' => null,
+                            'clock_out_at' => null,
+                            'late_minutes' => 0,
+                            'reviewed_by' => $actor->id,
+                            'reviewed_at' => now(),
+                            'review_notes' => "Status koreksi diubah ke {$targetStatus} oleh Admin {$actor->name}.",
+                        ]);
+                    }
+                }
+
+                $statusUpdates = [
+                    'status' => $targetStatus,
+                    'is_post_closing_adjustment' => false,
+                ];
+
+                if ($targetStatus === 'pending_supervisor') {
+                    $statusUpdates['supervisor_approved_by'] = null;
+                    $statusUpdates['supervisor_approved_at'] = null;
+                    $statusUpdates['hrd_approved_by'] = null;
+                    $statusUpdates['hrd_approved_at'] = null;
+                    $statusUpdates['rejected_by'] = null;
+                    $statusUpdates['rejected_reason'] = null;
+                } elseif ($targetStatus === 'pending_hrd') {
+                    $statusUpdates['supervisor_approved_by'] = $correction->supervisor_approved_by ?? $actor->id;
+                    $statusUpdates['supervisor_approved_at'] = $correction->supervisor_approved_at ?? now();
+                    $statusUpdates['hrd_approved_by'] = null;
+                    $statusUpdates['hrd_approved_at'] = null;
+                    $statusUpdates['rejected_by'] = null;
+                    $statusUpdates['rejected_reason'] = null;
+                } elseif ($targetStatus === 'rejected') {
+                    $statusUpdates['hrd_approved_by'] = null;
+                    $statusUpdates['hrd_approved_at'] = null;
+                    $statusUpdates['rejected_by'] = $actor->id;
+                    $statusUpdates['rejected_reason'] = $rejectedReason !== '' ? $rejectedReason : 'Ditolak oleh Admin.';
+                }
+
+                $correction->update($statusUpdates);
+            }
+
+            AuditLogger::record(
+                action: 'attendance.correction_updated_by_admin',
+                auditable: $correction,
+                oldValues: $oldValues,
+                newValues: [
+                    'date' => $correction->date?->format('Y-m-d'),
+                    'requested_status' => $correction->requested_status,
+                    'requested_attendance_type' => $correction->requested_attendance_type,
+                    'requested_clock_in_time' => $correction->requested_clock_in_time,
+                    'requested_clock_out_time' => $correction->requested_clock_out_time,
+                    'reason' => $correction->reason,
+                    'status' => $correction->status,
+                ],
+                reason: "Koreksi absensi #{$correction->id} diubah oleh Admin {$actor->name}",
+                actorId: $actor->id
+            );
+
+            return $correction->fresh();
+        });
+    }
+
+    /**
+     * Delete attendance correction anytime by Admin.
+     */
+    public function deleteCorrectionByAdmin(AttendanceCorrection $correction, User $actor): void
+    {
+        DB::transaction(function () use ($correction, $actor): void {
+            if ($correction->status === 'approved' && $correction->attendance_id) {
+                $att = Attendance::query()->find($correction->attendance_id);
+                if ($att && $att->source === 'correction') {
+                    $att->update([
+                        'status' => 'absent',
+                        'source' => 'manual',
+                        'clock_in_at' => null,
+                        'clock_out_at' => null,
+                        'late_minutes' => 0,
+                        'reviewed_by' => $actor->id,
+                        'reviewed_at' => now(),
+                        'review_notes' => "Pengajuan koreksi absensi dihapus oleh Admin {$actor->name}.",
+                    ]);
+                }
+            }
+
+            AuditLogger::record(
+                action: 'attendance.correction_deleted_by_admin',
+                auditable: $correction,
+                oldValues: [
+                    'user_id' => $correction->user_id,
+                    'date' => $correction->date?->format('Y-m-d'),
+                    'status' => $correction->status,
+                    'reason' => $correction->reason,
+                ],
+                reason: "Pengajuan koreksi absensi #{$correction->id} dihapus oleh Admin {$actor->name}",
+                actorId: $actor->id
+            );
+
+            $correction->delete();
+        });
+    }
 }

@@ -386,37 +386,7 @@ class LeaveService
             ]);
 
             // Mark attendance records for those dates with appropriate status
-            $cursor = $leave->start_date->copy()->startOfDay();
-            $endDay = $leave->end_date->copy()->startOfDay();
-            $attStatus = $leave->leave_type === 'sick' ? 'sick' : ($leave->leave_type === 'annual' ? 'cuti' : 'leave');
-            $notePrefix = match ($leave->leave_type) {
-                'sick' => 'Sakit',
-                'annual' => 'Cuti Tahunan',
-                default => 'Izin Khusus',
-            };
-            while ($cursor->lte($endDay)) {
-                $dtStr = $cursor->toDateString();
-                $existingAtt = Attendance::query()
-                    ->where('user_id', $employee->id)
-                    ->whereDate('date', $dtStr)
-                    ->first();
-
-                if ($existingAtt) {
-                    $existingAtt->update([
-                        'status' => $attStatus,
-                        'notes' => "{$notePrefix}: {$leave->reason}",
-                    ]);
-                } else {
-                    Attendance::query()->create([
-                        'user_id' => $employee->id,
-                        'date' => $dtStr,
-                        'status' => $attStatus,
-                        'source' => 'manual',
-                        'notes' => "{$notePrefix}: {$leave->reason}",
-                    ]);
-                }
-                $cursor->addDay();
-            }
+            $this->syncLeaveAttendanceRecords($leave, $employee);
 
             AuditLogger::record(
                 action: 'leave.hrd_approved',
@@ -834,5 +804,240 @@ class LeaveService
         } catch (\Throwable $e) {
             Log::error("Failed to send leave notification ({$eventType}) to user {$recipient->id}: {$e->getMessage()}");
         }
+    }
+
+    /**
+     * Write or update Attendance rows for an approved leave date range.
+     */
+    private function syncLeaveAttendanceRecords(Leave $leave, User $employee): void
+    {
+        $cursor = $leave->start_date->copy()->startOfDay();
+        $endDay = $leave->end_date->copy()->startOfDay();
+        $attStatus = $leave->leave_type === 'sick' ? 'sick' : ($leave->leave_type === 'annual' ? 'cuti' : 'leave');
+        $notePrefix = match ($leave->leave_type) {
+            'sick' => 'Sakit',
+            'annual' => 'Cuti Tahunan',
+            default => 'Izin Khusus',
+        };
+
+        while ($cursor->lte($endDay)) {
+            $dtStr = $cursor->toDateString();
+            $existingAtt = Attendance::query()
+                ->where('user_id', $employee->id)
+                ->whereDate('date', $dtStr)
+                ->first();
+
+            if ($existingAtt) {
+                $existingAtt->update([
+                    'status' => $attStatus,
+                    'notes' => "{$notePrefix}: {$leave->reason}",
+                ]);
+            } else {
+                Attendance::query()->create([
+                    'user_id' => $employee->id,
+                    'date' => $dtStr,
+                    'status' => $attStatus,
+                    'source' => 'manual',
+                    'notes' => "{$notePrefix}: {$leave->reason}",
+                ]);
+            }
+            $cursor->addDay();
+        }
+    }
+
+    /**
+     * Roll back balance deduction & leave attendance rows before modifying or deleting an approved leave.
+     */
+    private function rollbackApprovedLeaveEffects(Leave $leave, User $employee): void
+    {
+        if ($leave->status !== 'approved') {
+            return;
+        }
+
+        if ($leave->leave_type === 'annual') {
+            $year = (int) $leave->start_date->format('Y');
+            $balance = $this->getOrCreateBalance($employee, $year);
+
+            if ($leave->is_alpa_conversion) {
+                $balance->update([
+                    'alpa_deducted_days' => max(0, $balance->alpa_deducted_days - $leave->working_days),
+                    'remaining_days' => $balance->remaining_days + $leave->working_days,
+                ]);
+            } else {
+                $balance->update([
+                    'used_days' => max(0, $balance->used_days - $leave->working_days),
+                    'remaining_days' => $balance->remaining_days + $leave->working_days,
+                ]);
+            }
+        }
+
+        Attendance::query()
+            ->where('user_id', $leave->user_id)
+            ->whereIn('status', ['leave', 'sick', 'cuti', 'izin', 'special'])
+            ->whereDate('date', '>=', $leave->start_date->toDateString())
+            ->whereDate('date', '<=', $leave->end_date->toDateString())
+            ->forceDelete();
+    }
+
+    /**
+     * Update leave data and status (Supervisor / HRD) anytime by Admin.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function updateLeaveByAdmin(Leave $leave, User $actor, array $payload): Leave
+    {
+        return DB::transaction(function () use ($leave, $actor, $payload): Leave {
+            /** @var User $employee */
+            $employee = User::query()->findOrFail($leave->user_id);
+
+            $oldValues = [
+                'leave_type' => $leave->leave_type,
+                'start_date' => $leave->start_date?->format('Y-m-d'),
+                'end_date' => $leave->end_date?->format('Y-m-d'),
+                'working_days' => $leave->working_days,
+                'reason' => $leave->reason,
+                'status' => $leave->status,
+            ];
+
+            // 1. Roll back prior approved balance/attendance effects before re-applying
+            $this->rollbackApprovedLeaveEffects($leave, $employee);
+
+            $startDate = Carbon::parse((string) $payload['start_date'], 'Asia/Jakarta')->startOfDay();
+            $endDate = Carbon::parse((string) $payload['end_date'], 'Asia/Jakarta')->startOfDay();
+            if ($endDate->lt($startDate)) {
+                throw new InvalidArgumentException('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
+            }
+
+            $workingDays = $this->calculateWorkingDays($employee, $startDate, $endDate);
+            if ($workingDays <= 0) {
+                $workingDays = max(1, (int) $startDate->diffInDays($endDate) + 1);
+            }
+
+            $targetStatus = (string) ($payload['status'] ?? $leave->status);
+            $rejectedReason = isset($payload['rejected_reason']) ? trim((string) $payload['rejected_reason']) : null;
+            $now = now();
+
+            $updates = [
+                'leave_type' => (string) $payload['leave_type'],
+                'start_date' => $startDate->toDateString(),
+                'end_date' => $endDate->toDateString(),
+                'working_days' => $workingDays,
+                'reason' => (string) $payload['reason'],
+                'status' => $targetStatus,
+            ];
+
+            if ($targetStatus === 'pending_supervisor') {
+                $updates['supervisor_approved_by'] = null;
+                $updates['supervisor_approved_at'] = null;
+                $updates['hrd_approved_by'] = null;
+                $updates['hrd_approved_at'] = null;
+                $updates['rejected_by'] = null;
+                $updates['rejected_reason'] = null;
+                $updates['cancelled_at'] = null;
+                $updates['cancel_reason'] = null;
+            } elseif ($targetStatus === 'pending_hrd') {
+                $updates['supervisor_approved_by'] = $leave->supervisor_approved_by ?? $actor->id;
+                $updates['supervisor_approved_at'] = $leave->supervisor_approved_at ?? $now;
+                $updates['hrd_approved_by'] = null;
+                $updates['hrd_approved_at'] = null;
+                $updates['rejected_by'] = null;
+                $updates['rejected_reason'] = null;
+                $updates['cancelled_at'] = null;
+                $updates['cancel_reason'] = null;
+            } elseif ($targetStatus === 'approved') {
+                $updates['supervisor_approved_by'] = $leave->supervisor_approved_by ?? $actor->id;
+                $updates['supervisor_approved_at'] = $leave->supervisor_approved_at ?? $now;
+                $updates['hrd_approved_by'] = $leave->hrd_approved_by ?? $actor->id;
+                $updates['hrd_approved_at'] = $leave->hrd_approved_at ?? $now;
+                $updates['rejected_by'] = null;
+                $updates['rejected_reason'] = null;
+                $updates['cancelled_at'] = null;
+                $updates['cancel_reason'] = null;
+            } elseif ($targetStatus === 'rejected') {
+                $updates['hrd_approved_by'] = null;
+                $updates['hrd_approved_at'] = null;
+                $updates['rejected_by'] = $actor->id;
+                $updates['rejected_reason'] = $rejectedReason !== '' ? $rejectedReason : 'Ditolak oleh Admin.';
+                $updates['cancelled_at'] = null;
+                $updates['cancel_reason'] = null;
+            } elseif ($targetStatus === 'cancelled') {
+                $updates['cancelled_at'] = $leave->cancelled_at ?? $now;
+                $updates['cancel_reason'] = $rejectedReason !== '' ? $rejectedReason : 'Dibatalkan oleh Admin.';
+            } else {
+                throw new InvalidArgumentException("Status cuti tidak valid: {$targetStatus}");
+            }
+
+            $leave->update($updates);
+            $leave->refresh();
+
+            // 2. Apply approved effects (deduct balance & sync Attendance)
+            if ($targetStatus === 'approved') {
+                if ($leave->leave_type === 'annual') {
+                    $year = (int) $leave->start_date->format('Y');
+                    $balance = $this->getOrCreateBalance($employee, $year);
+                    if ($leave->is_alpa_conversion) {
+                        $balance->update([
+                            'alpa_deducted_days' => $balance->alpa_deducted_days + $leave->working_days,
+                            'remaining_days' => max(0, $balance->remaining_days - $leave->working_days),
+                        ]);
+                    } else {
+                        $balance->update([
+                            'used_days' => $balance->used_days + $leave->working_days,
+                            'remaining_days' => max(0, $balance->remaining_days - $leave->working_days),
+                        ]);
+                    }
+                }
+
+                $this->syncLeaveAttendanceRecords($leave, $employee);
+            }
+
+            AuditLogger::record(
+                action: 'leave.updated_by_admin',
+                auditable: $leave,
+                oldValues: $oldValues,
+                newValues: [
+                    'leave_type' => $leave->leave_type,
+                    'start_date' => $leave->start_date?->format('Y-m-d'),
+                    'end_date' => $leave->end_date?->format('Y-m-d'),
+                    'working_days' => $leave->working_days,
+                    'reason' => $leave->reason,
+                    'status' => $leave->status,
+                ],
+                reason: "Pengajuan cuti/izin #{$leave->id} diubah oleh Admin {$actor->name}",
+                actorId: $actor->id
+            );
+
+            return $leave;
+        });
+    }
+
+    /**
+     * Delete leave anytime by Admin, restoring leave quota and cleaning leave Attendance rows if approved.
+     */
+    public function deleteLeaveByAdmin(Leave $leave, User $actor): void
+    {
+        DB::transaction(function () use ($leave, $actor): void {
+            /** @var User $employee */
+            $employee = User::query()->findOrFail($leave->user_id);
+
+            $this->rollbackApprovedLeaveEffects($leave, $employee);
+
+            AuditLogger::record(
+                action: 'leave.deleted_by_admin',
+                auditable: $leave,
+                oldValues: [
+                    'user_id' => $leave->user_id,
+                    'leave_type' => $leave->leave_type,
+                    'start_date' => $leave->start_date?->format('Y-m-d'),
+                    'end_date' => $leave->end_date?->format('Y-m-d'),
+                    'working_days' => $leave->working_days,
+                    'status' => $leave->status,
+                ],
+                reason: "Pengajuan cuti/izin #{$leave->id} dihapus oleh Admin {$actor->name}",
+                actorId: $actor->id
+            );
+
+            $leave->delete();
+        });
     }
 }

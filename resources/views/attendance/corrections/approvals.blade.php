@@ -1,5 +1,42 @@
 <x-layouts.app title="Pengajuan Absen">
-    <div class="space-y-6 w-full pb-12" x-data="{ rejectModalOpen: false, selectedCorrectionId: null, rejectActionUrl: '' }">
+    @php
+        $isAdminOnly = $user->hasRole(['super_admin', 'admin']);
+    @endphp
+    <div class="space-y-6 w-full pb-12" x-data="{
+        rejectModalOpen: false,
+        selectedCorrectionId: null,
+        rejectActionUrl: '',
+        editModalOpen: false,
+        editData: {
+            id: '',
+            actionUrl: '',
+            employee_name: '',
+            date: '',
+            requested_status: 'present',
+            requested_attendance_type: 'office',
+            requested_clock_in_time: '08:00',
+            requested_clock_out_time: '17:00',
+            reason: '',
+            status: 'pending_supervisor',
+            rejected_reason: ''
+        },
+        openEditModal(item) {
+            this.editData = {
+                id: item.id,
+                actionUrl: '/attendance/corrections/' + item.id,
+                employee_name: item.employee_name || '-',
+                date: item.date,
+                requested_status: item.requested_status || 'present',
+                requested_attendance_type: item.requested_attendance_type || 'office',
+                requested_clock_in_time: item.requested_clock_in_time || '08:00',
+                requested_clock_out_time: item.requested_clock_out_time || '17:00',
+                reason: item.reason || '',
+                status: item.status || 'pending_supervisor',
+                rejected_reason: item.rejected_reason || ''
+            };
+            this.editModalOpen = true;
+        }
+    }">
         
         <!-- Top Page Header Banner (Sculpted Metallic Ocean Teal matching Dashboard) -->
         <div class="relative overflow-hidden rounded-2xl border border-cyan-400/30 shadow-[0_4px_20px_rgba(2,43,58,0.35)] p-4 sm:py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 select-none"
@@ -75,6 +112,12 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     <span>Ditolak</span>
+                </a>
+
+                <!-- Semua -->
+                <a href="{{ route('attendance.corrections.approvals', ['status' => 'all']) }}"
+                   class="flex-1 sm:flex-none flex items-center justify-center gap-2 py-2 px-3.5 rounded-xl transition-all text-xs font-semibold {{ $status === 'all' ? 'bg-white text-slate-800 shadow-xs border border-slate-200/70 font-bold' : 'text-slate-500 hover:text-slate-700 hover:bg-white/50 border border-transparent' }}">
+                    <span>Semua</span>
                 </a>
             </div>
         </div>
@@ -225,8 +268,42 @@
                         </div>
 
                         <!-- Action Buttons -->
+                        @php
+                            $corrEditPayload = $isAdminOnly ? [
+                                'id' => $c->id,
+                                'employee_name' => $c->user?->name ?? '-',
+                                'date' => $parsedDate->format('Y-m-d'),
+                                'requested_status' => $c->requested_status ?? 'present',
+                                'requested_attendance_type' => $c->requested_attendance_type ?? 'office',
+                                'requested_clock_in_time' => substr((string) ($c->requested_clock_in_time ?? '08:00'), 0, 5),
+                                'requested_clock_out_time' => substr((string) ($c->requested_clock_out_time ?? '17:00'), 0, 5),
+                                'reason' => $c->reason ?? '',
+                                'status' => $c->status,
+                                'rejected_reason' => $c->rejected_reason ?? '',
+                            ] : null;
+                        @endphp
+
                         @if (in_array($c->status, ['pending_supervisor', 'pending_hrd']))
-                            <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+                                @if ($isAdminOnly)
+                                    <button type="button"
+                                            @click='openEditModal(@json($corrEditPayload))'
+                                            class="px-3.5 py-2 rounded-xl text-white text-xs font-semibold transition shadow-xs cursor-pointer"
+                                            style="background-color: #d97706;">
+                                        Edit
+                                    </button>
+                                    <form method="POST" action="{{ route('attendance.corrections.destroy', $c) }}"
+                                          onsubmit="return confirm('Yakin ingin menghapus pengajuan koreksi absensi ini?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="px-3.5 py-2 rounded-xl text-white text-xs font-semibold transition shadow-xs cursor-pointer"
+                                                style="background-color: #e11d48;">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                @endif
+
                                 <button type="button" 
                                         @click="rejectActionUrl = '{{ route('attendance.corrections.reject', $c) }}'; rejectModalOpen = true;"
                                         class="px-4 py-2 rounded-xl border border-rose-200 text-rose-700 bg-rose-50/50 hover:bg-rose-100 text-xs font-semibold transition active:scale-[0.98]">
@@ -246,15 +323,37 @@
                                 </form>
                             </div>
                         @else
-                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                                <span>Status: <strong class="capitalize">{{ $c->status }}</strong></span>
-                                <span>
-                                    @if ($c->status === 'approved')
-                                        Disetujui oleh {{ $c->supervisorApprover?->name ?? 'Atasan' }}
-                                    @elseif ($c->status === 'rejected')
-                                        Ditolak oleh {{ $c->rejectedBy?->name ?? 'Atasan' }}
-                                    @endif
-                                </span>
+                            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <span>Status: <strong class="capitalize">{{ $c->status }}</strong></span>
+                                    <span>
+                                        @if ($c->status === 'approved')
+                                            Disetujui oleh {{ $c->hrdApprover?->name ?? $c->supervisorApprover?->name ?? 'Atasan' }}
+                                        @elseif ($c->status === 'rejected')
+                                            Ditolak oleh {{ $c->rejectedBy?->name ?? 'Atasan' }}
+                                        @endif
+                                    </span>
+                                </div>
+                                @if ($isAdminOnly)
+                                    <div class="flex items-center gap-2">
+                                        <button type="button"
+                                                @click='openEditModal(@json($corrEditPayload))'
+                                                class="px-3.5 py-1.5 rounded-xl text-white text-xs font-semibold transition shadow-xs cursor-pointer"
+                                                style="background-color: #d97706;">
+                                            Edit
+                                        </button>
+                                        <form method="POST" action="{{ route('attendance.corrections.destroy', $c) }}"
+                                              onsubmit="return confirm('Yakin ingin menghapus pengajuan koreksi absensi ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    class="px-3.5 py-1.5 rounded-xl text-white text-xs font-semibold transition shadow-xs cursor-pointer"
+                                                    style="background-color: #e11d48;">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </div>
+                                @endif
                             </div>
                         @endif
                     </div>
@@ -312,6 +411,100 @@
                 </form>
             </div>
         </div>
+
+        @if ($isAdminOnly)
+        <!-- MODAL EDIT & STATUS PENGAJUAN ABSEN (KHUSUS ADMIN) -->
+        <div x-show="editModalOpen"
+             x-cloak
+             class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div @click.stop @click.outside="editModalOpen = false" class="bg-white rounded-3xl border border-slate-100 shadow-2xl max-w-lg w-full overflow-hidden">
+                <div class="px-6 py-4 flex items-center justify-between text-white" style="background: var(--gomsn-header-bg) !important;">
+                    <div>
+                        <h3 class="!text-white font-bold text-sm sm:text-base leading-tight">Edit Pengajuan Absen (Admin)</h3>
+                        <p class="text-[11px] text-teal-100/85 mt-0.5" x-text="editData.employee_name"></p>
+                    </div>
+                    <button type="button" @click="editModalOpen = false" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer">✕</button>
+                </div>
+
+                <form :action="editData.actionUrl" method="POST" class="p-6 space-y-3.5 text-xs">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Tanggal Absen *</label>
+                            <input type="date" name="date" x-model="editData.date" required
+                                   class="w-full rounded-xl border border-slate-200 py-2 px-3 text-xs text-slate-800" />
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Status Usulan *</label>
+                            <select name="requested_status" x-model="editData.requested_status" required
+                                    class="w-full rounded-xl border border-slate-200 py-2 px-3 text-xs text-slate-800">
+                                <option value="present">Hadir Tepat Waktu (Present)</option>
+                                <option value="late">Terlambat (Late)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Tipe Kehadiran *</label>
+                            <select name="requested_attendance_type" x-model="editData.requested_attendance_type" required
+                                    class="w-full rounded-xl border border-slate-200 py-2 px-3 text-xs text-slate-800">
+                                <option value="office">Kantor (Office)</option>
+                                <option value="field">Lapangan (Field)</option>
+                                <option value="remote">Remote</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Jam Masuk *</label>
+                            <input type="time" name="requested_clock_in_time" x-model="editData.requested_clock_in_time" required
+                                   class="w-full rounded-xl border border-slate-200 py-2 px-3 text-xs font-mono text-slate-800" />
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Jam Pulang *</label>
+                            <input type="time" name="requested_clock_out_time" x-model="editData.requested_clock_out_time" required
+                                   class="w-full rounded-xl border border-slate-200 py-2 px-3 text-xs font-mono text-slate-800" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Alasan Koreksi *</label>
+                        <textarea name="reason" x-model="editData.reason" rows="2" required minlength="3" maxlength="500"
+                                  class="w-full rounded-xl border border-slate-200 py-2 px-3 text-xs text-slate-800"></textarea>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                        <div>
+                            <label class="block font-bold text-amber-900 mb-1">Override Status Persetujuan *</label>
+                            <select name="status" x-model="editData.status" required
+                                    class="w-full rounded-xl border border-amber-300 bg-white py-2 px-3 text-xs font-semibold text-slate-800">
+                                <option value="pending_supervisor">Menunggu Atasan (Pending Supervisor)</option>
+                                <option value="pending_hrd">Menunggu HRD (Pending HRD)</option>
+                                <option value="approved">Disetujui &amp; Perbarui Data Absen (Approved)</option>
+                                <option value="rejected">Ditolak (Rejected)</option>
+                            </select>
+                        </div>
+
+                        <div x-show="editData.status === 'rejected'">
+                            <label class="block font-semibold text-slate-700 mb-1">Catatan Penolakan (Opsional)</label>
+                            <input type="text" name="rejected_reason" x-model="editData.rejected_reason" placeholder="Catatan penolakan"
+                                   class="w-full rounded-xl border border-slate-200 bg-white py-2 px-3 text-xs text-slate-800" />
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                        <button type="button" @click="editModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-5 py-2 rounded-xl text-white text-xs font-bold shadow-xs transition cursor-pointer" style="background-color: #0d9488;">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        @endif
 
     </div>
 </x-layouts.app>

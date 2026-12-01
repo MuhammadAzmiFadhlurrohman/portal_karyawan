@@ -134,6 +134,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/attendance/leaves', [LeaveController::class, 'index'])->name('attendance.leaves');
     Route::get('/attendance/leaves/approvals', [LeaveController::class, 'approvals'])->name('attendance.leaves.approvals');
     Route::post('/attendance/leaves', [LeaveController::class, 'store'])->name('attendance.leaves.store');
+    Route::put('/attendance/leaves/{leave}', [LeaveController::class, 'update'])->name('attendance.leaves.update');
+    Route::delete('/attendance/leaves/{leave}', [LeaveController::class, 'destroy'])->name('attendance.leaves.destroy');
     Route::get('/attendance/leaves/{leave}/attachment', [LeaveController::class, 'downloadAttachment'])->name('attendance.leaves.attachment');
     Route::post('/attendance/leaves/{leave}/approve-supervisor', [LeaveController::class, 'approveSupervisor'])->name('attendance.leaves.approve-supervisor');
     Route::post('/attendance/leaves/{leave}/approve-hrd', [LeaveController::class, 'approveHrd'])->name('attendance.leaves.approve-hrd');
@@ -144,6 +146,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/attendance/deductions', [DeductionAndCorrectionController::class, 'index'])->name('attendance.deductions');
     Route::get('/attendance/corrections/approvals', [DeductionAndCorrectionController::class, 'approvals'])->name('attendance.corrections.approvals');
     Route::post('/attendance/corrections', [DeductionAndCorrectionController::class, 'submitCorrection'])->name('attendance.corrections.store');
+    Route::put('/attendance/corrections/{attendanceCorrection}', [DeductionAndCorrectionController::class, 'updateCorrection'])->name('attendance.corrections.update');
+    Route::delete('/attendance/corrections/{attendanceCorrection}', [DeductionAndCorrectionController::class, 'destroyCorrection'])->name('attendance.corrections.destroy');
     Route::post('/attendance/corrections/{attendanceCorrection}/approve-supervisor', [DeductionAndCorrectionController::class, 'approveSupervisor'])->name('attendance.corrections.approve-supervisor');
     Route::post('/attendance/corrections/{attendanceCorrection}/approve-hrd', [DeductionAndCorrectionController::class, 'approveHrd'])->name('attendance.corrections.approve-hrd');
     Route::post('/attendance/corrections/{attendanceCorrection}/reject', [DeductionAndCorrectionController::class, 'reject'])->name('attendance.corrections.reject');
@@ -237,6 +241,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/gomsn/overtime/check-attendance', [OvertimeController::class, 'checkAttendance'])->name('gomsn.overtime.check-attendance');
     Route::post('/gomsn/overtime', [OvertimeController::class, 'store'])->name('gomsn.overtime.store');
     Route::put('/gomsn/overtime/{lembur}', [OvertimeController::class, 'update'])->name('gomsn.overtime.update');
+    Route::delete('/gomsn/overtime/{lembur}', [OvertimeController::class, 'destroy'])->name('gomsn.overtime.destroy');
     Route::post('/gomsn/overtime/{lembur}/approve', [OvertimeController::class, 'approve'])->name('gomsn.overtime.approve');
     Route::post('/gomsn/overtime/{lembur}/reject', [OvertimeController::class, 'reject'])->name('gomsn.overtime.reject');
     Route::post('/gomsn/overtime/{lembur}/pay', [OvertimeController::class, 'pay'])->name('gomsn.overtime.pay');

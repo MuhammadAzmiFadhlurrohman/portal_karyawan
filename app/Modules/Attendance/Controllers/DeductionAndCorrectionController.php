@@ -233,6 +233,59 @@ class DeductionAndCorrectionController extends Controller
         }
     }
 
+    public function updateCorrection(
+        Request $request,
+        AttendanceCorrection $attendanceCorrection,
+        DeductionService $deductionService,
+        LeaveService $leaveService
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($user && $user->hasRole(['super_admin', 'admin']), 403, 'Hanya Admin yang berwenang mengedit koreksi absensi.');
+
+        $validated = $request->validate([
+            'date' => ['required', 'date'],
+            'requested_status' => ['required', 'in:present,late'],
+            'requested_attendance_type' => ['required', 'in:office,field,remote'],
+            'requested_clock_in_time' => ['required', 'date_format:H:i'],
+            'requested_clock_out_time' => ['required', 'date_format:H:i'],
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+            'status' => ['required', 'in:pending_supervisor,pending_hrd,approved,rejected'],
+            'rejected_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $deductionService->updateCorrectionByAdmin($attendanceCorrection, $user, [
+                'date' => (string) $validated['date'],
+                'requested_status' => (string) $validated['requested_status'],
+                'requested_attendance_type' => (string) $validated['requested_attendance_type'],
+                'requested_clock_in_time' => (string) $validated['requested_clock_in_time'] . ':00',
+                'requested_clock_out_time' => (string) $validated['requested_clock_out_time'] . ':00',
+                'reason' => (string) $validated['reason'],
+                'status' => (string) $validated['status'],
+                'rejected_reason' => $validated['rejected_reason'] ?? null,
+            ], $leaveService);
+
+            return back()->with('status', 'Pengajuan koreksi absensi dan statusnya berhasil diperbarui oleh Admin.');
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['correction' => $e->getMessage()])->withInput();
+        }
+    }
+
+    public function destroyCorrection(
+        Request $request,
+        AttendanceCorrection $attendanceCorrection,
+        DeductionService $deductionService
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($user && $user->hasRole(['super_admin', 'admin']), 403, 'Hanya Admin yang berwenang menghapus koreksi absensi.');
+
+        $deductionService->deleteCorrectionByAdmin($attendanceCorrection, $user);
+
+        return back()->with('status', 'Pengajuan koreksi absensi berhasil dihapus oleh Admin.');
+    }
+
     public function lockPeriod(Request $request, DeductionService $deductionService): RedirectResponse
     {
         /** @var User $actor */

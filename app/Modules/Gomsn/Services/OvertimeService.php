@@ -135,7 +135,8 @@ class OvertimeService
         string $jamSelesai,
         string $alasan,
         ?string $jenisLembur,
-        User $actor
+        User $actor,
+        bool $bypassMaxDuration = false
     ): Lembur {
         if (empty(trim($alasan))) {
             throw new InvalidArgumentException('Alasan lembur wajib diisi.');
@@ -152,8 +153,8 @@ class OvertimeService
 
         $durasiMenit = (int) $start->diffInMinutes($end);
 
-        // Max 4 hours (240 minutes) per day
-        if ($durasiMenit > 240) {
+        // Max 4 hours (240 minutes) per day (kecuali admin penuh)
+        if (! $bypassMaxDuration && $durasiMenit > 240) {
             throw new Exception('Batas lembur per hari maksimal adalah 4 jam (240 menit).');
         }
 
@@ -413,5 +414,113 @@ class OvertimeService
         );
 
         return $lembur;
+    }
+
+    /**
+     * Override overtime status directly by Admin anytime (Atasan & Finance status).
+     */
+    public function applyAdminStatus(
+        Lembur $lembur,
+        User $actor,
+        string $targetStatus,
+        ?string $rejectionReason = null,
+        ?string $paymentReference = null
+    ): Lembur {
+        $oldValues = [
+            'status' => $lembur->status,
+            'approver_id' => $lembur->approver_id,
+            'paid_by' => $lembur->paid_by,
+            'payment_reference' => $lembur->payment_reference,
+            'rejection_reason' => $lembur->rejection_reason,
+        ];
+
+        $now = Carbon::now();
+
+        if ($targetStatus === 'pending') {
+            $lembur->status = 'pending';
+            $lembur->approver_id = null;
+            $lembur->approved_at = null;
+            $lembur->rejection_reason = null;
+            $lembur->paid_at = null;
+            $lembur->paid_by = null;
+            $lembur->payment_reference = null;
+            $lembur->is_reconciled = false;
+            $lembur->reconciliation_flag = null;
+            $lembur->actual_clockout_at = null;
+            $lembur->actual_diff_minutes = null;
+            $lembur->save();
+        } elseif ($targetStatus === 'approved_atasan') {
+            $lembur->status = 'approved_atasan';
+            $lembur->approver_id = $lembur->approver_id ?? $actor->id;
+            $lembur->approved_at = $lembur->approved_at ?? $now;
+            $lembur->rejection_reason = null;
+            $lembur->paid_at = null;
+            $lembur->paid_by = null;
+            $lembur->payment_reference = null;
+            $lembur->save();
+            $this->reconcileWithAttendance($lembur);
+        } elseif ($targetStatus === 'paid') {
+            $lembur->status = 'paid';
+            $lembur->approver_id = $lembur->approver_id ?? $actor->id;
+            $lembur->approved_at = $lembur->approved_at ?? $now;
+            $lembur->rejection_reason = null;
+            $lembur->paid_at = $lembur->paid_at ?? $now;
+            $lembur->paid_by = $lembur->paid_by ?? $actor->id;
+            $lembur->payment_reference = trim((string) $paymentReference) !== ''
+                ? trim((string) $paymentReference)
+                : ($lembur->payment_reference ?: 'PAY-ADM-' . $now->format('Ymd') . '-' . $lembur->id);
+            $lembur->save();
+            $this->reconcileWithAttendance($lembur);
+        } elseif ($targetStatus === 'rejected') {
+            $lembur->status = 'rejected';
+            $lembur->approver_id = $lembur->approver_id ?? $actor->id;
+            $lembur->approved_at = null;
+            $lembur->rejection_reason = trim((string) $rejectionReason) !== ''
+                ? trim((string) $rejectionReason)
+                : 'Ditolak oleh Admin.';
+            $lembur->paid_at = null;
+            $lembur->paid_by = null;
+            $lembur->payment_reference = null;
+            $lembur->save();
+        } else {
+            throw new InvalidArgumentException("Status lembur tidak valid: {$targetStatus}");
+        }
+
+        AuditLogger::record(
+            action: 'lembur.admin_status_override',
+            auditable: $lembur,
+            oldValues: $oldValues,
+            newValues: [
+                'status' => $lembur->status,
+                'payment_reference' => $lembur->payment_reference,
+                'rejection_reason' => $lembur->rejection_reason,
+            ],
+            reason: "Status lembur {$lembur->nomor_lembur} diubah menjadi {$lembur->status} oleh Admin {$actor->name}",
+            actorId: $actor->id
+        );
+
+        return $lembur;
+    }
+
+    /**
+     * Delete overtime request anytime by Admin.
+     */
+    public function deleteOvertime(Lembur $lembur, User $actor): void
+    {
+        AuditLogger::record(
+            action: 'lembur.deleted_by_admin',
+            auditable: $lembur,
+            oldValues: [
+                'nomor_lembur' => $lembur->nomor_lembur,
+                'user_id' => $lembur->user_id,
+                'tanggal' => $lembur->tanggal?->format('Y-m-d'),
+                'durasi_menit' => $lembur->durasi_menit,
+                'status' => $lembur->status,
+            ],
+            reason: "Pengajuan lembur {$lembur->nomor_lembur} dihapus oleh Admin {$actor->name}",
+            actorId: $actor->id
+        );
+
+        $lembur->delete();
     }
 }

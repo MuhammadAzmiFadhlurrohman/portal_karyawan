@@ -4,6 +4,7 @@
         $isFinance = $isFinance ?? false;
         $isHrd = $isHrd ?? false;
         $isSuperAdmin = $isSuperAdmin ?? false;
+        $isAdminOnly = $isAdminOnly ?? (auth()->user()?->hasRole(['super_admin', 'admin']) ?? false);
         $pendingLemburCount = $pendingLemburCount ?? 0;
         $selectedBulan = $selectedBulan ?? \Carbon\Carbon::now()->month;
         $selectedTahun = $selectedTahun ?? \Carbon\Carbon::now()->year;
@@ -47,17 +48,21 @@
             this.payModalOpen = true;
         },
         editModalOpen: false,
-        editData: { id: '', actionUrl: '', nomor_lembur: '', tanggal: '', jenis_lembur: 'Lembur', jam_mulai: '', jam_selesai: '', alasan: '' },
+        editData: { id: '', actionUrl: '', employee_name: '', nomor_lembur: '', tanggal: '', jenis_lembur: 'Lembur', jam_mulai: '', jam_selesai: '', alasan: '', status: 'pending', rejection_reason: '', payment_reference: '' },
         openEditModal(item) {
             this.editData = {
                 id: item.id,
                 actionUrl: '/gomsn/overtime/' + item.id,
+                employee_name: item.employee_name || '-',
                 nomor_lembur: item.nomor_lembur,
                 tanggal: item.tanggal_raw,
                 jenis_lembur: item.jenis_lembur || 'Lembur',
                 jam_mulai: item.jam_mulai_raw,
                 jam_selesai: item.jam_selesai_raw,
-                alasan: item.alasan
+                alasan: item.alasan,
+                status: item.status || 'pending',
+                rejection_reason: item.rejection_reason || '',
+                payment_reference: item.payment_reference || ''
             };
             this.editModalOpen = true;
         },
@@ -889,9 +894,9 @@
                             <span class="text-slate-800 font-medium">{{ ($alasanText !== '' && $alasanText !== '0') ? $alasanText : '-' }}</span>
                         </div>
 
-                        <!-- Row 4: Action Buttons (Hanya tampil jika ada aksi yang perlu dilakukan) -->
-                        @if ($showPayBtn || $showApproveBtns)
-                        <div class="pt-2.5 border-t border-slate-100 flex items-center gap-2">
+                        <!-- Row 4: Action Buttons (Tampil sesuai role atau Admin kapanpun) -->
+                        @if ($showPayBtn || $showApproveBtns || $isAdminOnly)
+                        <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-2">
                             @if ($showPayBtn)
                                 <button type="button" 
                                         @click="openPayModal({{ $item->id }}, '{{ $item->nomor_lembur }}', '{{ $item->user->name }}', {{ $uangLembur }})"
@@ -901,7 +906,7 @@
                             @endif
 
                             @if ($showApproveBtns)
-                                <form method="POST" action="{{ route('gomsn.overtime.approve', $item->id) }}" class="flex-1">
+                                <form method="POST" action="{{ route('gomsn.overtime.approve', $item->id) }}" class="flex-1 min-w-[100px]">
                                     @csrf
                                     <button type="submit" 
                                             class="w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer" 
@@ -909,12 +914,45 @@
                                         ✓ Setujui
                                     </button>
                                 </form>
-                                <form method="POST" action="{{ route('gomsn.overtime.reject', $item->id) }}" class="flex-1">
+                                <form method="POST" action="{{ route('gomsn.overtime.reject', $item->id) }}" class="flex-1 min-w-[100px]">
                                     @csrf
                                     <button type="submit" 
                                             class="w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition cursor-pointer" 
                                             onclick="return confirm('Tolak pengajuan lembur ini?')">
                                         ✕ Tolak
+                                    </button>
+                                </form>
+                            @endif
+
+                            @if ($isAdminOnly)
+                                @php
+                                    $editPayload = [
+                                        'id' => $item->id,
+                                        'employee_name' => $item->user?->name ?? '-',
+                                        'nomor_lembur' => $item->nomor_lembur,
+                                        'tanggal_raw' => \Carbon\Carbon::parse($item->tanggal)->format('Y-m-d'),
+                                        'jenis_lembur' => $item->jenis_lembur ?? 'Lembur',
+                                        'jam_mulai_raw' => \Carbon\Carbon::parse($item->jam_mulai)->format('H:i'),
+                                        'jam_selesai_raw' => \Carbon\Carbon::parse($item->jam_selesai)->format('H:i'),
+                                        'alasan' => $item->alasan ?? '',
+                                        'status' => $item->status === 'approved' ? 'approved_atasan' : $item->status,
+                                        'rejection_reason' => $item->rejection_reason ?? '',
+                                        'payment_reference' => $item->payment_reference ?? '',
+                                    ];
+                                @endphp
+                                <button type="button"
+                                        @click='openEditModal(@json($editPayload))'
+                                        class="flex-1 min-w-[90px] py-2 px-3 rounded-xl text-white font-bold text-xs shadow-xs transition cursor-pointer"
+                                        style="background-color: #d97706;">
+                                    Edit
+                                </button>
+                                <form method="POST" action="{{ route('gomsn.overtime.destroy', $item->id) }}" class="flex-1 min-w-[90px]" onsubmit="return confirm('Yakin ingin menghapus pengajuan lembur {{ $item->nomor_lembur }}?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                            class="w-full py-2 px-3 rounded-xl text-white font-bold text-xs shadow-xs transition cursor-pointer"
+                                            style="background-color: #e11d48;">
+                                        Hapus
                                     </button>
                                 </form>
                             @endif
@@ -1040,7 +1078,44 @@
                                         @endif
 
                                         @if ($item->status === 'paid')
-                                            <span class="text-[11px] text-slate-400 font-medium">Selesai</span>
+                                            <span class="text-[11px] text-emerald-700 font-semibold">Dibayar</span>
+                                        @elseif (in_array($item->status, ['approved_atasan', 'approved']) && ! $isFinance)
+                                            <span class="text-[11px] text-sky-700 font-semibold">Disetujui Atasan</span>
+                                        @elseif ($item->status === 'rejected')
+                                            <span class="text-[11px] text-rose-700 font-semibold">Ditolak</span>
+                                        @endif
+
+                                        @if ($isAdminOnly)
+                                            @php
+                                                $editPayloadDesktop = [
+                                                    'id' => $item->id,
+                                                    'employee_name' => $item->user?->name ?? '-',
+                                                    'nomor_lembur' => $item->nomor_lembur,
+                                                    'tanggal_raw' => \Carbon\Carbon::parse($item->tanggal)->format('Y-m-d'),
+                                                    'jenis_lembur' => $item->jenis_lembur ?? 'Lembur',
+                                                    'jam_mulai_raw' => \Carbon\Carbon::parse($item->jam_mulai)->format('H:i'),
+                                                    'jam_selesai_raw' => \Carbon\Carbon::parse($item->jam_selesai)->format('H:i'),
+                                                    'alasan' => $item->alasan ?? '',
+                                                    'status' => $item->status === 'approved' ? 'approved_atasan' : $item->status,
+                                                    'rejection_reason' => $item->rejection_reason ?? '',
+                                                    'payment_reference' => $item->payment_reference ?? '',
+                                                ];
+                                            @endphp
+                                            <button type="button"
+                                                    @click='openEditModal(@json($editPayloadDesktop))'
+                                                    class="px-2.5 py-1 rounded-lg text-white font-semibold text-[11px] shadow-xs transition cursor-pointer"
+                                                    style="background-color: #d97706;">
+                                                Edit
+                                            </button>
+                                            <form method="POST" action="{{ route('gomsn.overtime.destroy', $item->id) }}" class="inline" onsubmit="return confirm('Yakin ingin menghapus pengajuan lembur {{ $item->nomor_lembur }}?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit"
+                                                        class="px-2.5 py-1 rounded-lg text-white font-semibold text-[11px] shadow-xs transition cursor-pointer"
+                                                        style="background-color: #e11d48;">
+                                                    Hapus
+                                                </button>
+                                            </form>
                                         @endif
                                     </div>
                                 </td>
@@ -1124,6 +1199,109 @@
                 </form>
             </div>
         </div>
+
+        <!-- ============================================================== -->
+        <!-- MODAL EDIT & OVERRIDE STATUS LEMBUR (KHUSUS ADMIN)             -->
+        <!-- ============================================================== -->
+        @if ($isAdminOnly)
+        <div x-show="editModalOpen"
+             x-cloak
+             class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200"
+                 @click.outside="editModalOpen = false">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                            <span>Edit Lembur &amp; Status (Admin)</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">
+                            <span class="font-semibold text-slate-700" x-text="editData.employee_name"></span>
+                            &bull;
+                            <span class="font-mono" x-text="editData.nomor_lembur"></span>
+                        </p>
+                    </div>
+                    <button type="button" @click="editModalOpen = false" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+                </div>
+
+                <form :action="editData.actionUrl" method="POST" class="mt-4 space-y-3.5 text-xs">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Tanggal *</label>
+                            <input type="date" name="tanggal" x-model="editData.tanggal" required
+                                   class="w-full text-xs rounded-xl border border-slate-300 py-2 px-3 focus:ring-teal-500 focus:border-teal-500" />
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Jenis Lembur *</label>
+                            <select name="jenis_lembur" x-model="editData.jenis_lembur" required
+                                    class="w-full text-xs rounded-xl border border-slate-300 py-2 px-3 focus:ring-teal-500 focus:border-teal-500">
+                                <option value="Lembur">Lembur</option>
+                                <option value="Lembur Hari Kerja">Lembur Hari Kerja</option>
+                                <option value="Piket Hari Libur">Piket Hari Libur</option>
+                                <option value="Piket Hari Kerja">Piket Hari Kerja</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Jam Mulai *</label>
+                            <input type="time" name="jam_mulai" x-model="editData.jam_mulai" required
+                                   class="w-full text-xs rounded-xl border border-slate-300 py-2 px-3 focus:ring-teal-500 focus:border-teal-500 font-mono" />
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Jam Selesai *</label>
+                            <input type="time" name="jam_selesai" x-model="editData.jam_selesai" required
+                                   class="w-full text-xs rounded-xl border border-slate-300 py-2 px-3 focus:ring-teal-500 focus:border-teal-500 font-mono" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Alasan Lembur *</label>
+                        <textarea name="alasan" x-model="editData.alasan" rows="2" maxlength="255" required
+                                  class="w-full text-xs rounded-xl border border-slate-300 py-2 px-3 focus:ring-teal-500 focus:border-teal-500"></textarea>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                        <div>
+                            <label class="block font-bold text-amber-900 mb-1">Override Status Atasan &amp; Finance</label>
+                            <select name="status" x-model="editData.status"
+                                    class="w-full text-xs rounded-xl border border-amber-300 bg-white py-2 px-3 font-semibold text-slate-800 focus:ring-amber-500 focus:border-amber-500">
+                                <option value="pending">Menunggu Persetujuan Atasan (Pending)</option>
+                                <option value="approved_atasan">Disetujui Atasan (Menunggu Finance)</option>
+                                <option value="paid">Disetujui &amp; Dibayar Finance (Paid)</option>
+                                <option value="rejected">Ditolak Atasan (Rejected)</option>
+                            </select>
+                        </div>
+
+                        <div x-show="editData.status === 'paid'">
+                            <label class="block font-semibold text-slate-700 mb-1">Referensi Pembayaran (Opsional)</label>
+                            <input type="text" name="payment_reference" x-model="editData.payment_reference" placeholder="Otomatis jika dikosongkan"
+                                   class="w-full text-xs rounded-xl border border-slate-300 bg-white py-2 px-3 font-mono" />
+                        </div>
+
+                        <div x-show="editData.status === 'rejected'">
+                            <label class="block font-semibold text-slate-700 mb-1">Alasan Penolakan (Opsional)</label>
+                            <input type="text" name="rejection_reason" x-model="editData.rejection_reason" placeholder="Catatan penolakan"
+                                   class="w-full text-xs rounded-xl border border-slate-300 bg-white py-2 px-3" />
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                        <button type="button" @click="editModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition cursor-pointer" style="background-color: #0d9488;">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        @endif
 
     </div>
 
