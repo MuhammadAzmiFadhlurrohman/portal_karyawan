@@ -196,4 +196,32 @@ class PersonalScheduleAndShiftSwapTest extends TestCase
                 ->exists()
         );
     }
+
+    public function test_user_id_4_sees_jadwal_piket_menu_and_has_schedule_management_features(): void
+    {
+        $user4 = User::findOrFail(4);
+        // Strip atasan_teknik / manager_teknisi roles so we specifically prove user_id 4 gets access
+        $user4->syncRoles(['karyawan']);
+
+        $this->assertTrue($user4->isAtasanTeknik());
+
+        $listResponse = $this->actingAs($user4)->get(route('attendance.schedules'));
+        $listResponse->assertOk();
+        $listResponse->assertSee('Jadwal Piket');
+        $listResponse->assertSee('Kelola Periode Bulan');
+
+        $monthResponse = $this->actingAs($user4)->get(route('attendance.schedules', [
+            'view' => 'month',
+            'year' => 2026,
+            'month' => 11,
+        ]));
+        $monthResponse->assertOk();
+        $monthResponse->assertSee('Atur Jadwal Piket');
+        $monthResponse->assertSee('Upload Excel / CSV');
+
+        $this->actingAs($user4)->get(route('attendance.schedules.template', [
+            'year' => 2026,
+            'month' => 11,
+        ]))->assertOk();
+    }
 }
