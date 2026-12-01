@@ -198,19 +198,19 @@
             <!-- Desktop Table View (hidden md:block) -->
             <div class="hidden md:block overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
+                    <table class="w-full text-left border-collapse text-sm">
                         <thead>
-                            <tr class="bg-slate-50/90 border-b border-slate-200/80 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                                <th class="py-3.5 px-4">Karyawan</th>
-                                <th class="py-3.5 px-3">Jenis Pengajuan</th>
-                                <th class="py-3.5 px-3">Periode &amp; Durasi</th>
-                                <th class="py-3.5 px-3">Alasan</th>
-                                <th class="py-3.5 px-3">Lampiran / Bukti</th>
-                                <th class="py-3.5 px-3">Status</th>
-                                <th class="py-3.5 px-4 text-right">Aksi</th>
+                            <tr class="bg-slate-50/90 border-b border-slate-200/80 text-slate-600 font-bold uppercase tracking-wider text-xs">
+                                <th class="py-4 px-4">Karyawan</th>
+                                <th class="py-4 px-3.5">Jenis Pengajuan</th>
+                                <th class="py-4 px-3.5">Periode &amp; Durasi</th>
+                                <th class="py-4 px-3.5">Alasan</th>
+                                <th class="py-4 px-3.5">Lampiran / Bukti</th>
+                                <th class="py-4 px-3.5">Status</th>
+                                <th class="py-4 px-4 text-right">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white">
+                        <tbody class="divide-y divide-slate-100 bg-white text-sm">
                             @foreach ($leaves as $item)
                                 @php
                                     $emp = $item->user;
@@ -218,9 +218,9 @@
                                 @endphp
                                 <tr class="hover:bg-slate-50/70 transition">
                                     <!-- Karyawan -->
-                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                    <td class="py-4 px-4 whitespace-nowrap">
                                         <div class="flex items-center gap-3">
-                                            <div class="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 text-[#155E63] font-black flex items-center justify-center text-xs shrink-0 overflow-hidden shadow-2xs">
+                                            <div class="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 text-[#155E63] font-black flex items-center justify-center text-xs shrink-0 overflow-hidden shadow-2xs">
                                                 @if ($emp?->avatar_url)
                                                     <img src="{{ $emp->avatar_url }}" alt="" class="w-full h-full object-cover">
                                                 @else
@@ -228,11 +228,11 @@
                                                 @endif
                                             </div>
                                             <div>
-                                                <div class="font-bold text-slate-900 flex items-center gap-1.5">
+                                                <div class="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
                                                     <span>{{ $emp?->name }}</span>
-                                                    <span class="text-[11px] font-mono text-slate-400">({{ $emp?->employee_code }})</span>
+                                                    <span class="text-xs font-mono text-slate-400">({{ $emp?->employee_code }})</span>
                                                 </div>
-                                                <div class="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                                                <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
                                                     <span class="font-semibold text-teal-700">{{ $emp?->division ?? '-' }}</span>
                                                     <span>&bull;</span>
                                                     <span>{{ $item->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}</span>
@@ -242,19 +242,19 @@
                                     </td>
 
                                     <!-- Jenis Pengajuan -->
-                                    <td class="py-3.5 px-3 whitespace-nowrap">
+                                    <td class="py-4 px-3.5 whitespace-nowrap">
                                         @if ($item->leave_type === 'annual')
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
                                                 Cuti Tahunan
                                             </span>
                                         @elseif ($item->leave_type === 'sick')
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                                 Cuti Sakit
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
                                                 Izin Khusus
                                             </span>
@@ -262,75 +262,75 @@
                                     </td>
 
                                     <!-- Periode & Durasi -->
-                                    <td class="py-3.5 px-3 whitespace-nowrap">
-                                        <div class="font-bold text-slate-800 flex items-center gap-1.5 text-xs">
-                                            <svg class="w-3.5 h-3.5 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    <td class="py-4 px-3.5 whitespace-nowrap">
+                                        <div class="font-bold text-slate-800 flex items-center gap-1.5 text-sm">
+                                            <svg class="w-4 h-4 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                             <span>{{ $item->start_date->format('d M') }} &mdash; {{ $item->end_date->format('d M Y') }}</span>
                                         </div>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200/80 text-[10px] font-bold">
+                                        <span class="inline-block mt-1 px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200/80 text-xs font-bold">
                                             {{ $item->working_days }} Hari Kerja
                                         </span>
                                     </td>
 
                                     <!-- Alasan Pengajuan -->
-                                    <td class="py-3.5 px-3 max-w-xs">
-                                        <p class="text-slate-700 text-xs leading-snug line-clamp-2" title="{{ $item->reason }}">
+                                    <td class="py-4 px-3.5 max-w-xs">
+                                        <p class="text-slate-700 text-sm leading-snug line-clamp-2" title="{{ $item->reason }}">
                                             "{{ $item->reason }}"
                                         </p>
                                     </td>
 
                                     <!-- Lampiran / Bukti -->
-                                    <td class="py-3.5 px-3 whitespace-nowrap">
+                                    <td class="py-4 px-3.5 whitespace-nowrap">
                                         @if ($item->attachment_path)
                                             <a href="{{ route('attendance.leaves.attachment', $item) }}" 
                                                target="_blank" 
-                                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-teal-50 hover:bg-teal-100/80 text-teal-700 font-bold border border-teal-200 text-[11px] transition">
+                                               class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-teal-50 hover:bg-teal-100/80 text-teal-700 font-bold border border-teal-200 text-xs transition">
                                                 <svg class="w-3.5 h-3.5 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
                                                 <span>Bukti Surat &rarr;</span>
                                             </a>
                                         @else
-                                            <span class="text-slate-400 text-[11px] italic">Tidak ada lampiran</span>
+                                            <span class="text-slate-400 text-xs italic">Tidak ada lampiran</span>
                                         @endif
                                     </td>
 
                                     <!-- Status -->
-                                    <td class="py-3.5 px-3 whitespace-nowrap">
+                                    <td class="py-4 px-3.5 whitespace-nowrap">
                                         @if ($isPending)
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                                 {{ $item->status === 'pending_supervisor' ? 'Menunggu Atasan' : 'Menunggu HRD' }}
                                             </span>
                                         @elseif ($item->status === 'approved')
                                             <div>
-                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
-                                                    <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+                                                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                                     Disetujui HRD
                                                 </span>
-                                                <div class="text-[10px] text-slate-500 mt-0.5">
+                                                <div class="text-[11px] text-slate-500 mt-1">
                                                     {{ $item->hrdApprover?->name ?? 'HRD' }} &bull; {{ $item->hrd_approved_at?->translatedFormat('d M Y') ?? '-' }}
                                                 </div>
                                             </div>
                                         @elseif ($item->status === 'rejected')
                                             <div>
-                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-300">
-                                                    <svg class="w-3 h-3 text-rose-600" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-800 border border-rose-300">
+                                                    <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                                                     Ditolak
                                                 </span>
                                                 @if ($item->rejected_reason)
-                                                    <div class="text-[10px] text-rose-600 italic max-w-[150px] truncate mt-0.5" title="{{ $item->rejected_reason }}">
+                                                    <div class="text-[11px] text-rose-600 italic max-w-[160px] truncate mt-1" title="{{ $item->rejected_reason }}">
                                                         "{{ $item->rejected_reason }}"
                                                     </div>
                                                 @endif
                                             </div>
                                         @else
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
                                                 {{ ucfirst($item->status) }}
                                             </span>
                                         @endif
                                     </td>
 
                                     <!-- Aksi -->
-                                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                    <td class="py-4 px-4 text-right whitespace-nowrap">
                                         @php
                                             $leaveEditPayload = $isAdminOnly ? [
                                                 'id' => $item->id,

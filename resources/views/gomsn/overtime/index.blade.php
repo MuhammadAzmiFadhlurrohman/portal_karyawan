@@ -983,20 +983,20 @@
             <!-- 2. DESKTOP VIEW: Tabel Rincian Lembur (hidden sm:block) -->
             <div class="hidden sm:block bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
+                    <table class="w-full text-left border-collapse text-sm">
                         <thead>
-                            <tr class="text-slate-400 font-bold uppercase tracking-wider text-[11px] bg-slate-50/70 border-b border-slate-200/80">
-                                <th class="py-3.5 px-4 text-center w-12">NO</th>
-                                <th class="py-3.5 px-4">TANGGAL</th>
-                                <th class="py-3.5 px-4">JENIS</th>
-                                <th class="py-3.5 px-4">JAM</th>
-                                <th class="py-3.5 px-4">DURASI</th>
-                                <th class="py-3.5 px-4">ALASAN</th>
-                                <th class="py-3.5 px-4 text-right">UANG LEMBUR</th>
-                                <th class="py-3.5 px-4 text-center">AKSI</th>
+                            <tr class="text-slate-500 font-bold uppercase tracking-wider text-xs bg-slate-50/80 border-b border-slate-200/80">
+                                <th class="py-4 px-4 text-center w-14">NO</th>
+                                <th class="py-4 px-4">TANGGAL</th>
+                                <th class="py-4 px-4">JENIS</th>
+                                <th class="py-4 px-4">JAM</th>
+                                <th class="py-4 px-4">DURASI</th>
+                                <th class="py-4 px-4">ALASAN</th>
+                                <th class="py-4 px-4 text-right">UANG LEMBUR</th>
+                                <th class="py-4 px-4 text-center">AKSI</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white text-slate-700">
+                        <tbody class="divide-y divide-slate-100 bg-white text-slate-700 text-sm">
                             @forelse ($lemburList as $idx => $item)
                             @php
                                 $hours = floor($item->durasi_menit / 60);
@@ -1006,53 +1006,53 @@
                             @endphp
                             <tr id="lembur-{{ $item->id }}" data-lembur-row="{{ $item->id }}" class="hover:bg-slate-50/70 transition-colors scroll-mt-28">
                                 <!-- NO -->
-                                <td class="py-3.5 px-4 text-center font-bold text-slate-800">
+                                <td class="py-4 px-4 text-center font-bold text-slate-800 text-sm">
                                     {{ $idx + 1 }}
                                 </td>
 
                                 <!-- TANGGAL -->
-                                <td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-800">
+                                <td class="py-4 px-4 whitespace-nowrap font-semibold text-slate-800 text-sm">
                                     <span>{{ \Carbon\Carbon::parse($item->tanggal)->translatedFormat('j F Y') }}</span>
-                                    <span class="block text-[10px] text-slate-400 font-mono">{{ $item->nomor_lembur }}</span>
+                                    <span class="block text-xs text-slate-400 font-mono mt-0.5">{{ $item->nomor_lembur }}</span>
                                 </td>
 
                                 <!-- JENIS -->
-                                <td class="py-3.5 px-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-600 border border-blue-200">
+                                <td class="py-4 px-4 whitespace-nowrap">
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 border border-blue-200">
                                         {{ $item->jenis_lembur ?? 'Lembur' }}
                                     </span>
                                 </td>
 
                                 <!-- JAM -->
-                                <td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-800">
+                                <td class="py-4 px-4 whitespace-nowrap font-medium text-slate-800 text-sm">
                                     {{ \Carbon\Carbon::parse($item->jam_mulai)->format('H:i') }} - {{ \Carbon\Carbon::parse($item->jam_selesai)->format('H:i') }}
                                 </td>
 
                                 <!-- DURASI -->
-                                <td class="py-3.5 px-4 whitespace-nowrap text-slate-600">
+                                <td class="py-4 px-4 whitespace-nowrap text-slate-600 text-sm">
                                     {{ $durasiStr }}
                                 </td>
 
                                 <!-- ALASAN -->
-                                <td class="py-3.5 px-4 max-w-xs">
+                                <td class="py-4 px-4 max-w-xs text-sm">
                                     <p class="truncate text-slate-700" title="{{ $item->alasan }}">
                                         {{ $item->alasan }}
                                     </p>
                                 </td>
 
                                 <!-- UANG LEMBUR (Persis Gambar 2) -->
-                                <td class="py-3.5 px-4 text-right whitespace-nowrap font-bold text-blue-600 text-xs sm:text-sm">
+                                <td class="py-4 px-4 text-right whitespace-nowrap font-bold text-blue-600 text-sm sm:text-base">
                                     Rp {{ number_format($uangLembur, 0, ',', '.') }}
                                 </td>
 
                                 <!-- AKSI APPROVAL / BAYAR / EDIT -->
-                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                    <div class="flex items-center justify-center gap-1.5">
+                                <td class="py-4 px-4 text-center whitespace-nowrap">
+                                    <div class="flex items-center justify-center gap-2">
                                         <!-- Finance Pay Button -->
                                         @if ($isFinance && in_array($item->status, ['approved_atasan', 'approved']))
                                             <button type="button" 
                                                     @click="openPayModal({{ $item->id }}, '{{ $item->nomor_lembur }}', '{{ $item->user->name }}', {{ $uangLembur }})"
-                                                    class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-xs transition cursor-pointer">
+                                                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition cursor-pointer">
                                                 Bayar
                                             </button>
                                         @endif
@@ -1062,7 +1062,7 @@
                                             <form method="POST" action="{{ route('gomsn.overtime.approve', $item->id) }}" class="inline">
                                                 @csrf
                                                 <button type="submit" 
-                                                        class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold text-[11px] shadow-xs transition cursor-pointer" 
+                                                        class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs shadow-xs transition cursor-pointer" 
                                                         onclick="return confirm('Setujui pengajuan lembur ini?')">
                                                     Setujui
                                                 </button>
@@ -1070,7 +1070,7 @@
                                             <form method="POST" action="{{ route('gomsn.overtime.reject', $item->id) }}" class="inline">
                                                 @csrf
                                                 <button type="submit" 
-                                                        class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-[11px] transition cursor-pointer" 
+                                                        class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs transition cursor-pointer" 
                                                         onclick="return confirm('Tolak pengajuan lembur ini?')">
                                                     Tolak
                                                 </button>
@@ -1078,13 +1078,13 @@
                                         @endif
 
                                         @if ($item->status === 'paid')
-                                            <span class="text-[11px] text-emerald-700 font-semibold">Dibayar</span>
+                                            <span class="text-xs text-emerald-700 font-semibold">Dibayar</span>
                                         @elseif (in_array($item->status, ['approved_atasan', 'approved']) && ! $isFinance)
-                                            <span class="text-[11px] text-sky-700 font-semibold">Disetujui Atasan</span>
+                                            <span class="text-xs text-sky-700 font-semibold">Disetujui Atasan</span>
                                         @elseif ($item->status === 'rejected')
-                                            <span class="text-[11px] text-rose-700 font-semibold">Ditolak</span>
+                                            <span class="text-xs text-rose-700 font-semibold">Ditolak</span>
                                         @elseif ($isAdminOnly && $item->status === 'pending')
-                                            <span class="text-[11px] text-amber-700 font-semibold">Menunggu</span>
+                                            <span class="text-xs text-amber-700 font-semibold">Menunggu</span>
                                         @endif
 
                                         @if ($isAdminOnly)
@@ -1105,7 +1105,7 @@
                                             @endphp
                                             <button type="button"
                                                     @click='openEditModal(@json($editPayloadDesktop))'
-                                                    class="px-2.5 py-1 rounded-lg text-white font-semibold text-[11px] shadow-xs transition cursor-pointer"
+                                                    class="px-3 py-1.5 rounded-lg text-white font-semibold text-xs shadow-xs transition cursor-pointer"
                                                     style="background-color: #d97706;">
                                                 Edit
                                             </button>
@@ -1113,7 +1113,7 @@
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit"
-                                                        class="px-2.5 py-1 rounded-lg text-white font-semibold text-[11px] shadow-xs transition cursor-pointer"
+                                                        class="px-3 py-1.5 rounded-lg text-white font-semibold text-xs shadow-xs transition cursor-pointer"
                                                         style="background-color: #e11d48;">
                                                     Hapus
                                                 </button>
@@ -1124,7 +1124,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="8" class="p-8 text-center text-slate-400 text-xs">
+                                <td colspan="8" class="p-8 text-center text-slate-400 text-sm">
                                     <div class="max-w-sm mx-auto space-y-2.5">
                                         <p>Tidak ada data rincian lembur untuk periode yang dipilih.</p>
                                         @if ((! $isAtasan && ! $isFinance && ! $isSuperAdmin && ! $isHrd) || ($viewMode === 'saya'))
