@@ -1969,7 +1969,10 @@
                 $hasSubuhInPrint = false;
                 $hasVisitSoreangInPrint = false;
                 $hasWeekdayPiketInPrint = false;
+                $hasCustomInPrint = false;
+                $printCustomEntries = [];
                 $printCellColors = [];
+                $printCellTexts = [];
 
                 foreach ($users as $u) {
                     $userSchedMap = ($schedulesByUser->get($u->id) ?? collect())->keyBy(fn ($s) => \Carbon\Carbon::parse($s->date)->toDateString());
@@ -1977,17 +1980,37 @@
                         $dt = $dInfo['date'];
                         $sched = $userSchedMap->get($dt);
                         $shiftCode = strtoupper(trim((string) ($sched?->shift?->code ?? '')));
+                        $isCustomShift = $sched && ($shiftCode === 'CUST' || ! empty($sched->custom_start_time) || ! empty($sched->custom_end_time));
 
                         $isActiveCell = $sched && $shiftCode !== '' && $shiftCode !== 'L' && (
                             $sched->is_locked
                             || ($sched->shift && $sched->shift->is_piket)
+                            || $isCustomShift
                             || in_array($shiftCode, ['S', 'SB', 'BJ', 'PK', 'PA'], true)
                             || $dInfo['isWeekend']
                         );
 
                         $cellBg = null;
+                        $cellText = null;
                         if ($isActiveCell) {
-                            if ($shiftCode === 'SB') {
+                            if ($isCustomShift) {
+                                $cellBg = '#db2777';
+                                $cellText = 'C';
+                                $hasCustomInPrint = true;
+
+                                $custName = trim((string) ($sched->notes ?? ''));
+                                if ($custName === '' || strcasecmp($custName, 'Custom') === 0) {
+                                    $custName = 'Custom';
+                                }
+                                $cStart = $sched->custom_start_time ? substr((string) $sched->custom_start_time, 0, 5) : '08:00';
+                                $cEnd = $sched->custom_end_time ? substr((string) $sched->custom_end_time, 0, 5) : '17:00';
+                                $printCustomEntries[] = [
+                                    'user' => $u->name,
+                                    'day' => $dInfo['day'],
+                                    'name' => $custName,
+                                    'hours' => "{$cStart}–{$cEnd}",
+                                ];
+                            } elseif ($shiftCode === 'SB') {
                                 $cellBg = '#0284c7';
                                 $hasSubuhInPrint = true;
                             } elseif ($shiftCode === 'BJ') {
@@ -2006,6 +2029,7 @@
                         }
 
                         $printCellColors[$u->id][$dt] = $cellBg;
+                        $printCellTexts[$u->id][$dt] = $cellText;
                     }
                 }
             @endphp
@@ -2214,6 +2238,12 @@
                             <span>Piket Hari Kerja</span>
                         </div>
                     @endif
+                    @if ($hasCustomInPrint)
+                        <div class="piket-print-legend-item">
+                            <span class="piket-print-swatch" style="background-color: #db2777;"></span>
+                            <span>Custom (CUST)</span>
+                        </div>
+                    @endif
                     <div class="piket-print-legend-item">
                         <span class="piket-print-swatch" style="background-color: #1d4ed8;"></span>
                         <span>Piket Sabtu</span>
@@ -2250,8 +2280,9 @@
                                 @foreach ($daysData as $dInfo)
                                     @php
                                         $cellBg = $printCellColors[$u->id][$dInfo['date']] ?? null;
+                                        $cellTxt = $printCellTexts[$u->id][$dInfo['date']] ?? null;
                                     @endphp
-                                    <td style="padding: 0; background-color: {{ $cellBg ?? '#ffffff' }};"></td>
+                                    <td style="padding: 0; background-color: {{ $cellBg ?? '#ffffff' }}; text-align: center; vertical-align: middle; font-size: 8px; font-weight: 800; color: #ffffff;">{{ $cellTxt ?? '' }}</td>
                                 @endforeach
                             </tr>
                         @empty
@@ -2263,6 +2294,17 @@
                         @endforelse
                     </tbody>
                 </table>
+
+                @if (! empty($printCustomEntries))
+                    <div style="margin-top: 8px; padding: 6px 10px; border: 1px solid #fbcfe8; background-color: #fdf2f8; border-radius: 6px; font-size: 9.5px; color: #831843; line-height: 1.45;">
+                        <strong style="color: #9d174d; margin-right: 6px;">Detail Shift Custom (CUST):</strong>
+                        @foreach ($printCustomEntries as $cIdx => $cItem)
+                            <span>
+                                <strong>{{ $cItem['user'] }}</strong> (Tgl {{ $cItem['day'] }}: {{ $cItem['name'] }}, {{ $cItem['hours'] }})@if ($cIdx < count($printCustomEntries) - 1) &bull; @endif
+                            </span>
+                        @endforeach
+                    </div>
+                @endif
 
                 <!-- Footer Metadata & Signatures -->
                 <div class="piket-print-footer">

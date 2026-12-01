@@ -644,5 +644,19 @@ class AdminScheduleManagementTest extends TestCase
         $matrixResponse->assertSee('Backup NOC Malam', false);
         $matrixResponse->assertSee('19:30', false);
         $matrixResponse->assertSee('03:00', false);
+
+        $printResponse = $this->actingAs($this->admin)->get(route('attendance.schedules', [
+            'view' => 'month',
+            'year' => 2026,
+            'month' => 12,
+            'division' => 'teknik_bandung',
+        ]));
+
+        $printResponse->assertOk();
+        $printResponse->assertSee('Custom (CUST)');
+        $printResponse->assertSee('Detail Shift Custom (CUST):');
+        $printResponse->assertSee('Backup NOC Malam');
+        $printResponse->assertSee('19:30–03:00');
+        $printResponse->assertSee('#db2777', false);
     }
 }
