@@ -817,111 +817,110 @@
                     @php
                         $hours = floor($item->durasi_menit / 60);
                         $mins = $item->durasi_menit % 60;
-                        $durasiStr = "{$hours} jam " . sprintf('%02d mnt', $mins);
+                        $durasiStr = "{$hours}j " . sprintf('%02dm', $mins);
                         $uangLembur = (int) $item->nominal;
+                        $showPayBtn = $isFinance && in_array($item->status, ['approved_atasan', 'approved']);
+                        $showApproveBtns = ($isSuperAdmin || $isAtasan) && ! $isHrd && ! auth()->user()->hasRole('ceo') && $item->status === 'pending' && $item->user_id !== auth()->id();
+                        $alasanText = trim((string) ($item->alasan ?? ''));
                     @endphp
-                    <div id="lembur-card-{{ $item->id }}" data-lembur-row="{{ $item->id }}" class="bg-white rounded-2xl border border-slate-200 border-l-[6px]! border-l-[#0f766e]! shadow-xs hover:shadow-md p-4 sm:p-5 space-y-3.5 transition-all overflow-hidden scroll-mt-28" style="border-left: 6px solid #0f766e !important;">
-                        <!-- Top Header: Tanggal Lembur -->
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-[#0f766e] flex flex-col items-center justify-center font-bold shrink-0 shadow-2xs">
-                                <span class="leading-none text-base font-black">{{ \Carbon\Carbon::parse($item->tanggal)->format('d') }}</span>
-                                <span class="text-[10px] uppercase font-black tracking-wider text-teal-700 mt-0.5">{{ \Carbon\Carbon::parse($item->tanggal)->translatedFormat('M') }}</span>
+                    <div id="lembur-card-{{ $item->id }}" data-lembur-row="{{ $item->id }}" class="bg-white rounded-2xl border border-slate-200/90 border-l-4 border-l-teal-600 shadow-xs p-3.5 space-y-2.5 transition-all overflow-hidden scroll-mt-28">
+                        <!-- Row 1: Tanggal (Kiri) & Status Badge (Kanan) -->
+                        <div class="flex items-start justify-between gap-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200/80 text-teal-700 flex flex-col items-center justify-center shrink-0">
+                                    <span class="leading-none text-sm font-black">{{ \Carbon\Carbon::parse($item->tanggal)->format('d') }}</span>
+                                    <span class="text-[9px] uppercase font-bold tracking-wider text-teal-600 mt-0.5">{{ \Carbon\Carbon::parse($item->tanggal)->translatedFormat('M') }}</span>
+                                </div>
+                                <div class="min-w-0">
+                                    <span class="text-[13px] font-bold text-slate-900 block truncate leading-tight">
+                                        {{ \Carbon\Carbon::parse($item->tanggal)->translatedFormat('l, j M Y') }}
+                                    </span>
+                                    <span class="text-[11px] text-slate-500 font-medium block truncate mt-0.5">
+                                        {{ $item->jenis_lembur ?? 'Lembur' }}@if($item->nomor_lembur) &bull; <span class="font-mono text-[10px]">{{ $item->nomor_lembur }}</span>@endif
+                                    </span>
+                                </div>
                             </div>
-                            <div class="min-w-0">
-                                <span class="text-sm font-bold text-slate-900 block truncate leading-tight">
-                                    {{ \Carbon\Carbon::parse($item->tanggal)->translatedFormat('l, j F Y') }}
-                                </span>
-                            </div>
-                        </div>
 
-                        <!-- Time & Duration Pill -->
-                        <div class="flex items-center justify-between bg-slate-50/90 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs shadow-2xs">
-                            <div class="flex items-center gap-2 text-slate-700">
-                                <svg class="w-4 h-4 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                </svg>
-                                <span class="font-bold text-slate-800 text-[13px]">
-                                    {{ \Carbon\Carbon::parse($item->jam_mulai)->format('H:i') }} &ndash; {{ \Carbon\Carbon::parse($item->jam_selesai)->format('H:i') }}
-                                </span>
-                            </div>
-                            <span class="font-extrabold text-slate-800 bg-white border border-slate-200 shadow-2xs px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1">
-                                <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                {{ $durasiStr }}
-                            </span>
-                        </div>
-
-                        <!-- Alasan Section with Note Border -->
-                        <div class="border border-slate-200 bg-slate-50/70 rounded-xl p-3 space-y-1.5 shadow-2xs">
-                            <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
-                                </svg>
-                                <span>Alasan Lembur</span>
-                            </span>
-                            <div class="text-slate-800 text-[13px] leading-relaxed break-words font-medium">
-                                {{ $item->alasan }}
-                            </div>
-                        </div>
-
-                        <!-- Status & Action Footer -->
-                        <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-2 flex-wrap">
-                            <!-- Status Badge with Stronger Border -->
-                            <div>
+                            <div class="shrink-0">
                                 @if ($item->status === 'paid')
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border-2 border-emerald-300 shadow-2xs">
-                                        <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Selesai Dibayar</span>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        <span>Dibayar</span>
                                     </span>
                                 @elseif ($item->status === 'approved_atasan' || $item->status === 'approved')
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-sky-700 border-2 border-sky-300 shadow-2xs">
-                                        <svg class="w-3.5 h-3.5 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                                        <svg class="w-3 h-3 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                         <span>Disetujui Atasan</span>
                                     </span>
                                 @elseif ($item->status === 'rejected')
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border-2 border-rose-300 shadow-2xs">
-                                        <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <svg class="w-3 h-3 text-rose-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                                         <span>Ditolak</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border-2 border-amber-300 shadow-2xs">
-                                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                                        <span>Menunggu Approval</span>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                        <span>Menunggu</span>
                                     </span>
                                 @endif
                             </div>
-
-                            <!-- Action Buttons -->
-                            <div class="flex items-center gap-2 ml-auto">
-                                <!-- Finance Pay Button -->
-                                @if ($isFinance && in_array($item->status, ['approved_atasan', 'approved']))
-                                    <button type="button" 
-                                            @click="openPayModal({{ $item->id }}, '{{ $item->nomor_lembur }}', '{{ $item->user->name }}', {{ $uangLembur }})"
-                                            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition cursor-pointer">
-                                        Bayar Lembur
-                                    </button>
-                                @endif
-
-                                <!-- Atasan Approval Button (HRD & CEO tidak melakukan approve) -->
-                                @if (($isSuperAdmin || $isAtasan) && ! $isHrd && ! auth()->user()->hasRole('ceo') && $item->status === 'pending' && $item->user_id !== auth()->id())
-                                    <form method="POST" action="{{ route('gomsn.overtime.approve', $item->id) }}" class="inline">
-                                        @csrf
-                                        <button type="submit" 
-                                                class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer" 
-                                                onclick="return confirm('Setujui pengajuan lembur ini?')">
-                                            Setujui
-                                        </button>
-                                    </form>
-                                    <form method="POST" action="{{ route('gomsn.overtime.reject', $item->id) }}" class="inline">
-                                        @csrf
-                                        <button type="submit" 
-                                                class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition cursor-pointer" 
-                                                onclick="return confirm('Tolak pengajuan lembur ini?')">
-                                            Tolak
-                                        </button>
-                                    </form>
-                                @endif
-                            </div>
                         </div>
+
+                        <!-- Row 2: Jam, Durasi & Nominal Uang Lembur -->
+                        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 text-xs">
+                            <div class="flex items-center gap-2 min-w-0 text-slate-700">
+                                <svg class="w-3.5 h-3.5 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                <span class="font-bold text-slate-800 whitespace-nowrap">
+                                    {{ \Carbon\Carbon::parse($item->jam_mulai)->format('H:i') }} &ndash; {{ \Carbon\Carbon::parse($item->jam_selesai)->format('H:i') }}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200/80 text-[11px] font-bold text-slate-600 whitespace-nowrap">
+                                    {{ $durasiStr }}
+                                </span>
+                            </div>
+                            <span class="font-extrabold text-teal-700 font-mono text-xs whitespace-nowrap shrink-0">
+                                Rp {{ number_format($uangLembur, 0, ',', '.') }}
+                            </span>
+                        </div>
+
+                        <!-- Row 3: Alasan Lembur -->
+                        <div class="px-0.5 text-xs text-slate-600 leading-relaxed break-words">
+                            <span class="font-bold text-slate-500">Alasan:</span>
+                            <span class="text-slate-800 font-medium">{{ ($alasanText !== '' && $alasanText !== '0') ? $alasanText : '-' }}</span>
+                        </div>
+
+                        <!-- Row 4: Action Buttons (Hanya tampil jika ada aksi yang perlu dilakukan) -->
+                        @if ($showPayBtn || $showApproveBtns)
+                        <div class="pt-2.5 border-t border-slate-100 flex items-center gap-2">
+                            @if ($showPayBtn)
+                                <button type="button" 
+                                        @click="openPayModal({{ $item->id }}, '{{ $item->nomor_lembur }}', '{{ $item->user->name }}', {{ $uangLembur }})"
+                                        class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition cursor-pointer">
+                                    Bayar Lembur
+                                </button>
+                            @endif
+
+                            @if ($showApproveBtns)
+                                <form method="POST" action="{{ route('gomsn.overtime.approve', $item->id) }}" class="flex-1">
+                                    @csrf
+                                    <button type="submit" 
+                                            class="w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition cursor-pointer" 
+                                            onclick="return confirm('Setujui pengajuan lembur ini?')">
+                                        ✓ Setujui
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('gomsn.overtime.reject', $item->id) }}" class="flex-1">
+                                    @csrf
+                                    <button type="submit" 
+                                            class="w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition cursor-pointer" 
+                                            onclick="return confirm('Tolak pengajuan lembur ini?')">
+                                        ✕ Tolak
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                        @endif
                     </div>
                 @empty
                     <div class="p-8 text-center bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
