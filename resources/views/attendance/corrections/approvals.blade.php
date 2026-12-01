@@ -302,25 +302,25 @@
                                             Hapus
                                         </button>
                                     </form>
-                                @endif
-
-                                <button type="button" 
-                                        @click="rejectActionUrl = '{{ route('attendance.corrections.reject', $c) }}'; rejectModalOpen = true;"
-                                        class="px-4 py-2 rounded-xl border border-rose-200 text-rose-700 bg-rose-50/50 hover:bg-rose-100 text-xs font-semibold transition active:scale-[0.98]">
-                                    Tolak Pengajuan
-                                </button>
-
-                                <form method="POST" action="{{ route('attendance.corrections.approve-supervisor', $c) }}" 
-                                      onsubmit="return confirm('Apakah Anda yakin ingin menyetujui koreksi absensi ini? Data absensi karyawan akan langsung diperbarui sesuai waktu yang diajukan.');">
-                                    @csrf
-                                    <button type="submit" 
-                                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#155E63] hover:bg-[#114b4f] text-white text-xs font-semibold transition shadow-xs active:scale-[0.98]">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                                        </svg>
-                                        <span>Setujui &amp; Perbarui Absen</span>
+                                @else
+                                    <button type="button" 
+                                            @click="rejectActionUrl = '{{ route('attendance.corrections.reject', $c) }}'; rejectModalOpen = true;"
+                                            class="px-4 py-2 rounded-xl border border-rose-200 text-rose-700 bg-rose-50/50 hover:bg-rose-100 text-xs font-semibold transition active:scale-[0.98]">
+                                        Tolak Pengajuan
                                     </button>
-                                </form>
+
+                                    <form method="POST" action="{{ route('attendance.corrections.approve-supervisor', $c) }}" 
+                                          onsubmit="return confirm('Apakah Anda yakin ingin menyetujui koreksi absensi ini? Data absensi karyawan akan langsung diperbarui sesuai waktu yang diajukan.');">
+                                        @csrf
+                                        <button type="submit" 
+                                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#155E63] hover:bg-[#114b4f] text-white text-xs font-semibold transition shadow-xs active:scale-[0.98]">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                            <span>Setujui &amp; Perbarui Absen</span>
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
                         @else
                             <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
@@ -475,8 +475,26 @@
                     </div>
 
                     <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="block font-bold text-amber-900">Keputusan &amp; Status (Setujui / Tolak) *</label>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button"
+                                        @click="editData.status = 'approved'"
+                                        :class="editData.status === 'approved' ? 'ring-2 ring-teal-500' : 'opacity-80 hover:opacity-100'"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer transition"
+                                        style="background-color: #0d9488;">
+                                    ✓ Setujui
+                                </button>
+                                <button type="button"
+                                        @click="editData.status = 'rejected'"
+                                        :class="editData.status === 'rejected' ? 'ring-2 ring-rose-500' : 'opacity-80 hover:opacity-100'"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer transition"
+                                        style="background-color: #e11d48;">
+                                    ✕ Tolak
+                                </button>
+                            </div>
+                        </div>
                         <div>
-                            <label class="block font-bold text-amber-900 mb-1">Override Status Persetujuan *</label>
                             <select name="status" x-model="editData.status" required
                                     class="w-full rounded-xl border border-amber-300 bg-white py-2 px-3 text-xs font-semibold text-slate-800">
                                 <option value="pending_supervisor">Menunggu Atasan (Pending Supervisor)</option>

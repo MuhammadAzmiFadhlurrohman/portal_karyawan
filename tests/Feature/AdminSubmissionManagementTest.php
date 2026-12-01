@@ -55,6 +55,28 @@ class AdminSubmissionManagementTest extends TestCase
         $viewResp->assertSee('Edit');
         $viewResp->assertSee('Hapus');
 
+        // Create a pending overtime and verify Admin sees Edit/Hapus outside without external Setujui/Tolak form buttons
+        $pendingLembur = Lembur::create([
+            'nomor_lembur' => 'LBR-ADM-PEND',
+            'jenis_lembur' => 'Lembur Hari Kerja',
+            'user_id' => $karyawan->id,
+            'tanggal' => Carbon::now()->toDateString(),
+            'jam_mulai' => Carbon::now()->setTime(17, 0),
+            'jam_selesai' => Carbon::now()->setTime(19, 0),
+            'durasi_menit' => 120,
+            'alasan' => 'Pending check',
+            'status' => 'pending',
+        ]);
+        $pendingViewResp = $this->actingAs($admin)->get(route('gomsn.overtime.index', [
+            'user_id' => $karyawan->id,
+            'bulan' => Carbon::now()->month,
+            'tahun' => Carbon::now()->year,
+        ]));
+        $pendingViewResp->assertStatus(200);
+        $pendingViewResp->assertDontSee(route('gomsn.overtime.approve', $pendingLembur->id), false);
+        $pendingViewResp->assertDontSee(route('gomsn.overtime.reject', $pendingLembur->id), false);
+        $pendingViewResp->assertSee('Edit Lembur &amp; Status (Admin)', false);
+
         // Admin can edit paid overtime and revert status back to approved_atasan
         $updateResp = $this->actingAs($admin)->put(route('gomsn.overtime.update', $lembur), [
             'tanggal' => Carbon::now()->toDateString(),

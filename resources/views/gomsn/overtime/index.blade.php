@@ -824,7 +824,7 @@
                         $durasiStr = "{$hours}j " . sprintf('%02dm', $mins);
                         $uangLembur = (int) $item->nominal;
                         $showPayBtn = $isFinance && in_array($item->status, ['approved_atasan', 'approved']);
-                        $showApproveBtns = ($isSuperAdmin || $isAtasan) && ! $isHrd && ! auth()->user()->hasRole('ceo') && $item->status === 'pending' && $item->user_id !== auth()->id();
+                        $showApproveBtns = ($isSuperAdmin || $isAtasan) && ! $isAdminOnly && ! $isHrd && ! auth()->user()->hasRole('ceo') && $item->status === 'pending' && $item->user_id !== auth()->id();
                         $alasanText = trim((string) ($item->alasan ?? ''));
                     @endphp
                     <div id="lembur-card-{{ $item->id }}" data-lembur-row="{{ $item->id }}" class="bg-white rounded-2xl border border-slate-200/90 border-l-4 border-l-teal-600 shadow-xs p-3.5 space-y-2.5 transition-all overflow-hidden scroll-mt-28">
@@ -1057,8 +1057,8 @@
                                             </button>
                                         @endif
 
-                                        <!-- Atasan Approval Button (HRD & CEO tidak melakukan approve) -->
-                                        @if (($isSuperAdmin || $isAtasan) && ! $isHrd && ! auth()->user()->hasRole('ceo') && $item->status === 'pending' && $item->user_id !== auth()->id())
+                                        <!-- Atasan Approval Button (HRD, CEO, dan Admin tidak tampil di luar; Admin pakai Edit) -->
+                                        @if (($isSuperAdmin || $isAtasan) && ! $isAdminOnly && ! $isHrd && ! auth()->user()->hasRole('ceo') && $item->status === 'pending' && $item->user_id !== auth()->id())
                                             <form method="POST" action="{{ route('gomsn.overtime.approve', $item->id) }}" class="inline">
                                                 @csrf
                                                 <button type="submit" 
@@ -1083,6 +1083,8 @@
                                             <span class="text-[11px] text-sky-700 font-semibold">Disetujui Atasan</span>
                                         @elseif ($item->status === 'rejected')
                                             <span class="text-[11px] text-rose-700 font-semibold">Ditolak</span>
+                                        @elseif ($isAdminOnly && $item->status === 'pending')
+                                            <span class="text-[11px] text-amber-700 font-semibold">Menunggu</span>
                                         @endif
 
                                         @if ($isAdminOnly)
@@ -1266,8 +1268,26 @@
                     </div>
 
                     <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="block font-bold text-amber-900">Keputusan &amp; Status (Setujui / Tolak)</label>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button"
+                                        @click="editData.status = 'approved_atasan'"
+                                        :class="editData.status === 'approved_atasan' || editData.status === 'paid' ? 'ring-2 ring-teal-500' : 'opacity-80 hover:opacity-100'"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer transition"
+                                        style="background-color: #0d9488;">
+                                    ✓ Setujui
+                                </button>
+                                <button type="button"
+                                        @click="editData.status = 'rejected'"
+                                        :class="editData.status === 'rejected' ? 'ring-2 ring-rose-500' : 'opacity-80 hover:opacity-100'"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer transition"
+                                        style="background-color: #e11d48;">
+                                    ✕ Tolak
+                                </button>
+                            </div>
+                        </div>
                         <div>
-                            <label class="block font-bold text-amber-900 mb-1">Override Status Atasan &amp; Finance</label>
                             <select name="status" x-model="editData.status"
                                     class="w-full text-xs rounded-xl border border-amber-300 bg-white py-2 px-3 font-semibold text-slate-800 focus:ring-amber-500 focus:border-amber-500">
                                 <option value="pending">Menunggu Persetujuan Atasan (Pending)</option>

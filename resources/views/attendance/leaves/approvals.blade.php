@@ -344,7 +344,7 @@
                                             ] : null;
                                         @endphp
                                         <div class="inline-flex items-center justify-end gap-1.5">
-                                            @if ($isPending)
+                                            @if ($isPending && ! $isAdminOnly)
                                                 <button type="button" 
                                                         @click="rejectActionUrl = '{{ route('attendance.leaves.reject', $item) }}'; selectedLeaveId = {{ $item->id }}; rejectModalOpen = true"
                                                         class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold transition shadow-2xs cursor-pointer">
@@ -361,7 +361,7 @@
                                                         <span>Setujui</span>
                                                     </button>
                                                 </form>
-                                            @elseif (! $isAdminOnly)
+                                            @elseif (! $isPending && ! $isAdminOnly)
                                                 <span class="text-slate-400 text-xs font-medium italic">Selesai</span>
                                             @endif
 
@@ -514,7 +514,7 @@
                         </div>
 
                         <!-- 3. Bottom Action Buttons -->
-                        @if ($isPending)
+                        @if ($isPending && ! $isAdminOnly)
                             <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                                 <!-- Tombol Tolak -->
                                 <button type="button" 
@@ -673,8 +673,26 @@
                     </div>
 
                     <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="block font-bold text-amber-900">Keputusan &amp; Status (Setujui / Tolak) *</label>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button"
+                                        @click="editData.status = 'approved'"
+                                        :class="editData.status === 'approved' ? 'ring-2 ring-teal-500' : 'opacity-80 hover:opacity-100'"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer transition"
+                                        style="background-color: #0d9488;">
+                                    ✓ Setujui
+                                </button>
+                                <button type="button"
+                                        @click="editData.status = 'rejected'"
+                                        :class="editData.status === 'rejected' ? 'ring-2 ring-rose-500' : 'opacity-80 hover:opacity-100'"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer transition"
+                                        style="background-color: #e11d48;">
+                                    ✕ Tolak
+                                </button>
+                            </div>
+                        </div>
                         <div>
-                            <label class="block font-bold text-amber-900 mb-1">Override Status Atasan &amp; HRD *</label>
                             <select name="status" x-model="editData.status" required
                                     class="w-full rounded-xl border border-amber-300 bg-white py-2 px-3 text-xs font-semibold text-slate-800">
                                 <option value="pending_supervisor">Menunggu Atasan (Pending Supervisor)</option>
