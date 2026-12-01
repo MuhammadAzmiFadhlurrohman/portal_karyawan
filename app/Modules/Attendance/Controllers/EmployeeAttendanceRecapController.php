@@ -113,16 +113,28 @@ class EmployeeAttendanceRecapController extends Controller
             $terlambatCount = $userAttendances->where('status', 'late')->count();
             $alpaCount = $userAttendances->where('status', 'alpa')->count();
 
-            // Calculate Fast Deductions
+            // Calculate Fast Deductions (honor manual admin override when set)
             $lateDeduction = 0.0;
-            foreach ($userAttendances->where('status', 'late') as $lateAtt) {
-                if ($lateAtt->late_minutes > 0) {
-                    $lateDeduction += min($dailyMaxLateFee, round($lateAtt->late_minutes * $lateFeePerMinute, 2));
+            $alpaDeduction = 0.0;
+            $userAlpaRate = $emp->potongan_alpa !== null ? (float) $emp->potongan_alpa : $defaultAlpaFee;
+            $hasManualAlpaOverride = false;
+            foreach ($userAttendances as $attItem) {
+                if ($attItem->manual_deduction !== null) {
+                    $manualAmt = max(0.0, round((float) $attItem->manual_deduction, 2));
+                    if ($attItem->status === 'absent') {
+                        $alpaDeduction += $manualAmt;
+                        $hasManualAlpaOverride = true;
+                    } else {
+                        $lateDeduction += $manualAmt;
+                    }
+                } elseif ($attItem->status === 'late' && $attItem->attendance_type !== 'remote' && $attItem->late_minutes > 0) {
+                    $lateDeduction += min($dailyMaxLateFee, round($attItem->late_minutes * $lateFeePerMinute, 2));
                 }
             }
 
-            $userAlpaRate = $emp->potongan_alpa !== null ? (float) $emp->potongan_alpa : $defaultAlpaFee;
-            $alpaDeduction = round($alpaCount * $userAlpaRate, 2);
+            if (! $hasManualAlpaOverride) {
+                $alpaDeduction = round($alpaCount * $userAlpaRate, 2);
+            }
             $grandTotalPotongan = round($lateDeduction + $alpaDeduction, 2);
 
             // Leave Balance

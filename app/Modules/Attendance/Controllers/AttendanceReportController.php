@@ -4,9 +4,13 @@ namespace App\Modules\Attendance\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\Leave;
 use App\Models\MonthlySchedule;
+use App\Models\Shift;
 use App\Models\User;
+use App\Modules\Attendance\Services\DeductionService;
 use App\Modules\Attendance\Services\LeaveService;
+use App\Services\SystemSettingService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +25,7 @@ class AttendanceReportController extends Controller
     /**
      * Display daily attendance report for admin/hrd.
      */
-    public function index(Request $request, LeaveService $leaveService): View|\Illuminate\Http\RedirectResponse
+    public function index(Request $request, LeaveService $leaveService, DeductionService $deductionService): View|\Illuminate\Http\RedirectResponse
     {
         $actor = $request->user();
         if ($actor && $actor->hasRole('ceo')) {
@@ -64,8 +68,21 @@ class AttendanceReportController extends Controller
             ->get()
             ->keyBy('user_id');
 
+        // Approved leaves on target date
+        $approvedLeaveUserIds = Leave::query()
+            ->where('status', 'approved')
+            ->whereDate('start_date', '<=', $targetDateStr)
+            ->whereDate('end_date', '>=', $targetDateStr)
+            ->pluck('user_id')
+            ->flip();
+
+        $asOf = $carbonDate->copy()->endOfDay();
+        $lateFeePerMinute = SystemSettingService::getFloat('attendance.late_fee_per_minute', 250.0, $asOf);
+        $dailyMaxLateFee = SystemSettingService::getFloat('attendance.daily_max_late_fee', 50000.0, $asOf);
+        $defaultAlpaFee = SystemSettingService::getFloat('attendance.default_alpa_fee', 25000.0, $asOf);
+
         // Build composite row for each employee
-        $rows = $employees->map(function (User $emp) use ($attendances, $schedules, $leaveService, $year, $month, $carbonDate) {
+        $rows = $employees->map(function (User $emp) use ($attendances, $schedules, $approvedLeaveUserIds, $leaveService, $deductionService, $year, $month, $carbonDate, $lateFeePerMinute, $dailyMaxLateFee, $defaultAlpaFee) {
             /** @var Attendance|null $att */
             $att = $attendances->get($emp->id);
             /** @var MonthlySchedule|null $sched */
@@ -99,7 +116,7 @@ class AttendanceReportController extends Controller
                 $m = $att->work_duration_minutes % 60;
                 $workDuration = $h > 0 ? "{$h} jam {$m} m" : "{$m} menit";
             } elseif ($att?->clock_in_at && $att?->clock_out_at) {
-                $diff = $att->clock_out_at->diffInMinutes($att->clock_in_at);
+                $diff = (int) abs($att->clock_in_at->diffInMinutes($att->clock_out_at));
                 $h = floor($diff / 60);
                 $m = $diff % 60;
                 $workDuration = $h > 0 ? "{$h} jam {$m} m" : "{$m} menit";
@@ -135,6 +152,24 @@ class AttendanceReportController extends Controller
                 }
             }
 
+            $lateMinutes = (int) ($att?->late_minutes ?? 0);
+            $hasApprovedLeave = $approvedLeaveUserIds->has($emp->id);
+            $resolvedDeduction = $deductionService->resolveDeductionAmounts(
+                attendance: $att,
+                user: $emp,
+                hasApprovedLeave: $hasApprovedLeave,
+                lateFeePerMinute: $lateFeePerMinute,
+                dailyMaxLateFee: $dailyMaxLateFee,
+                defaultAlpaFee: $defaultAlpaFee
+            );
+
+            $autoDeductionAmount = 0.0;
+            if ($att && $status === 'late' && $att->attendance_type !== 'remote' && $lateMinutes > 0) {
+                $autoDeductionAmount = min($dailyMaxLateFee, round($lateMinutes * $lateFeePerMinute, 0));
+            } elseif ($isAlpa && ! $hasApprovedLeave) {
+                $autoDeductionAmount = $emp->potongan_alpa !== null ? round((float) $emp->potongan_alpa, 0) : round($defaultAlpaFee, 0);
+            }
+
             return [
                 'user' => $emp,
                 'attendance' => $att,
@@ -143,6 +178,12 @@ class AttendanceReportController extends Controller
                 'clock_in' => $clockInStr,
                 'clock_out' => $clockOutStr,
                 'duration' => $workDuration,
+                'late_minutes' => $lateMinutes,
+                'late_deduction' => round($resolvedDeduction['late_deduction'], 0),
+                'alpa_deduction' => round($resolvedDeduction['alpa_deduction'], 0),
+                'deduction_amount' => round($resolvedDeduction['total_deduction'], 0),
+                'auto_deduction_amount' => $autoDeductionAmount,
+                'is_manual_deduction' => $resolvedDeduction['is_manual'],
                 'photo_path' => $photoPath,
                 'photo_url' => $photoUrl,
                 'distance' => $distanceStr,
@@ -160,6 +201,8 @@ class AttendanceReportController extends Controller
             'rows' => $rows,
             'totalRecords' => $rows->count(),
             'searchTerm' => $searchTerm,
+            'lateFeePerMinute' => $lateFeePerMinute,
+            'dailyMaxLateFee' => $dailyMaxLateFee,
         ]);
     }
 
@@ -179,6 +222,8 @@ class AttendanceReportController extends Controller
             'status' => ['required', 'string', 'in:present,late,leave,sick,special,absent'],
             'clock_in' => ['nullable', 'string'],
             'clock_out' => ['nullable', 'string'],
+            'deduction_mode' => ['nullable', 'string', 'in:auto,manual'],
+            'deduction_amount' => ['nullable', 'numeric', 'min:0', 'max:50000000'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -187,10 +232,13 @@ class AttendanceReportController extends Controller
         $status = $request->input('status');
         $notes = $request->input('notes');
 
-        $attendance = Attendance::firstOrNew([
-            'user_id' => $userId,
-            'date' => $dateStr,
-        ]);
+        $attendance = Attendance::query()
+            ->where('user_id', $userId)
+            ->whereDate('date', $dateStr)
+            ->first() ?? new Attendance([
+                'user_id' => $userId,
+                'date' => $dateStr,
+            ]);
 
         $attendance->status = $status;
         $attendance->notes = $notes;
@@ -202,7 +250,7 @@ class AttendanceReportController extends Controller
         // Parse Clock In
         if ($request->filled('clock_in')) {
             $rawIn = trim($request->input('clock_in'));
-            $attendance->clock_in_at = Carbon::parse("{$dateStr} {$rawIn}");
+            $attendance->clock_in_at = Carbon::parse("{$dateStr} {$rawIn}", 'Asia/Jakarta');
         } elseif ($status === 'absent') {
             $attendance->clock_in_at = null;
         }
@@ -210,14 +258,37 @@ class AttendanceReportController extends Controller
         // Parse Clock Out
         if ($request->filled('clock_out')) {
             $rawOut = trim($request->input('clock_out'));
-            $attendance->clock_out_at = Carbon::parse("{$dateStr} {$rawOut}");
+            $attendance->clock_out_at = Carbon::parse("{$dateStr} {$rawOut}", 'Asia/Jakarta');
         } elseif ($status === 'absent') {
             $attendance->clock_out_at = null;
         }
 
+        // Recalculate late_minutes when clock_in or status changes
+        if ($status === 'late' && $attendance->clock_in_at) {
+            $computedLate = $this->computeLateMinutesForDate(
+                $userId,
+                $dateStr,
+                $attendance->clock_in_at,
+                (string) ($attendance->attendance_type ?? 'office')
+            );
+            if ($computedLate > 0) {
+                $attendance->late_minutes = $computedLate;
+            }
+        } elseif ($status !== 'late') {
+            $attendance->late_minutes = 0;
+        }
+
+        // Handle manual deduction override (null = auto calculate from rules)
+        $deductionMode = (string) $request->input('deduction_mode', 'auto');
+        if ($deductionMode === 'manual' && $request->filled('deduction_amount')) {
+            $attendance->manual_deduction = max(0.0, round((float) $request->input('deduction_amount'), 2));
+        } else {
+            $attendance->manual_deduction = null;
+        }
+
         // Calculate work duration if both clock in and clock out exist
         if ($attendance->clock_in_at && $attendance->clock_out_at) {
-            $attendance->work_duration_minutes = max(0, $attendance->clock_out_at->diffInMinutes($attendance->clock_in_at));
+            $attendance->work_duration_minutes = (int) max(0, $attendance->clock_in_at->diffInMinutes($attendance->clock_out_at, false));
         } elseif ($status === 'absent') {
             $attendance->work_duration_minutes = 0;
         }
@@ -264,22 +335,44 @@ class AttendanceReportController extends Controller
         $dateStr = Carbon::parse($request->input('date'))->toDateString();
         $status = $request->input('status');
 
-        $attendance = Attendance::firstOrNew([
-            'user_id' => $userId,
-            'date' => $dateStr,
-        ]);
+        $attendance = Attendance::query()
+            ->where('user_id', $userId)
+            ->whereDate('date', $dateStr)
+            ->first() ?? new Attendance([
+                'user_id' => $userId,
+                'date' => $dateStr,
+            ]);
 
         $attendance->status = $status;
         $attendance->source = 'admin_quick_status';
         $attendance->reviewed_by = $actor->id;
         $attendance->reviewed_at = now();
+        $attendance->manual_deduction = null;
 
-        if ($status === 'present' && ! $attendance->clock_in_at) {
-            $attendance->clock_in_at = Carbon::parse("{$dateStr} 08:00:00");
+        if ($status === 'present') {
+            if (! $attendance->clock_in_at) {
+                $attendance->clock_in_at = Carbon::parse("{$dateStr} 08:00:00", 'Asia/Jakarta');
+            }
+            $attendance->late_minutes = 0;
+        } elseif ($status === 'late') {
+            if ($attendance->clock_in_at) {
+                $computedLate = $this->computeLateMinutesForDate(
+                    $userId,
+                    $dateStr,
+                    $attendance->clock_in_at,
+                    (string) ($attendance->attendance_type ?? 'office')
+                );
+                if ($computedLate > 0) {
+                    $attendance->late_minutes = $computedLate;
+                }
+            }
         } elseif ($status === 'absent') {
             $attendance->clock_in_at = null;
             $attendance->clock_out_at = null;
+            $attendance->late_minutes = 0;
             $attendance->work_duration_minutes = 0;
+        } else {
+            $attendance->late_minutes = 0;
         }
 
         $attendance->save();
@@ -305,7 +398,7 @@ class AttendanceReportController extends Controller
     /**
      * Export daily attendance report to CSV.
      */
-    public function exportCsv(Request $request, LeaveService $leaveService): StreamedResponse
+    public function exportCsv(Request $request, LeaveService $leaveService, DeductionService $deductionService): StreamedResponse
     {
         $actor = $request->user();
         if (! $actor || ! $actor->hasRole(['super_admin', 'admin', 'ceo']) || $actor->hasRole('finance') || strtolower($actor->division ?? '') === 'finance') {
@@ -319,10 +412,21 @@ class AttendanceReportController extends Controller
 
         $employees = User::query()->where('is_active', true)->orderBy('name')->get();
         $attendances = Attendance::query()->whereDate('date', $dateStr)->get()->keyBy('user_id');
+        $approvedLeaveUserIds = Leave::query()
+            ->where('status', 'approved')
+            ->whereDate('start_date', '<=', $dateStr)
+            ->whereDate('end_date', '>=', $dateStr)
+            ->pluck('user_id')
+            ->flip();
+
+        $asOf = $carbonDate->copy()->endOfDay();
+        $lateFeePerMinute = SystemSettingService::getFloat('attendance.late_fee_per_minute', 250.0, $asOf);
+        $dailyMaxLateFee = SystemSettingService::getFloat('attendance.daily_max_late_fee', 50000.0, $asOf);
+        $defaultAlpaFee = SystemSettingService::getFloat('attendance.default_alpa_fee', 25000.0, $asOf);
 
         $fileName = "laporan_absensi_{$dateStr}.csv";
 
-        return response()->streamDownload(function () use ($employees, $attendances, $leaveService, $year, $dateStr) {
+        return response()->streamDownload(function () use ($employees, $attendances, $approvedLeaveUserIds, $leaveService, $deductionService, $year, $dateStr, $lateFeePerMinute, $dailyMaxLateFee, $defaultAlpaFee) {
             $handle = fopen('php://output', 'w');
             // Write UTF-8 BOM
             fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
@@ -337,6 +441,8 @@ class AttendanceReportController extends Controller
                 'JAM PULANG',
                 'DURASI KERJA',
                 'STATUS',
+                'TERLAMBAT (MENIT)',
+                'POTONGAN (RP)',
                 'JARAK (M)',
                 'SISA CUTI (HARI)',
                 'KETERANGAN',
@@ -347,6 +453,14 @@ class AttendanceReportController extends Controller
                 $att = $attendances->get($emp->id);
                 $status = $att ? $att->status : 'absent';
                 $balance = $leaveService->getOrCreateBalance($emp, $year);
+                $resolved = $deductionService->resolveDeductionAmounts(
+                    attendance: $att,
+                    user: $emp,
+                    hasApprovedLeave: $approvedLeaveUserIds->has($emp->id),
+                    lateFeePerMinute: $lateFeePerMinute,
+                    dailyMaxLateFee: $dailyMaxLateFee,
+                    defaultAlpaFee: $defaultAlpaFee
+                );
 
                 fputcsv($handle, [
                     $idx + 1,
@@ -358,6 +472,8 @@ class AttendanceReportController extends Controller
                     $att?->clock_out_at ? $att->clock_out_at->format('H:i:s') : '-',
                     $att?->work_duration_minutes ? round($att->work_duration_minutes / 60, 1) . ' jam' : '-',
                     strtoupper($status),
+                    (int) ($att?->late_minutes ?? 0),
+                    (int) round($resolved['total_deduction']),
                     $att?->distance_m_in ?? '-',
                     $balance->remaining_days,
                     $att?->notes ?? ($status === 'absent' ? 'Tidak melakukan absensi' : '-'),
@@ -369,6 +485,45 @@ class AttendanceReportController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
         ]);
+    }
+
+    /**
+     * Compute late minutes against the user's scheduled shift (or default Shift P) on a date.
+     */
+    private function computeLateMinutesForDate(int $userId, string $dateStr, Carbon $clockInAt, string $attendanceType = 'office'): int
+    {
+        if ($attendanceType === 'remote') {
+            return 0;
+        }
+
+        $schedule = MonthlySchedule::query()
+            ->with('shift')
+            ->where('user_id', $userId)
+            ->whereDate('date', $dateStr)
+            ->first();
+
+        $shift = $schedule?->shift ?: Shift::query()->where('code', 'P')->first();
+        if (! $shift || $shift->is_day_off) {
+            return 0;
+        }
+
+        $startTimeStr = ($schedule && ! empty($schedule->custom_start_time))
+            ? (string) $schedule->custom_start_time
+            : (string) ($shift->start_time ?? '');
+
+        if ($startTimeStr === '') {
+            return 0;
+        }
+
+        $shiftStart = Carbon::parse("{$dateStr} {$startTimeStr}", 'Asia/Jakarta');
+        $toleranceDeadline = $shiftStart->copy()->addMinutes((int) ($shift->late_tolerance_minutes ?? 15));
+        $clockInJakarta = $clockInAt->copy()->timezone('Asia/Jakarta');
+
+        if ($clockInJakarta->lessThanOrEqualTo($toleranceDeadline)) {
+            return 0;
+        }
+
+        return (int) $shiftStart->diffInMinutes($clockInJakarta);
     }
 
     /**

@@ -217,7 +217,13 @@ class AttendanceController extends Controller
 
             $alpaIndex = null;
             $deductionAmount = 0.0;
-            if ($status === 'absent') {
+            if ($att && $att->manual_deduction !== null) {
+                $deductionAmount = max(0.0, round((float) $att->manual_deduction, 0));
+                if ($status === 'absent') {
+                    $alpaCounter++;
+                    $alpaIndex = $alpaCounter;
+                }
+            } elseif ($status === 'absent') {
                 $alpaCounter++;
                 $alpaIndex = $alpaCounter;
                 $deductionAmount = $userAlpaRate;

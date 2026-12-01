@@ -16,6 +16,10 @@
                 status: 'present',
                 clock_in: '',
                 clock_out: '',
+                late_minutes: 0,
+                deduction_amount: 0,
+                auto_deduction_amount: 0,
+                deduction_mode: 'auto',
                 notes: ''
             },
             init() {
@@ -56,9 +60,21 @@
                     status: row.status,
                     clock_in: row.clock_in || '',
                     clock_out: row.clock_out || '',
+                    late_minutes: Number(row.late_minutes || 0),
+                    deduction_amount: Number(row.deduction_amount ?? 0),
+                    auto_deduction_amount: Number(row.auto_deduction_amount ?? 0),
+                    deduction_mode: row.is_manual_deduction ? 'manual' : 'auto',
                     notes: row.attendance ? (row.attendance.notes || '') : ''
                 };
                 this.editModalOpen = true;
+            },
+            resetEditDeductionToAuto() {
+                this.editData.deduction_mode = 'auto';
+                this.editData.deduction_amount = Number(this.editData.auto_deduction_amount || 0);
+            },
+            formatRupiah(value) {
+                const n = Number(value || 0);
+                return Number.isFinite(n) ? n.toLocaleString('id-ID') : '0';
             },
             openPhotoModal(url, name) {
                 this.activePhoto = url;
@@ -303,7 +319,7 @@
                                     <option value="absent" @selected($row['status'] === 'absent')>✕ Alpa</option>
                                     <option value="leave" @selected($row['status'] === 'leave')>🌴 Cuti</option>
                                     <option value="sick" @selected($row['status'] === 'sick')>🤒 Sakit</option>
-                                    <option value="permission" @selected($row['status'] === 'permission')>📝 Izin</option>
+                                    <option value="special" @selected($row['status'] === 'special')>📝 Izin</option>
                                 </select>
                                 @endif
                             </div>
@@ -336,6 +352,31 @@
                                 </div>
                             @endif
                         </div>
+
+                        <!-- Info Potongan Telat / Alpa & Sisa Cuti (Mobile) -->
+                        @if ($row['status'] === 'late' || $row['late_minutes'] > 0 || $row['deduction_amount'] > 0 || $row['is_manual_deduction'] || $row['alpa_cuti_label'])
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                @if ($row['status'] === 'late' || $row['late_minutes'] > 0)
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold {{ $row['deduction_amount'] > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
+                                        <span>⏱</span>
+                                        <span>Telat {{ $row['late_minutes'] }} mnt</span>
+                                        <span>&middot;</span>
+                                        <span>Potongan: Rp {{ number_format($row['deduction_amount'], 0, ',', '.') }}{{ $row['is_manual_deduction'] ? ' (Manual)' : '' }}</span>
+                                    </span>
+                                @elseif ($row['deduction_amount'] > 0 || $row['is_manual_deduction'])
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold {{ $row['deduction_amount'] > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
+                                        <span>💸</span>
+                                        <span>Potongan: Rp {{ number_format($row['deduction_amount'], 0, ',', '.') }}{{ $row['is_manual_deduction'] ? ' (Manual)' : '' }}</span>
+                                    </span>
+                                @endif
+                                @if ($row['alpa_cuti_label'])
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                        <span>🌴</span>
+                                        <span>{{ $row['alpa_cuti_label'] }}</span>
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
 
                         <!-- Meta Row: Photo Thumbnail + Location / Maps + Edit Button -->
                         <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs">
@@ -559,8 +600,19 @@
                                         @endif
                                     </div>
 
-                                    <!-- Sub-Badges (Sisa Cuti & Cuti 1/3 Alpa) -->
-                                    <div class="flex flex-wrap items-center justify-center gap-1">
+                                    <!-- Sub-Badges (Potongan Telat/Alpa, Sisa Cuti & Cuti 1/3 Alpa) -->
+                                    <div class="flex flex-wrap items-center justify-center gap-1 max-w-[230px]">
+                                        @if ($row['status'] === 'late' || $row['late_minutes'] > 0)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold {{ $row['deduction_amount'] > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
+                                                <span>⏱</span>
+                                                <span>Telat {{ $row['late_minutes'] }}m &middot; Potongan: Rp {{ number_format($row['deduction_amount'], 0, ',', '.') }}{{ $row['is_manual_deduction'] ? ' (Manual)' : '' }}</span>
+                                            </span>
+                                        @elseif ($row['deduction_amount'] > 0 || $row['is_manual_deduction'])
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold {{ $row['deduction_amount'] > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
+                                                <span>💸</span>
+                                                <span>Potongan: Rp {{ number_format($row['deduction_amount'], 0, ',', '.') }}{{ $row['is_manual_deduction'] ? ' (Manual)' : '' }}</span>
+                                            </span>
+                                        @endif
                                         @if ($row['alpa_cuti_label'])
                                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                                 <span>🌴</span>
@@ -650,6 +702,7 @@
                     @csrf
                     <input type="hidden" name="user_id" :value="editData.user_id">
                     <input type="hidden" name="date" :value="editData.date">
+                    <input type="hidden" name="deduction_mode" :value="editData.deduction_mode">
                     <input type="hidden" name="q" :value="search">
                     <input type="hidden" name="search" :value="search">
 
@@ -693,6 +746,55 @@
                                    x-model="editData.clock_out" 
                                    class="w-full text-xs rounded-xl border-slate-300 py-2.5 px-3 bg-white text-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 shadow-2xs">
                         </div>
+                    </div>
+
+                    <!-- Edit Potongan Gaji / Terlambat -->
+                    <div class="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="block text-xs font-bold text-slate-700">
+                                Potongan Telat / Absensi (Rp)
+                            </label>
+                            <div class="flex items-center gap-1.5">
+                                <span x-show="editData.deduction_mode === 'manual'"
+                                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                    Manual
+                                </span>
+                                <span x-show="editData.deduction_mode !== 'manual'"
+                                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-200">
+                                    Otomatis
+                                </span>
+                                <button type="button"
+                                        x-show="editData.deduction_mode === 'manual'"
+                                        @click="resetEditDeductionToAuto()"
+                                        class="text-[10px] font-bold text-teal-700 hover:text-teal-900 underline cursor-pointer">
+                                    Reset Otomatis
+                                </button>
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-xs font-bold text-slate-500 pointer-events-none">Rp</span>
+                            <input type="number"
+                                   name="deduction_amount"
+                                   min="0"
+                                   step="500"
+                                   x-model="editData.deduction_amount"
+                                   @input="editData.deduction_mode = ($event.target.value === '' ? 'auto' : 'manual')"
+                                   placeholder="0"
+                                   class="w-full text-xs font-mono font-bold rounded-xl border-slate-300 py-2.5 pl-9 pr-3 bg-white text-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 shadow-2xs">
+                        </div>
+                        <p class="text-[11px] text-slate-500 leading-snug">
+                            <template x-if="editData.status === 'late' && editData.late_minutes > 0">
+                                <span>
+                                    Terlambat <strong class="text-slate-700" x-text="editData.late_minutes + ' menit'"></strong> &middot; Hitungan otomatis: <strong class="font-mono text-rose-600" x-text="'Rp ' + formatRupiah(editData.auto_deduction_amount)"></strong>.
+                                </span>
+                            </template>
+                            <template x-if="editData.deduction_mode === 'manual'">
+                                <span> Isi <strong>0</strong> jika potongan dibebaskan, atau klik <strong>Reset Otomatis</strong>.</span>
+                            </template>
+                            <template x-if="editData.deduction_mode !== 'manual' && !(editData.status === 'late' && editData.late_minutes > 0)">
+                                <span>Mengikuti hitungan otomatis sistem. Ubah angka di atas untuk menyesuaikan potongan secara manual.</span>
+                            </template>
+                        </p>
                     </div>
 
                     <!-- Keterangan / Alasan Override -->

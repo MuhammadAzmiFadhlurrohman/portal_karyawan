@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $reviewed_at
  * @property bool $is_mock_location
  * @property bool $is_flagged
+ * @property float|null $manual_deduction
  */
 class Attendance extends Model
 {
@@ -44,6 +45,7 @@ class Attendance extends Model
         'is_flagged',
         'flag_reason',
         'late_minutes',
+        'manual_deduction',
         'work_duration_minutes',
         'proposed_overtime_minutes',
         'notes',
@@ -81,6 +83,7 @@ class Attendance extends Model
             'liveness_score' => 'float',
             'is_flagged' => 'boolean',
             'late_minutes' => 'integer',
+            'manual_deduction' => 'float',
             'work_duration_minutes' => 'integer',
             'proposed_overtime_minutes' => 'integer',
         ];

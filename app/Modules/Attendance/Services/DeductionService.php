@@ -68,23 +68,23 @@ class DeductionService
         $dailyMaxLateFee = SystemSettingService::getFloat('attendance.daily_max_late_fee', 50000.0, $asOf);
         $defaultAlpaFee = SystemSettingService::getFloat('attendance.default_alpa_fee', 25000.0, $asOf);
 
-        $lateDeduction = 0.0;
-        $alpaDeduction = 0.0;
         $lateMinutes = $attendance ? (int) $attendance->late_minutes : 0;
         $status = $attendance ? $attendance->status : ($approvedLeave ? 'leave' : 'unscheduled');
         $attendanceType = $attendance ? $attendance->attendance_type : 'office';
-
-        if ($attendance && $attendance->status === 'late' && $attendance->attendance_type !== 'remote' && $lateMinutes > 0) {
-            $lateDeduction = min($dailyMaxLateFee, round($lateMinutes * $lateFeePerMinute, 2));
-        }
-
         $isAlpa = $attendance && $attendance->status === 'absent' && ! $approvedLeave;
-        if ($isAlpa) {
-            $userAlpaRate = $user->potongan_alpa !== null ? (float) $user->potongan_alpa : $defaultAlpaFee;
-            $alpaDeduction = round($userAlpaRate, 2);
-        }
 
-        $totalDeduction = round($lateDeduction + $alpaDeduction, 2);
+        $resolvedDeductions = $this->resolveDeductionAmounts(
+            attendance: $attendance,
+            user: $user,
+            hasApprovedLeave: $approvedLeave !== null,
+            lateFeePerMinute: $lateFeePerMinute,
+            dailyMaxLateFee: $dailyMaxLateFee,
+            defaultAlpaFee: $defaultAlpaFee
+        );
+
+        $lateDeduction = $resolvedDeductions['late_deduction'];
+        $alpaDeduction = $resolvedDeductions['alpa_deduction'];
+        $totalDeduction = $resolvedDeductions['total_deduction'];
 
         return [
             'date' => $dateStr,
@@ -102,6 +102,52 @@ class DeductionService
             'notes' => $approvedLeave
                 ? ($approvedLeave->is_alpa_conversion ? 'Alpa dikonversi ke kuota cuti (§5.4)' : "Cuti ({$approvedLeave->leave_type})")
                 : ($isAlpa ? 'Alpa (Potong Gaji Karyawan)' : $attendance?->notes),
+        ];
+    }
+
+    /**
+     * Resolve effective daily late and alpa deductions, honoring manual admin overrides.
+     *
+     * @return array{late_deduction: float, alpa_deduction: float, total_deduction: float, is_manual: bool}
+     */
+    public function resolveDeductionAmounts(
+        ?Attendance $attendance,
+        User $user,
+        bool $hasApprovedLeave,
+        float $lateFeePerMinute,
+        float $dailyMaxLateFee,
+        float $defaultAlpaFee
+    ): array {
+        $lateDeduction = 0.0;
+        $alpaDeduction = 0.0;
+        $isManual = false;
+
+        if ($attendance && $attendance->manual_deduction !== null) {
+            $isManual = true;
+            $manualAmount = max(0.0, round((float) $attendance->manual_deduction, 2));
+            if ($attendance->status === 'absent') {
+                $alpaDeduction = $manualAmount;
+            } else {
+                $lateDeduction = $manualAmount;
+            }
+        } else {
+            $lateMinutes = $attendance ? (int) $attendance->late_minutes : 0;
+            if ($attendance && $attendance->status === 'late' && $attendance->attendance_type !== 'remote' && $lateMinutes > 0) {
+                $lateDeduction = min($dailyMaxLateFee, round($lateMinutes * $lateFeePerMinute, 2));
+            }
+
+            $isAlpa = $attendance && $attendance->status === 'absent' && ! $hasApprovedLeave;
+            if ($isAlpa) {
+                $userAlpaRate = $user->potongan_alpa !== null ? (float) $user->potongan_alpa : $defaultAlpaFee;
+                $alpaDeduction = round($userAlpaRate, 2);
+            }
+        }
+
+        return [
+            'late_deduction' => $lateDeduction,
+            'alpa_deduction' => $alpaDeduction,
+            'total_deduction' => round($lateDeduction + $alpaDeduction, 2),
+            'is_manual' => $isManual,
         ];
     }
 
