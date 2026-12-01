@@ -1057,12 +1057,14 @@
         @if ($viewMode === 'month')
             <div class="space-y-6 piket-screen-only print:hidden">
                 <!-- Top Page Header Banner (Sleek 2-Tier Executive Layout) -->
-                <div class="relative overflow-hidden rounded-3xl border border-cyan-400/30 shadow-xl p-5 sm:p-6 select-none space-y-4"
+                <div class="relative z-20 rounded-3xl border border-cyan-400/30 shadow-xl p-5 sm:p-6 select-none space-y-4"
                      style="background: var(--gomsn-header-bg) !important;">
                     
-                    <!-- Gloss Highlights (Top & Bottom Rims) -->
-                    <div class="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#5eead4]/70 to-transparent pointer-events-none"></div>
-                    <div class="absolute inset-x-4 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#2dd4bf]/35 to-transparent pointer-events-none"></div>
+                    <!-- Gloss Highlights (Top & Bottom Rims inside rounded clip layer so dropdowns never clip) -->
+                    <div class="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
+                        <div class="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#5eead4]/70 to-transparent"></div>
+                        <div class="absolute inset-x-4 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#2dd4bf]/35 to-transparent"></div>
+                    </div>
 
                     <!-- TIER 1: Title, Month Context, and Live Schedule Statistics -->
                     <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -1144,7 +1146,7 @@
                         </div>
 
                         <!-- Right: Export & Print Actions (Segmented Group) -->
-                        <div class="flex items-center gap-1.5 self-start md:self-center">
+                        <div class="flex items-center flex-wrap gap-1.5 self-start md:self-center">
                             <!-- Export Button -->
                             <a href="{{ route('attendance.schedules.export', ['year' => $year, 'month' => $month]) }}"
                                class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5 backdrop-blur-xs">
@@ -1178,7 +1180,7 @@
                                     </svg>
                                 </button>
                                 <div x-show="openDivPrint" @click.away="openDivPrint = false" x-cloak
-                                     class="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-slate-200 shadow-2xl py-2 z-30 text-xs">
+                                     class="absolute left-0 md:left-auto md:right-0 mt-2 w-52 rounded-2xl bg-white border border-slate-200 shadow-2xl py-2 z-50 text-xs">
                                     <div class="px-3 py-1 font-bold text-[10px] uppercase tracking-wider text-slate-400">Pilih Divisi Print</div>
                                     <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'print' => 1]) }}"
                                        class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50 {{ empty($division) ? 'font-bold text-[#155E63] bg-teal-50/50' : '' }}">
