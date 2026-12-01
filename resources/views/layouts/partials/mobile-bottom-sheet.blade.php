@@ -4,7 +4,7 @@
     $navIsAdmin = $navUser && $navUser->hasRole(['super_admin', 'admin']);
     $navIsHrd = $navUser && $navUser->hasRole('hrd') && ! $navIsAdmin;
     $canViewEmployeeRecap = ($canViewEmployeeRecap ?? false) || ($navUser && $navUser->hasRole(['super_admin', 'admin', 'hrd']));
-    $canViewReports = ($canViewReports ?? false) || ($navIsAdmin && ! $navUser->hasRole('finance') && strtolower($navUser->division ?? '') !== 'finance');
+    $canViewReports = ($canViewReports ?? false) || ($navUser && $navUser->hasRole(['super_admin', 'admin', 'ceo']) && ! $navUser->hasRole('finance') && strtolower($navUser->division ?? '') !== 'finance');
     $navCanApprovePengajuan = ($navCanApprovePengajuan ?? false) || ($navUser && ! $navIsHrd && ($navUser->can('gomsn.pengajuan.approve_atasan') || $navIsAdmin || $navUser->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi'])));
     $navCanApproveKoreksi = ($navCanApproveKoreksi ?? false) || ($navUser && ! $navIsHrd && ($navUser->can('attendance.correction.approve') || $navIsAdmin || $navUser->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi'])));
     $navPendingAtasanCount = $navPendingAtasanCount ?? 0;
@@ -673,6 +673,7 @@ function mobileMenuCustomizer(userId) {
                         keywords: 'absen presensi masuk pulang selfie wajah kamera gps',
                         iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>'
                     },
+                    @if (! $canViewReports)
                     {
                         id: 'riwayat_absen',
                         defaultTitle: 'Riwayat Absen Saya',
@@ -683,18 +684,6 @@ function mobileMenuCustomizer(userId) {
                         badge: null,
                         keywords: 'riwayat absen log kehadiran rekap histori',
                         iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
-                    },
-                    @if ($canViewReports)
-                    {
-                        id: 'laporan_absensi_admin',
-                        defaultTitle: 'Laporan Absensi',
-                        defaultSubtitle: 'Rekap Global Kantor',
-                        defaultColor: 'blue',
-                        url: '{{ route('attendance.reports') }}',
-                        visible: true,
-                        badge: null,
-                        keywords: 'laporan absensi rekap global kantor bulanan excel',
-                        iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>'
                     },
                     @endif
                     {
@@ -745,6 +734,39 @@ function mobileMenuCustomizer(userId) {
                     @endif
                 ]
             },
+            @if ($canViewReports)
+            {
+                key: 'riwayat_laporan',
+                title: 'Riwayat & Laporan',
+                subtitle: 'Absensi & Rekap',
+                indicatorClass: 'bg-gradient-to-b from-cyan-500 to-blue-600',
+                visible: true,
+                items: [
+                    {
+                        id: 'riwayat_absen',
+                        defaultTitle: 'Riwayat Absen Saya',
+                        defaultSubtitle: 'Log Kehadiran',
+                        defaultColor: 'cyan',
+                        url: '{{ route('attendance.history') }}',
+                        visible: true,
+                        badge: null,
+                        keywords: 'riwayat laporan absen saya log kehadiran rekap histori',
+                        iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+                    },
+                    {
+                        id: 'laporan_absensi_admin',
+                        defaultTitle: 'Laporan Absensi Karyawan',
+                        defaultSubtitle: 'Rekap Global Kantor',
+                        defaultColor: 'blue',
+                        url: '{{ route('attendance.reports') }}',
+                        visible: true,
+                        badge: null,
+                        keywords: 'riwayat laporan absensi karyawan rekap global kantor bulanan excel',
+                        iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>'
+                    },
+                ]
+            },
+            @endif
             @if ($canViewEmployeeRecap)
             {
                 key: 'kelola_karyawan',
@@ -991,6 +1013,13 @@ function mobileMenuCustomizer(userId) {
                         });
                     }
                     this.customizations.layout[cat.key] = ids;
+                }
+            } else if (this.categories.some(c => c.key === 'riwayat_laporan') && !Array.isArray(this.customizations.layout.riwayat_laporan)) {
+                // Migrasi sekali agar item Riwayat & Laporan pindah ke grup khususnya pada menu mobile
+                if (Array.isArray(this.customizations.layout.absensi)) {
+                    this.customizations.layout.absensi = this.customizations.layout.absensi.filter(
+                        id => id !== 'riwayat_absen' && id !== 'laporan_absensi_admin'
+                    );
                 }
             }
 

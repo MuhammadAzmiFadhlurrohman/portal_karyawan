@@ -140,4 +140,26 @@ class AttendanceHistoryTest extends TestCase
         $correction->refresh();
         $this->assertEquals('approved', $correction->status);
     }
+
+    public function test_admin_mobile_menu_and_history_page_include_riwayat_dan_laporan_absensi_karyawan(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Mobile Menu',
+            'username' => 'admin_mobile_menu',
+            'email' => 'admin.mobile@gomsn.net',
+            'employee_code' => 'ADM99',
+            'phone' => '08123456799',
+            'division' => 'Teknik',
+            'password' => Hash::make('secret123'),
+            'is_active' => true,
+        ]);
+        \Spatie\Permission\Models\Role::findOrCreate('admin');
+        $admin->assignRole('admin');
+
+        $response = $this->actingAs($admin)->get(route('attendance.history'));
+        $response->assertOk();
+        $response->assertSee('Riwayat & Laporan');
+        $response->assertSee('Laporan Absensi Karyawan');
+        $response->assertSee(route('attendance.reports'), false);
+    }
 }
