@@ -149,6 +149,10 @@
         </div>
 
         <!-- CARD 3: Status Absen Hari Ini (Themed & Elevated) -->
+        @php
+            $hasClockedInToday = (bool) ($todayAttendance && $todayAttendance->clock_in_at);
+            $hasClockedOutToday = (bool) ($todayAttendance && $todayAttendance->clock_out_at);
+        @endphp
         <div class="rounded-3xl bg-white border border-slate-200/80 shadow-[0_8px_30px_rgb(15,23,42,0.04)] p-5 sm:p-6 space-y-5">
             <!-- Header Bar -->
             <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
@@ -164,12 +168,12 @@
                     </div>
                 </div>
 
-                @if (! $todayAttendance)
+                @if (! $hasClockedInToday)
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">
                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                         Belum Absen
                     </span>
-                @elseif (! $todayAttendance->clock_out_at)
+                @elseif (! $hasClockedOutToday)
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                         Sedang Bekerja
@@ -201,7 +205,7 @@
                 $attendanceSuccessIllustration = $attendanceSuccessThemeUrls['teal'];
             @endphp
             <div class="rounded-2xl bg-gradient-to-b from-slate-50/80 via-teal-50/25 to-slate-50/50 border border-slate-100 py-6 px-4 flex flex-col items-center justify-center text-center space-y-3">
-                @if (! $todayAttendance)
+                @if (! $hasClockedInToday)
                     <div class="relative inline-flex items-center justify-center">
                         <img data-gomsn-attendance-illust="scan" src="{{ $attendanceIllustration }}" alt="Ilustrasi Absensi" class="w-28 h-28 sm:w-32 sm:h-32 object-contain object-center select-none drop-shadow-xs">
                     </div>
@@ -211,7 +215,7 @@
                             Silakan lakukan verifikasi wajah untuk mencatat kehadiran masuk Anda hari ini.
                         </p>
                     </div>
-                @elseif (! $todayAttendance->clock_out_at)
+                @elseif (! $hasClockedOutToday)
                     <div class="relative inline-flex items-center justify-center">
                         <img data-gomsn-attendance-illust="success" src="{{ $attendanceSuccessIllustration }}" alt="Sudah Absen Masuk" class="w-28 h-28 sm:w-32 sm:h-32 object-contain object-center select-none drop-shadow-xs">
                     </div>
@@ -295,7 +299,7 @@
             </div>
 
             <!-- Main Dynamic Button -->
-            @if (! $faceTemplate || ! $todayAttendance || ! $todayAttendance->clock_out_at)
+            @if (! $faceTemplate || ! $hasClockedInToday || ! $hasClockedOutToday)
             <div class="space-y-3">
                 @if (! $faceTemplate)
                     <!-- JIKA BELUM DAFTAR WAJAH -> TOMBOL DAFTAR -->
@@ -314,7 +318,7 @@
                     </p>
                 @else
                     <!-- SUDAH DAFTAR WAJAH -> TOMBOL ABSEN MASUK / PULANG -->
-                    @if (! $todayAttendance)
+                    @if (! $hasClockedInToday)
                         <button type="button"
                                 :disabled="gpsLoading"
                                 @click="gpsError ? detectGPS() : openAttendanceTypeModal()"
@@ -354,7 +358,7 @@
                                 </span>
                             </template>
                         </button>
-                    @elseif (! $todayAttendance->clock_out_at)
+                    @elseif (! $hasClockedOutToday)
                         <button type="button"
                                 :disabled="gpsLoading"
                                 @click="gpsError ? detectGPS() : openClockOutModal()"
@@ -1065,9 +1069,54 @@
                 poseLeft: '',
                 poseRight: '',
 
+                // Tanggal WIB saat halaman dirender untuk deteksi pergantian hari otomatis
+                renderedWibDate: '{{ now("Asia/Jakarta")->toDateString() }}',
+                _isReloadingForRollover: false,
+                _dayRolloverInterval: null,
+
+                getCurrentWibDate() {
+                    try {
+                        const parts = new Intl.DateTimeFormat('en-CA', {
+                            timeZone: 'Asia/Jakarta',
+                            year: 'numeric',
+                            month: '2-digit',
+                            day: '2-digit',
+                        }).formatToParts(new Date());
+                        const year = parts.find((p) => p.type === 'year')?.value;
+                        const month = parts.find((p) => p.type === 'month')?.value;
+                        const day = parts.find((p) => p.type === 'day')?.value;
+                        if (year && month && day) {
+                            return `${year}-${month}-${day}`;
+                        }
+                    } catch (e) {}
+
+                    const wibNow = new Date(Date.now() + (7 * 60 * 60 * 1000));
+                    return wibNow.toISOString().slice(0, 10);
+                },
+
+                checkDayRollover() {
+                    if (this._isReloadingForRollover) return true;
+                    if (this.getCurrentWibDate() !== this.renderedWibDate) {
+                        this._isReloadingForRollover = true;
+                        window.location.reload();
+                        return true;
+                    }
+                    return false;
+                },
+
                 init() {
+                    if (this.checkDayRollover()) return;
                     this.detectGPS();
                     this.ensureFaceApiLoaded();
+
+                    const handleRolloverCheck = () => {
+                        if (document.visibilityState === 'hidden') return;
+                        this.checkDayRollover();
+                    };
+                    document.addEventListener('visibilitychange', handleRolloverCheck);
+                    window.addEventListener('focus', () => this.checkDayRollover());
+                    window.addEventListener('pageshow', () => this.checkDayRollover());
+                    this._dayRolloverInterval = setInterval(() => this.checkDayRollover(), 30000);
                 },
 
                 ensureFaceApiLoaded() {
@@ -1841,6 +1890,7 @@
                 },
 
                 openClockOutModal() {
+                    if (this.checkDayRollover()) return;
                     this.updateClockOutLiveTime();
                     this.showClockOutModal = true;
                 },
