@@ -1193,24 +1193,52 @@
                                             </div>
                                         </div>
 
-                                        <!-- Applicant & Nominal Box -->
+                                        <!-- Status Atasan & Status Finance (Tampilan Saya di Mobile) -->
                                         @if ($isMyOwnView)
-                                        <div class="bg-slate-50/90 rounded-xl p-3.5 border border-slate-200/80 flex items-center justify-between gap-3 shadow-2xs">
-                                            <div class="min-w-0 flex-1">
-                                                <span class="text-[11px] uppercase tracking-wider font-bold text-slate-500 block">Jenis Keperluan</span>
-                                                <span class="text-sm font-bold text-slate-800 line-clamp-1 mt-0.5">{{ $item->keperluan ?: '-' }}</span>
+                                        @php
+                                            $atasanApp = $item->approvals->firstWhere('stage', 'atasan');
+                                            $financeApp = $item->approvals->firstWhere('stage', 'finance');
+
+                                            if ($atasanApp) {
+                                                $stAtasan = $atasanApp->action === 'rejected'
+                                                    ? ['label' => 'Ditolak', 'cls' => 'bg-rose-50 text-rose-700 border-rose-200', 'dot' => 'bg-rose-500']
+                                                    : ['label' => 'Disetujui', 'cls' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'dot' => 'bg-emerald-500'];
+                                            } elseif (in_array($item->status, ['menunggu_finance', 'menunggu_executive', 'dicairkan', 'menunggu_bukti', 'selesai'], true)) {
+                                                $stAtasan = ['label' => 'Disetujui', 'cls' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'dot' => 'bg-emerald-500'];
+                                            } elseif ($item->status === 'ditolak') {
+                                                $stAtasan = ['label' => 'Ditolak', 'cls' => 'bg-rose-50 text-rose-700 border-rose-200', 'dot' => 'bg-rose-500'];
+                                            } else {
+                                                $stAtasan = ['label' => 'Menunggu', 'cls' => 'bg-amber-50 text-amber-700 border-amber-200', 'dot' => 'bg-amber-500 animate-pulse'];
+                                            }
+
+                                            if ($financeApp) {
+                                                $stFinance = $financeApp->action === 'rejected'
+                                                    ? ['label' => 'Ditolak', 'cls' => 'bg-rose-50 text-rose-700 border-rose-200', 'dot' => 'bg-rose-500']
+                                                    : ['label' => 'Disetujui', 'cls' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'dot' => 'bg-emerald-500'];
+                                            } elseif (in_array($item->status, ['dicairkan', 'menunggu_bukti', 'selesai'], true)) {
+                                                $stFinance = ['label' => 'Disetujui', 'cls' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'dot' => 'bg-emerald-500'];
+                                            } elseif ($item->status === 'menunggu_finance') {
+                                                $stFinance = ['label' => 'Menunggu', 'cls' => 'bg-blue-50 text-blue-700 border-blue-200', 'dot' => 'bg-blue-500 animate-pulse'];
+                                            } elseif ($item->status === 'ditolak') {
+                                                $stFinance = ['label' => 'Dibatalkan', 'cls' => 'bg-slate-100 text-slate-500 border-slate-200', 'dot' => 'bg-slate-400'];
+                                            } else {
+                                                $stFinance = ['label' => 'Menunggu', 'cls' => 'bg-slate-100 text-slate-500 border-slate-200', 'dot' => 'bg-slate-400'];
+                                            }
+                                        @endphp
+                                        <div class="bg-slate-50/90 rounded-xl p-3.5 border border-slate-200/80 grid grid-cols-2 gap-3 shadow-2xs">
+                                            <div class="min-w-0">
+                                                <span class="text-[11px] uppercase tracking-wider font-bold text-slate-500 block">Status Atasan</span>
+                                                <span class="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border {{ $stAtasan['cls'] }}">
+                                                    <span class="w-1.5 h-1.5 rounded-full {{ $stAtasan['dot'] }}"></span>
+                                                    <span>{{ $stAtasan['label'] }}</span>
+                                                </span>
                                             </div>
-                                            <div class="text-right shrink-0">
-                                                <span class="text-[11px] uppercase tracking-wider font-bold text-slate-500 block">Total Pengajuan</span>
-                                                @if ($item->jenis === 'STOK')
-                                                    <span class="text-sm font-extrabold text-amber-600">Stok Gudang</span>
-                                                @elseif ($item->jenis === 'PERMINTAAN' || $item->jenis === 'BARANG')
-                                                    <span class="text-sm font-extrabold text-cyan-700">Permintaan Barang</span>
-                                                @else
-                                                    <span class="text-sm sm:text-base font-extrabold text-slate-900 font-mono">
-                                                        Rp {{ number_format((float) $item->total_nominal, 0, ',', '.') }}
-                                                    </span>
-                                                @endif
+                                            <div class="min-w-0 text-right">
+                                                <span class="text-[11px] uppercase tracking-wider font-bold text-slate-500 block">Status Finance</span>
+                                                <span class="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border {{ $stFinance['cls'] }}">
+                                                    <span class="w-1.5 h-1.5 rounded-full {{ $stFinance['dot'] }}"></span>
+                                                    <span>{{ $stFinance['label'] }}</span>
+                                                </span>
                                             </div>
                                         </div>
                                         @else
