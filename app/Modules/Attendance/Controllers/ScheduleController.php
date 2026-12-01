@@ -218,7 +218,9 @@ class ScheduleController extends Controller
             $usersQuery = User::query()->where('is_active', true)->excludeAtasan()->orderBy('name');
             if ($division) {
                 $divKey = strtolower(trim((string) $division));
-                if ($divKey === 'teknik_soreang' || $divKey === 'soreang') {
+                if ($divKey === 'teknik_semua' || $divKey === 'teknik_all') {
+                    $usersQuery->where('division', 'Teknik');
+                } elseif ($divKey === 'teknik_soreang' || $divKey === 'soreang') {
                     $usersQuery->where('division', 'Teknik')
                         ->where(function ($q) {
                             $q->where('office', 'soreang')

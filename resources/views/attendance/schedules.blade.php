@@ -1055,7 +1055,7 @@
         {{-- VIEW MODE 3: DAFTAR KARYAWAN PER BULAN (SCREEN 3)                         --}}
         {{-- ========================================================================= --}}
         @if ($viewMode === 'month')
-            <div class="space-y-6">
+            <div class="space-y-6 piket-screen-only print:hidden">
                 <!-- Top Page Header Banner (Sleek 2-Tier Executive Layout) -->
                 <div class="relative overflow-hidden rounded-3xl border border-cyan-400/30 shadow-xl p-5 sm:p-6 select-none space-y-4"
                      style="background: var(--gomsn-header-bg) !important;">
@@ -1156,7 +1156,7 @@
 
                             <!-- Print Semua Button -->
                             <button type="button"
-                                    onclick="window.print()"
+                                    onclick="triggerPiketPrint()"
                                     class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold shadow-xs transition cursor-pointer flex items-center gap-1.5 backdrop-blur-xs">
                                 <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
@@ -1178,17 +1178,25 @@
                                     </svg>
                                 </button>
                                 <div x-show="openDivPrint" @click.away="openDivPrint = false" x-cloak
-                                     class="absolute right-0 mt-2 w-48 rounded-2xl bg-white border border-slate-200 shadow-2xl py-2 z-30 text-xs">
-                                    <div class="px-3 py-1 font-bold text-[10px] uppercase tracking-wider text-slate-400">Pilih Operasional</div>
-                                    <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => 'teknik_bandung']) }}"
+                                     class="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-slate-200 shadow-2xl py-2 z-30 text-xs">
+                                    <div class="px-3 py-1 font-bold text-[10px] uppercase tracking-wider text-slate-400">Pilih Divisi Print</div>
+                                    <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'print' => 1]) }}"
+                                       class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50 {{ empty($division) ? 'font-bold text-[#155E63] bg-teal-50/50' : '' }}">
+                                        Semua Divisi
+                                    </a>
+                                    <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => 'teknik_semua', 'print' => 1]) }}"
+                                       class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50 {{ in_array($division, ['teknik_semua', 'teknik_all']) ? 'font-bold text-[#155E63] bg-teal-50/50' : '' }}">
+                                        Teknik (Semua)
+                                    </a>
+                                    <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => 'teknik_bandung', 'print' => 1]) }}"
                                        class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50 {{ in_array($division, ['teknik_bandung', 'bandung', 'Teknik']) ? 'font-bold text-[#155E63] bg-teal-50/50' : '' }}">
                                         Teknik Bandung
                                     </a>
-                                    <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => 'teknik_soreang']) }}"
+                                    <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => 'teknik_soreang', 'print' => 1]) }}"
                                        class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50 {{ in_array($division, ['teknik_soreang', 'soreang']) ? 'font-bold text-[#155E63] bg-teal-50/50' : '' }}">
                                         Teknik Soreang
                                     </a>
-                                    <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => 'noc']) }}"
+                                    <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => 'noc', 'print' => 1]) }}"
                                        class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50 {{ in_array($division, ['noc', 'NOC']) ? 'font-bold text-[#155E63] bg-teal-50/50' : '' }}">
                                         NOC
                                     </a>
@@ -1932,6 +1940,365 @@
                         }
                     };
                 }
+            </script>
+
+            {{-- ========================================================================= --}}
+            {{-- PRINT-ONLY MATRIX SHEET (A4 Landscape Jadwal Piket Bulanan)               --}}
+            {{-- ========================================================================= --}}
+            @php
+                $rawPrintDiv = strtolower(trim((string) ($division ?? '')));
+                $printDivisionLabel = match ($rawPrintDiv) {
+                    'teknik_semua', 'teknik_all', 'teknik' => 'TEKNIK',
+                    'teknik_bandung', 'bandung' => 'TEKNIK BANDUNG',
+                    'teknik_soreang', 'soreang' => 'TEKNIK SOREANG',
+                    'noc' => 'NOC',
+                    '' => 'SEMUA DIVISI',
+                    default => strtoupper((string) $division),
+                };
+
+                $siangShift = $shifts->firstWhere('code', 'S');
+                $siangStart = $siangShift?->start_time ? substr((string) $siangShift->start_time, 0, 5) : '13:00';
+                $siangEnd = $siangShift?->end_time ? substr((string) $siangShift->end_time, 0, 5) : '21:00';
+
+                $subuhShift = $shifts->firstWhere('code', 'SB');
+                $subuhStart = $subuhShift?->start_time ? substr((string) $subuhShift->start_time, 0, 5) : '06:00';
+                $subuhEnd = $subuhShift?->end_time ? substr((string) $subuhShift->end_time, 0, 5) : '15:00';
+
+                $hasSubuhInPrint = false;
+                $hasVisitSoreangInPrint = false;
+                $hasWeekdayPiketInPrint = false;
+                $printCellColors = [];
+
+                foreach ($users as $u) {
+                    $userSchedMap = ($schedulesByUser->get($u->id) ?? collect())->keyBy(fn ($s) => \Carbon\Carbon::parse($s->date)->toDateString());
+                    foreach ($daysData as $dInfo) {
+                        $dt = $dInfo['date'];
+                        $sched = $userSchedMap->get($dt);
+                        $shiftCode = strtoupper(trim((string) ($sched?->shift?->code ?? '')));
+
+                        $isActiveCell = $sched && $shiftCode !== '' && $shiftCode !== 'L' && (
+                            $sched->is_locked
+                            || ($sched->shift && $sched->shift->is_piket)
+                            || in_array($shiftCode, ['S', 'SB', 'BJ', 'PK', 'PA'], true)
+                            || $dInfo['isWeekend']
+                        );
+
+                        $cellBg = null;
+                        if ($isActiveCell) {
+                            if ($shiftCode === 'SB') {
+                                $cellBg = '#0284c7';
+                                $hasSubuhInPrint = true;
+                            } elseif ($shiftCode === 'BJ') {
+                                $cellBg = '#0d9488';
+                                $hasVisitSoreangInPrint = true;
+                            } elseif ($dInfo['isSaturday']) {
+                                $cellBg = '#1d4ed8';
+                            } elseif ($dInfo['isSunday']) {
+                                $cellBg = '#7c3aed';
+                            } elseif ($shiftCode === 'S') {
+                                $cellBg = '#059669';
+                            } else {
+                                $cellBg = '#d97706';
+                                $hasWeekdayPiketInPrint = true;
+                            }
+                        }
+
+                        $printCellColors[$u->id][$dt] = $cellBg;
+                    }
+                }
+            @endphp
+
+            <style>
+                #piket-print-sheet {
+                    display: none;
+                    background: #ffffff;
+                    color: #0f172a;
+                    width: 100%;
+                    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+                }
+                .piket-print-header {
+                    text-align: center;
+                    padding-bottom: 10px;
+                    border-bottom: 2.5px solid #163d66;
+                }
+                .piket-print-title-row {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                }
+                .piket-print-title {
+                    font-size: 18px;
+                    font-weight: 800;
+                    letter-spacing: 0.04em;
+                    color: #1d4ed8;
+                    text-transform: uppercase;
+                    margin: 0;
+                }
+                .piket-print-subtitle {
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: #475569;
+                    margin: 2px 0 0;
+                }
+                .piket-print-division {
+                    font-size: 13px;
+                    font-weight: 800;
+                    color: #163d66;
+                    text-transform: uppercase;
+                    margin: 2px 0 0;
+                }
+                .piket-print-count {
+                    font-size: 11px;
+                    color: #64748b;
+                    margin: 2px 0 0;
+                }
+                .piket-print-legend {
+                    margin: 12px 0;
+                    border-radius: 10px;
+                    border: 1px solid #cbd5e1;
+                    background: #f8fafc;
+                    padding: 8px 14px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-wrap: wrap;
+                    gap: 10px 22px;
+                    font-size: 11px;
+                    color: #334155;
+                }
+                .piket-print-legend-item {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                }
+                .piket-print-swatch {
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 3px;
+                    display: inline-block;
+                    border: 1px solid rgba(15, 23, 42, 0.14);
+                }
+                .piket-print-table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    table-layout: fixed;
+                    font-size: 10px;
+                }
+                .piket-print-table th {
+                    background-color: #163d66;
+                    color: #ffffff;
+                    border: 1px solid #27517e;
+                    padding: 4px 2px;
+                    text-align: center;
+                    line-height: 1.2;
+                }
+                .piket-print-table th.col-no {
+                    width: 26px;
+                }
+                .piket-print-table th.col-name {
+                    width: 145px;
+                    text-align: left;
+                    padding: 4px 8px;
+                }
+                .piket-print-table td {
+                    border: 1px solid #cbd5e1;
+                    padding: 3px 4px;
+                    height: 22px;
+                }
+                .piket-print-table td.cell-no {
+                    text-align: center;
+                    color: #334155;
+                    font-weight: 500;
+                }
+                .piket-print-table td.cell-name {
+                    text-align: left;
+                    color: #1e293b;
+                    font-weight: 600;
+                    padding: 3px 8px;
+                    text-transform: uppercase;
+                    line-height: 1.2;
+                }
+                .piket-print-footer {
+                    margin-top: 14px;
+                    padding-top: 8px;
+                    border-top: 1px solid #e2e8f0;
+                    display: flex;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    font-size: 10px;
+                    color: #475569;
+                }
+                .piket-print-sigs {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 48px;
+                    padding-top: 28px;
+                    padding-right: 8px;
+                    text-align: center;
+                }
+                .piket-print-sig-box {
+                    width: 128px;
+                    border-top: 1px solid #334155;
+                    padding-top: 4px;
+                }
+                @media print {
+                    @page {
+                        size: A4 landscape;
+                        margin: 8mm 10mm;
+                    }
+                    * {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                    body {
+                        background: #ffffff !important;
+                    }
+                    #desktop-sidebar,
+                    header,
+                    nav,
+                    .fixed,
+                    .piket-screen-only,
+                    [x-data*="chatbot"],
+                    .chatbot-wrapper {
+                        display: none !important;
+                    }
+                    #main-content {
+                        padding: 0 !important;
+                        margin: 0 !important;
+                    }
+                    #piket-print-sheet {
+                        display: block !important;
+                        width: 100% !important;
+                    }
+                }
+            </style>
+
+            <div id="piket-print-sheet">
+                <!-- Centered Title Header -->
+                <div class="piket-print-header">
+                    <div class="piket-print-title-row">
+                        <svg style="width: 20px; height: 20px; color: #1d4ed8;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                        <h1 class="piket-print-title">JADWAL PIKET BULANAN</h1>
+                    </div>
+                    <p class="piket-print-subtitle">{{ $monthName }} {{ $year }}</p>
+                    <p class="piket-print-division">DIVISI: {{ $printDivisionLabel }}</p>
+                    <p class="piket-print-count">Total Karyawan: {{ $users->count() }} orang</p>
+                </div>
+
+                <!-- Legend Strip -->
+                <div class="piket-print-legend">
+                    <div class="piket-print-legend-item">
+                        <span class="piket-print-swatch" style="background-color: #059669;"></span>
+                        <span>Siang ({{ $siangStart }}–{{ $siangEnd }})</span>
+                    </div>
+                    @if ($hasSubuhInPrint)
+                        <div class="piket-print-legend-item">
+                            <span class="piket-print-swatch" style="background-color: #0284c7;"></span>
+                            <span>Subuh ({{ $subuhStart }}–{{ $subuhEnd }})</span>
+                        </div>
+                    @endif
+                    @if ($hasVisitSoreangInPrint)
+                        <div class="piket-print-legend-item">
+                            <span class="piket-print-swatch" style="background-color: #0d9488;"></span>
+                            <span>Visit Soreang</span>
+                        </div>
+                    @endif
+                    @if ($hasWeekdayPiketInPrint)
+                        <div class="piket-print-legend-item">
+                            <span class="piket-print-swatch" style="background-color: #d97706;"></span>
+                            <span>Piket Hari Kerja</span>
+                        </div>
+                    @endif
+                    <div class="piket-print-legend-item">
+                        <span class="piket-print-swatch" style="background-color: #1d4ed8;"></span>
+                        <span>Piket Sabtu</span>
+                    </div>
+                    <div class="piket-print-legend-item">
+                        <span class="piket-print-swatch" style="background-color: #7c3aed;"></span>
+                        <span>Piket Minggu</span>
+                    </div>
+                    <div class="piket-print-legend-item">
+                        <span class="piket-print-swatch" style="background-color: #ffffff; border-color: #cbd5e1;"></span>
+                        <span>Tidak Ada Jadwal Piket</span>
+                    </div>
+                </div>
+
+                <!-- Matrix Table -->
+                <table class="piket-print-table">
+                    <thead>
+                        <tr>
+                            <th class="col-no">No</th>
+                            <th class="col-name">Nama Karyawan</th>
+                            @foreach ($daysData as $dInfo)
+                                <th>
+                                    <span style="display: block; font-weight: 700; font-size: 10px;">{{ $dInfo['day'] }}</span>
+                                    <span style="display: block; font-weight: 400; font-size: 8px; opacity: 0.9;">{{ $dInfo['dayName'] }}</span>
+                                </th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($users as $idx => $u)
+                            <tr style="break-inside: avoid;">
+                                <td class="cell-no">{{ $idx + 1 }}</td>
+                                <td class="cell-name">{{ $u->name }}</td>
+                                @foreach ($daysData as $dInfo)
+                                    @php
+                                        $cellBg = $printCellColors[$u->id][$dInfo['date']] ?? null;
+                                    @endphp
+                                    <td style="padding: 0; background-color: {{ $cellBg ?? '#ffffff' }};"></td>
+                                @endforeach
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="{{ 2 + count($daysData) }}" style="text-align: center; padding: 18px; color: #94a3b8; font-style: italic;">
+                                    Tidak ada data karyawan.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+
+                <!-- Footer Metadata & Signatures -->
+                <div class="piket-print-footer">
+                    <div>
+                        Dicetak: {{ now('Asia/Jakarta')->format('d F Y H:i') }}
+                    </div>
+
+                    <div class="piket-print-sigs">
+                        <div class="piket-print-sig-box">
+                            <span style="display: block; color: #475569;">Mengetahui,</span>
+                            <strong style="display: block; color: #1e293b; font-weight: 700;">Manager HRD</strong>
+                        </div>
+                        <div class="piket-print-sig-box">
+                            <span style="display: block; color: #475569;">Menyetujui,</span>
+                            <strong style="display: block; color: #1e293b; font-weight: 700;">Direktur</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                function triggerPiketPrint() {
+                    const originalTitle = document.title;
+                    const printTitle = @json("Jadwal - {$monthName} {$year} - {$printDivisionLabel}");
+                    document.title = printTitle;
+                    const restore = () => {
+                        document.title = originalTitle;
+                        window.removeEventListener('afterprint', restore);
+                    };
+                    window.addEventListener('afterprint', restore);
+                    window.print();
+                }
+
+                @if (request()->boolean('print'))
+                    window.addEventListener('DOMContentLoaded', () => {
+                        setTimeout(() => triggerPiketPrint(), 250);
+                    });
+                @endif
             </script>
         @endif
 

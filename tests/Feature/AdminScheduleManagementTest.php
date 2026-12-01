@@ -539,4 +539,36 @@ class AdminScheduleManagementTest extends TestCase
         $sched = MonthlySchedule::where('user_id', $dede->id)->whereDate('date', '2026-12-02')->firstOrFail();
         $this->assertSame($shiftSiang->id, $sched->shift_id);
     }
+
+    public function test_screen_3_includes_matrix_piket_print_sheet_for_division(): void
+    {
+        $employee = User::factory()->create(['name' => 'DEDE RAHMAN', 'employee_code' => 'KR92943', 'division' => 'Teknik']);
+        $shiftSiang = Shift::where('code', 'S')->firstOrFail();
+
+        MonthlySchedule::query()->create([
+            'user_id' => $employee->id,
+            'date' => '2026-11-04',
+            'shift_id' => $shiftSiang->id,
+            'office_location_id' => $this->office->id,
+            'is_locked' => true,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('attendance.schedules', [
+            'view' => 'month',
+            'year' => 2026,
+            'month' => 11,
+            'division' => 'teknik_semua',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('id="piket-print-sheet"', false);
+        $response->assertSee('JADWAL PIKET BULANAN');
+        $response->assertSee('DIVISI: TEKNIK');
+        $response->assertSee('DEDE RAHMAN');
+        $response->assertSee('Piket Sabtu');
+        $response->assertSee('Piket Minggu');
+        $response->assertSee('Tidak Ada Jadwal Piket');
+        $response->assertSee('Manager HRD');
+        $response->assertSee('Direktur');
+    }
 }
