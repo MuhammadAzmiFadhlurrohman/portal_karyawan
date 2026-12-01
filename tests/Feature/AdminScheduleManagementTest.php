@@ -237,6 +237,47 @@ class AdminScheduleManagementTest extends TestCase
 
         $response->assertOk();
         $this->assertStringContainsString('text/csv', $response->headers->get('Content-Type'));
+        $content = $response->streamedContent();
+        $this->assertStringContainsString('JADWAL PIKET BULANAN - SEMUA DIVISI', $content);
+        $this->assertStringContainsString('2026-11-01', $content);
+        $this->assertStringContainsString('No,"Nama Karyawan",Kode,Divisi,1,2,3', $content);
+        $this->assertStringContainsString('KODE SHIFT:', $content);
+    }
+
+    public function test_admin_can_download_xlsx_matrix_template_for_division(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped('ZipArchive extension unavailable');
+        }
+
+        User::factory()->create(['name' => 'Rafi NOC', 'employee_code' => 'KR74528', 'division' => 'NOC']);
+
+        $response = $this->actingAs($this->admin)->get(route('attendance.schedules.template', [
+            'year' => 2026,
+            'month' => 12,
+            'division' => 'NOC',
+            'format' => 'xlsx',
+        ]));
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $response->headers->get('Content-Type')
+        );
+
+        $tmpFile = $response->getFile()->getPathname();
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($tmpFile) === true);
+        $sharedStrings = (string) $zip->getFromName('xl/sharedStrings.xml');
+        $sheetXml = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+
+        $this->assertStringContainsString('JADWAL PIKET BULANAN - NOC', $sharedStrings);
+        $this->assertStringContainsString('2026-12-01', $sharedStrings);
+        $this->assertStringContainsString('KR74528', $sharedStrings);
+        $this->assertStringContainsString('Rafi NOC', $sharedStrings);
+        $this->assertStringContainsString('KODE SHIFT:', $sharedStrings);
+        $this->assertStringContainsString('<v>31</v>', $sheetXml);
     }
 
     public function test_admin_can_upload_matrix_piket_csv_including_bjs_alias(): void

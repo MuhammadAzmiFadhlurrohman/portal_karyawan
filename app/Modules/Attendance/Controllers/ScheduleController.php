@@ -483,46 +483,53 @@ class ScheduleController extends Controller
     }
 
     /**
-     * Download CSV template for piket schedule.
+     * Download monthly matrix template (Excel .xlsx or CSV .csv) for piket schedule.
      */
-    public function downloadTemplate(Request $request): StreamedResponse
+    public function downloadTemplate(Request $request, ScheduleService $scheduleService): \Symfony\Component\HttpFoundation\BinaryFileResponse|StreamedResponse
     {
         abort_unless($this->canManageSchedule($request->user()), 403);
 
         $year = (int) $request->input('year', now('Asia/Jakarta')->year);
         $month = (int) $request->input('month', now('Asia/Jakarta')->month);
         $division = $request->input('division');
+        $format = strtolower((string) $request->input('format', 'csv'));
 
         $usersQuery = User::query()->where('is_active', true)->excludeAtasan()->orderBy('name');
         if ($division && $division !== 'Semua Divisi' && $division !== 'all') {
-            $usersQuery->where('division', $division);
+            $usersQuery->where(function ($q) use ($division) {
+                $q->where('division', $division)
+                    ->orWhereRaw('LOWER(division) LIKE ?', [strtolower($division) . '%']);
+            });
         }
         $users = $usersQuery->get();
 
-        $daysInMonth = Carbon::createFromDate($year, $month, 1, 'Asia/Jakarta')->daysInMonth;
-        $divName = $division ?: 'semua-divisi';
-        $filename = "template-piket-{$divName}-{$year}-{$month}.csv";
+        $divSlug = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', (string) ($division ?: 'semua-divisi')) ?? 'semua-divisi');
+        $divSlug = trim($divSlug, '-') ?: 'semua-divisi';
+        $monthPadded = sprintf('%02d', $month);
 
-        return response()->streamDownload(function () use ($year, $month, $daysInMonth, $users): void {
+        if ($format === 'xlsx' && class_exists(\ZipArchive::class)) {
+            $xlsxPath = $scheduleService->createPiketMatrixXlsxFile($year, $month, $division, $users);
+            $filename = "template-jadwal-{$divSlug}-{$year}-{$monthPadded}.xlsx";
+
+            return response()->download(
+                $xlsxPath,
+                $filename,
+                ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+            )->deleteFileAfterSend(true);
+        }
+
+        $template = $scheduleService->buildPiketMatrixTemplateRows($year, $month, $division, $users);
+        $filename = "template-jadwal-{$divSlug}-{$year}-{$monthPadded}.csv";
+
+        return response()->streamDownload(function () use ($template): void {
             $out = fopen('php://output', 'w');
             if ($out === false) {
                 return;
             }
             fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel
-            fputcsv($out, ['tanggal', 'kode_karyawan', 'nama_karyawan', 'divisi', 'shift_code']);
 
-            foreach ($users as $u) {
-                // Seed 1-2 weekend/sample piket days
-                for ($d = 1; $d <= min(3, $daysInMonth); $d++) {
-                    $dt = Carbon::createFromDate($year, $month, $d, 'Asia/Jakarta')->toDateString();
-                    fputcsv($out, [
-                        $dt,
-                        $u->employee_code ?: "KR{$u->id}",
-                        $u->name,
-                        $u->division,
-                        'PK',
-                    ]);
-                }
+            foreach ($template['rows'] as $row) {
+                fputcsv($out, $row);
             }
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);

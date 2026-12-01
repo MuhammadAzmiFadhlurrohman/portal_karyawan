@@ -1305,4 +1305,250 @@ class ScheduleService
             'details' => $details,
         ];
     }
+
+    /**
+     * Build monthly matrix template rows matching the operational spreadsheet format.
+     *
+     * @param  \Illuminate\Support\Collection<int, User>  $users
+     * @return array{rows: array<int, array<int, string|int>>, days_in_month: int, weekend_cols: array<int, bool>}
+     */
+    public function buildPiketMatrixTemplateRows(int $year, int $month, ?string $divisionLabel, $users): array
+    {
+        $firstDay = Carbon::createFromDate($year, $month, 1, 'Asia/Jakarta');
+        $daysInMonth = $firstDay->daysInMonth;
+        $periodDateStr = $firstDay->toDateString();
+        $divUpper = strtoupper(trim((string) ($divisionLabel ?: 'SEMUA DIVISI')));
+        if ($divUpper === 'ALL') {
+            $divUpper = 'SEMUA DIVISI';
+        }
+
+        $dayShortNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+        $headerRow = ['No', 'Nama Karyawan', 'Kode', 'Divisi'];
+        $dayNameRow = ['', 'Hari', '', ''];
+        $weekendCols = [];
+
+        for ($d = 1; $d <= $daysInMonth; $d++) {
+            $cDate = Carbon::createFromDate($year, $month, $d, 'Asia/Jakarta');
+            $headerRow[] = $d;
+            $dayNameRow[] = $dayShortNames[$cDate->dayOfWeek];
+            $weekendCols[3 + $d] = $cDate->isWeekend();
+        }
+
+        $rows = [];
+        $rows[] = ["JADWAL PIKET BULANAN - {$divUpper}"];
+        $rows[] = [$periodDateStr];
+        $rows[] = [];
+        $rows[] = $headerRow;
+        $rows[] = $dayNameRow;
+
+        foreach ($users->values() as $idx => $u) {
+            $empRow = [
+                $idx + 1,
+                (string) $u->name,
+                (string) ($u->employee_code ?: "KR{$u->id}"),
+                (string) ($u->division ?: 'Umum'),
+            ];
+            for ($d = 1; $d <= $daysInMonth; $d++) {
+                $empRow[] = '';
+            }
+            $rows[] = $empRow;
+        }
+
+        $rows[] = [];
+        $rows[] = [];
+        $rows[] = ['KODE SHIFT:'];
+        $rows[] = ['   • SB = Subuh (06:00 - 15:00)'];
+        $rows[] = ['   • S  = Siang (13:00 - 21:00)'];
+        $rows[] = ['   • P  = Piket Hari Libur / Pagi (08:15 - 17:00)'];
+        $rows[] = ['   • PK = Piket Pagi (08:15 - 17:00)'];
+        $rows[] = ['   • PA = Piket Siang (13:00 - 21:00)'];
+        $rows[] = ['   • BJS = Visit Soreang (08:15 - 17:00)'];
+        $rows[] = ['   • L  = Libur'];
+
+        return [
+            'rows' => $rows,
+            'days_in_month' => $daysInMonth,
+            'weekend_cols' => $weekendCols,
+        ];
+    }
+
+    /**
+     * Write a clean formatted .xlsx matrix workbook to a temporary file path and return that path.
+     *
+     * @param  \Illuminate\Support\Collection<int, User>  $users
+     */
+    public function createPiketMatrixXlsxFile(int $year, int $month, ?string $divisionLabel, $users): string
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            throw new \RuntimeException('Ekstensi PHP ZipArchive tidak tersedia untuk membuat file .xlsx.');
+        }
+
+        $template = $this->buildPiketMatrixTemplateRows($year, $month, $divisionLabel, $users);
+        $rows = $template['rows'];
+        $daysInMonth = $template['days_in_month'];
+        $weekendCols = $template['weekend_cols'];
+        $headerRowIdx = 3;
+        $dayNameRowIdx = 4;
+        $firstEmpRowIdx = 5;
+        $lastEmpRowIdx = 5 + $users->count() - 1;
+
+        $sharedStrings = [];
+        $sharedStringMap = [];
+        $internString = static function (string $str) use (&$sharedStrings, &$sharedStringMap): int {
+            if (isset($sharedStringMap[$str])) {
+                return $sharedStringMap[$str];
+            }
+            $idx = count($sharedStrings);
+            $sharedStrings[] = $str;
+            $sharedStringMap[$str] = $idx;
+
+            return $idx;
+        };
+
+        $escapeXml = static fn (string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+
+        $sheetRowsXml = '';
+        foreach ($rows as $rIdx => $row) {
+            $excelRowNum = $rIdx + 1;
+            $isTitleRow = ($rIdx === 0);
+            $isHeaderRow = ($rIdx === $headerRowIdx);
+            $isDayNameRow = ($rIdx === $dayNameRowIdx);
+            $isEmpRow = ($rIdx >= $firstEmpRowIdx && $rIdx <= $lastEmpRowIdx);
+            $isLegendTitle = ($row !== [] && ($row[0] ?? '') === 'KODE SHIFT:');
+
+            $cellsXml = '';
+            foreach ($row as $cIdx => $cellVal) {
+                $colRef = $this->colIndexToXlsxLetters($cIdx) . $excelRowNum;
+                $isWeekendCol = $weekendCols[$cIdx] ?? false;
+
+                $styleId = 0;
+                if ($isTitleRow || $isLegendTitle) {
+                    $styleId = 1;
+                } elseif ($isHeaderRow) {
+                    $styleId = $isWeekendCol ? 3 : 2;
+                } elseif ($isDayNameRow) {
+                    $styleId = $isWeekendCol ? 4 : 5;
+                } elseif ($isEmpRow) {
+                    if ($cIdx === 0 || $cIdx === 2 || $cIdx >= 4) {
+                        $styleId = $isWeekendCol ? 8 : 7;
+                    } else {
+                        $styleId = 6;
+                    }
+                }
+
+                if ($cellVal === '' && ! $isEmpRow && ! $isDayNameRow) {
+                    continue;
+                }
+
+                if (is_int($cellVal)) {
+                    $cellsXml .= "<c r=\"{$colRef}\" s=\"{$styleId}\"><v>{$cellVal}</v></c>";
+                } elseif ($cellVal === '') {
+                    $cellsXml .= "<c r=\"{$colRef}\" s=\"{$styleId}\"/>";
+                } else {
+                    $sIdx = $internString((string) $cellVal);
+                    $cellsXml .= "<c r=\"{$colRef}\" t=\"s\" s=\"{$styleId}\"><v>{$sIdx}</v></c>";
+                }
+            }
+
+            if ($cellsXml !== '') {
+                $heightAttr = $isTitleRow ? ' ht="22" customHeight="1"' : (($isHeaderRow || $isDayNameRow) ? ' ht="20" customHeight="1"' : ($isEmpRow ? ' ht="19" customHeight="1"' : ''));
+                $sheetRowsXml .= "<row r=\"{$excelRowNum}\"{$heightAttr}>{$cellsXml}</row>";
+            }
+        }
+
+        $totalDayCols = 4 + $daysInMonth;
+        $colsXml = '<cols>'
+            . '<col min="1" max="1" width="5" customWidth="1"/>'
+            . '<col min="2" max="2" width="28" customWidth="1"/>'
+            . '<col min="3" max="3" width="12" customWidth="1"/>'
+            . '<col min="4" max="4" width="14" customWidth="1"/>'
+            . "<col min=\"5\" max=\"{$totalDayCols}\" width=\"6\" customWidth=\"1\"/>"
+            . '</cols>';
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetViews><sheetView workbookViewId="0"><pane xSplit="4" ySplit="5" topLeftCell="E6" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>'
+            . $colsXml
+            . "<sheetData>{$sheetRowsXml}</sheetData>"
+            . '</worksheet>';
+
+        $sstItemsXml = '';
+        foreach ($sharedStrings as $str) {
+            $sstItemsXml .= '<si><t xml:space="preserve">' . $escapeXml($str) . '</t></si>';
+        }
+        $sstCount = count($sharedStrings);
+        $sharedStringsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"{$sstCount}\" uniqueCount=\"{$sstCount}\">{$sstItemsXml}</sst>";
+
+        $stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<fonts count="4">'
+            . '<font><sz val="10"/><name val="Calibri"/><color rgb="FF1E293B"/></font>'
+            . '<font><b/><sz val="12"/><name val="Calibri"/><color rgb="FF155E63"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF9F1239"/></font>'
+            . '</fonts>'
+            . '<fills count="6">'
+            . '<fill><patternFill patternType="none"/></fill>'
+            . '<fill><patternFill patternType="gray125"/></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF155E63"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFBE123C"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFFE4E6"/></patternFill></fill>'
+            . '</fills>'
+            . '<borders count="2">'
+            . '<border><left/><right/><top/><bottom/><diagonal/></border>'
+            . '<border>'
+            . '<left style="thin"><color rgb="FFCBD5E1"/></left>'
+            . '<right style="thin"><color rgb="FFCBD5E1"/></right>'
+            . '<top style="thin"><color rgb="FFCBD5E1"/></top>'
+            . '<bottom style="thin"><color rgb="FFCBD5E1"/></bottom>'
+            . '<diagonal/>'
+            . '</border>'
+            . '</borders>'
+            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            . '<cellXfs count="9">'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '</cellXfs>'
+            . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+            . '</styleSheet>';
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'piket_tpl_') . '.xlsx';
+        $zip = new \ZipArchive();
+        if ($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('Gagal membuat arsip .xlsx.');
+        }
+
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Jadwal Piket" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+        $zip->addFromString('xl/sharedStrings.xml', $sharedStringsXml);
+        $zip->addFromString('xl/styles.xml', $stylesXml);
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        $zip->close();
+
+        return $tmpPath;
+    }
+
+    private function colIndexToXlsxLetters(int $index): string
+    {
+        $letters = '';
+        $n = $index;
+        while ($n >= 0) {
+            $letters = chr(ord('A') + ($n % 26)) . $letters;
+            $n = intdiv($n, 26) - 1;
+        }
+
+        return $letters;
+    }
 }

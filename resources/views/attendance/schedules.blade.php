@@ -1868,14 +1868,14 @@
                     <div x-show="piketTab === 'upload'" class="flex flex-col flex-1 overflow-hidden p-5 sm:p-7 space-y-5">
                         <!-- Download Template Section -->
                         <div class="space-y-2">
-                            <label class="block text-xs font-bold text-slate-800">Download Template</label>
+                            <label class="block text-xs font-bold text-slate-800">Download Template Excel (.xlsx)</label>
                             <div class="flex flex-wrap gap-2">
-                                <a href="{{ route('attendance.schedules.template', ['year' => $year, 'month' => $month, 'division' => 'all']) }}"
+                                <a href="{{ route('attendance.schedules.template', ['year' => $year, 'month' => $month, 'division' => 'all', 'format' => 'xlsx']) }}"
                                    class="px-3 py-1.5 rounded-xl border border-teal-200 bg-teal-50/70 hover:bg-teal-100 text-[#155E63] text-xs font-semibold transition-all">
                                     Semua Divisi
                                 </a>
                                 @foreach (['Umum', 'Teknik', 'NOC', 'HRD', 'Finance'] as $dName)
-                                    <a href="{{ route('attendance.schedules.template', ['year' => $year, 'month' => $month, 'division' => $dName]) }}"
+                                    <a href="{{ route('attendance.schedules.template', ['year' => $year, 'month' => $month, 'division' => $dName, 'format' => 'xlsx']) }}"
                                        class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-all">
                                         {{ $dName }}
                                     </a>
