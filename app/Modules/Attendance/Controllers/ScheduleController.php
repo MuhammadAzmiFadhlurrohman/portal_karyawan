@@ -539,18 +539,37 @@ class ScheduleController extends Controller
 
         $request->validate([
             'file' => ['required', 'file', 'max:10240'],
+            'year' => ['nullable', 'integer', 'min:2020', 'max:2035'],
+            'month' => ['nullable', 'integer', 'min:1', 'max:12'],
         ]);
 
         $file = $request->file('file');
-        $result = $scheduleService->importPiketCsv($file->getPathname(), $actor->id);
+        $year = $request->filled('year') ? (int) $request->input('year') : null;
+        $month = $request->filled('month') ? (int) $request->input('month') : null;
+
+        $result = $scheduleService->importPiketCsv(
+            filePath: $file->getPathname(),
+            actorId: $actor->id,
+            fallbackYear: $year,
+            fallbackMonth: $month,
+            originalExtension: $file->getClientOriginalExtension()
+        );
 
         if ($result['imported'] === 0 && ! empty($result['errors'])) {
-            return back()->withErrors(['file' => implode(' | ', array_slice($result['errors'], 0, 3))]);
+            return back()->withErrors(['file' => implode(' | ', array_slice($result['errors'], 0, 5))]);
         }
+
+        if ($result['imported'] === 0) {
+            return back()->withErrors(['file' => 'Tidak ada jadwal piket yang terbaca dari file. Pastikan kode karyawan & kode shift (P, S, SB, PK, PA, BJS/BJ, L) terisi.']);
+        }
+
+        $warningSuffix = ! empty($result['errors'])
+            ? ' (' . count($result['errors']) . ' baris/sel dilewati: ' . implode(' | ', array_slice($result['errors'], 0, 2)) . ')'
+            : '';
 
         return back()->with(
             'status',
-            "Upload piket berhasil: {$result['imported']} dari {$result['total']} jadwal piket berhasil diproses dan dikunci."
+            "Upload piket berhasil: {$result['imported']} dari {$result['total']} jadwal piket berhasil diproses dan dikunci." . $warningSuffix
         );
     }
 

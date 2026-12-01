@@ -1896,8 +1896,8 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                                     </svg>
                                     <span class="font-bold text-xs text-slate-800 block">Klik untuk upload atau drag &amp; drop</span>
-                                    <span class="text-[11px] text-slate-400 mt-0.5 block">XLSX, XLS, CSV (Maksimal 10MB)</span>
-                                    <input type="file" name="file" required accept=".csv,.xlsx,.xls,text/csv" class="hidden"
+                                    <span class="text-[11px] text-slate-400 mt-0.5 block">XLSX atau CSV (Maksimal 10MB)</span>
+                                    <input type="file" name="file" required accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden"
                                            @change="$el.closest('label').querySelector('.file-name').textContent = $el.files[0]?.name || ''">
                                     <span class="file-name text-xs font-mono text-[#155E63] font-bold mt-2"></span>
                                 </label>
@@ -1907,9 +1907,9 @@
                             <div class="space-y-1 text-[11px] text-slate-500 leading-relaxed bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
                                 <span class="font-bold text-slate-700 block">Catatan:</span>
                                 <ol class="list-decimal list-inside space-y-0.5">
-                                    <li>Format file harus sesuai template di atas</li>
-                                    <li>Upload piket tidak akan menimpa jadwal hari kerja reguler</li>
-                                    <li>Jadwal piket akan otomatis dipertahankan saat generate ulang</li>
+                                    <li>Mendukung file <strong>.xlsx</strong> maupun <strong>.csv</strong> (baik template standar maupun format matriks bulanan tanggal 1–31)</li>
+                                    <li>Kode shift yang dikenali: <code>SB</code>, <code>S</code>, <code>P</code>, <code>PK</code>, <code>PA</code>, <code>BJ</code>/<code>BJS</code>, <code>L</code></li>
+                                    <li>Jadwal yang diupload otomatis dikunci agar tidak tertimpa saat generate ulang</li>
                                 </ol>
                             </div>
 
