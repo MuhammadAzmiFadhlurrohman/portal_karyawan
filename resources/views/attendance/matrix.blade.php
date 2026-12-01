@@ -14,12 +14,16 @@
 
     <div x-data="scheduleMatrix()" class="space-y-4 pb-16">
 
-        <!-- Top Header & Navigation -->
-        <div style="background: var(--gomsn-active-bg) !important;"
-             class="rounded-3xl p-5 sm:p-7 text-white shadow-xl border border-teal-800/40">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div>
-                    <div class="flex items-center gap-2 mb-2.5 flex-wrap">
+        <!-- Top Header & Navigation (Sculpted Metallic Ocean Teal matching GoMSN Theme) -->
+        <div style="background: var(--gomsn-header-bg) !important;"
+             class="relative overflow-hidden rounded-3xl p-5 sm:p-6 text-white shadow-[0_4px_20px_rgba(2,43,58,0.35)] border border-cyan-400/30 select-none">
+            <!-- Gloss Highlights (Top & Bottom Rims) -->
+            <div class="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#5eead4]/70 to-transparent pointer-events-none"></div>
+            <div class="absolute inset-x-4 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#2dd4bf]/35 to-transparent pointer-events-none"></div>
+
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="space-y-2.5 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => $division]) }}"
                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition border border-white/20 backdrop-blur-xs">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -27,31 +31,41 @@
                             </svg>
                             <span>Kembali ke Roster Shift</span>
                         </a>
-                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-400 text-teal-950 shadow-xs">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-teal-400/20 text-teal-300 border border-teal-400/30">
                             Spreadsheet Matrix View
                         </span>
-                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white border border-white/20">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
                             {{ $divisionTitle ?? 'Teknik Bandung' }} &bull; {{ $officeName ?? 'Kantor Pusat' }} ({{ $users->count() }} Orang)
                         </span>
                     </div>
-                    <h1 class="font-heading font-black text-xl sm:text-2xl tracking-tight text-white flex items-center gap-2">
-                        <span>📊 Matriks Jadwal Shift &amp; Piket</span>
-                        <span class="text-teal-200 text-base font-normal">({{ $monthName }} {{ $year }})</span>
-                    </h1>
-                    <p class="text-xs text-teal-100/90 mt-1 max-w-2xl">
-                        Atur dan edit jadwal shift harian serta penugasan piket secara instan per tanggal seperti di Excel. Setiap perubahan tersimpan otomatis ke database.
-                    </p>
+
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl bg-teal-500/20 border border-teal-300/30 flex items-center justify-center text-cyan-300 shrink-0 shadow-inner backdrop-blur-xs">
+                            <svg class="w-6 h-6 text-cyan-300 drop-shadow-[0_0_8px_rgba(45,212,191,0.5)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h1 class="font-heading font-black text-lg sm:text-xl tracking-tight text-white flex items-center gap-2 flex-wrap leading-snug">
+                                <span>Matriks Jadwal Shift &amp; Piket</span>
+                                <span class="text-cyan-300/90 text-sm sm:text-base font-semibold">({{ $monthName }} {{ $year }})</span>
+                            </h1>
+                            <p class="text-xs text-teal-100/80 mt-0.5 max-w-2xl leading-snug">
+                                Atur dan edit jadwal shift harian serta penugasan piket secara instan per tanggal seperti di Excel. Setiap perubahan tersimpan otomatis ke database.
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Right Side Status & Save All Button -->
-                <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
+                <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-center shrink-0">
                     <span x-show="saveStatus" x-text="saveStatus"
-                          class="px-3.5 py-1.5 rounded-xl bg-white/20 backdrop-blur-md text-white text-xs font-bold border border-white/25 shadow-xs transition-all">
+                          class="px-3.5 py-1.5 rounded-xl bg-black/30 backdrop-blur-md text-cyan-200 text-xs font-bold border border-white/15 shadow-xs transition-all">
                     </span>
 
                     <button type="button" @click="saveAllDirty()"
                             x-show="dirtyCount > 0"
-                            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-lg shadow-emerald-950/30 flex items-center gap-2 transition cursor-pointer">
+                            class="px-4 py-2 rounded-xl bg-gradient-to-r from-teal-400 to-emerald-400 hover:from-teal-300 hover:to-emerald-300 text-teal-950 text-xs font-bold shadow-md shadow-teal-950/30 flex items-center gap-2 transition cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                         </svg>
@@ -59,8 +73,8 @@
                     </button>
 
                     <a href="{{ route('attendance.schedules.export', ['year' => $year, 'month' => $month]) }}"
-                       class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold flex items-center gap-1.5 transition backdrop-blur-xs">
-                        <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                       class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border border-emerald-400/30 text-white text-xs font-bold flex items-center gap-1.5 shadow-md transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                         </svg>
                         <span>Download CSV</span>
