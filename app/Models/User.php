@@ -35,6 +35,7 @@ class User extends Authenticatable
         'phone',
         'nik',
         'division',
+        'schedule_order',
         'office',
         'office_location_id',
         'position',
@@ -74,6 +75,7 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'leaderboard_opt_out' => 'boolean',
             'is_active' => 'boolean',
+            'schedule_order' => 'integer',
             'password' => 'hashed',
         ];
     }
@@ -170,6 +172,16 @@ class User extends Authenticatable
                     ->whereNotNull('supervisor_id');
             })
             ->whereRaw('LOWER(TRIM(name)) != LOWER(TRIM(division))');
+    }
+
+    /**
+     * Order employees consistently across schedule matrix, roster, print, and templates
+     * using manual schedule_order first, then alphabetical name.
+     */
+    public function scopeOrderedForSchedule($query)
+    {
+        return $query->orderByRaw('COALESCE(schedule_order, 999999) ASC')
+            ->orderBy('name', 'ASC');
     }
 
     /**

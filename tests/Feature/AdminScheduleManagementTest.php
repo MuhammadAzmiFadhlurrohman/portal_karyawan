@@ -571,4 +571,78 @@ class AdminScheduleManagementTest extends TestCase
         $response->assertSee('Manager HRD');
         $response->assertSee('Direktur');
     }
+
+    public function test_matrix_can_reorder_employee_positions_and_persist_in_matrix_and_screen_3(): void
+    {
+        $empA = User::factory()->create(['name' => 'ANDI TECH', 'division' => 'Teknik', 'office' => 'bandung', 'office_location_id' => $this->office->id]);
+        $empB = User::factory()->create(['name' => 'BUDI TECH', 'division' => 'Teknik', 'office' => 'bandung', 'office_location_id' => $this->office->id]);
+
+        $reorderResponse = $this->actingAs($this->admin)->postJson(route('attendance.schedules.matrix.reorder'), [
+            'ordered_user_ids' => [$empB->id, $empA->id],
+        ]);
+
+        $reorderResponse->assertOk()->assertJson(['success' => true]);
+        $this->assertSame(1, $empB->fresh()->schedule_order);
+        $this->assertSame(2, $empA->fresh()->schedule_order);
+
+        $matrixResponse = $this->actingAs($this->admin)->get(route('attendance.schedules.matrix', [
+            'year' => 2026,
+            'month' => 12,
+            'division' => 'teknik_bandung',
+        ]));
+
+        $matrixResponse->assertOk();
+        $matrixResponse->assertSeeInOrder(['BUDI TECH', 'ANDI TECH']);
+
+        $screen3Response = $this->actingAs($this->admin)->get(route('attendance.schedules', [
+            'view' => 'month',
+            'year' => 2026,
+            'month' => 12,
+            'division' => 'teknik_bandung',
+        ]));
+
+        $screen3Response->assertOk();
+        $screen3Response->assertSeeInOrder(['BUDI TECH', 'ANDI TECH']);
+    }
+
+    public function test_matrix_can_save_custom_shift_name_and_hours_and_preloads_them(): void
+    {
+        $emp = User::factory()->create(['name' => 'CITRA TECH', 'division' => 'Teknik', 'office' => 'bandung', 'office_location_id' => $this->office->id]);
+
+        $saveResponse = $this->actingAs($this->admin)->postJson(route('attendance.schedules.matrix.save'), [
+            'user_id' => $emp->id,
+            'date' => '2026-12-10',
+            'shift_code' => 'CUST',
+            'custom_name' => 'Backup NOC Malam',
+            'custom_start_time' => '19:30',
+            'custom_end_time' => '03:00',
+        ]);
+
+        $saveResponse->assertOk()->assertJson([
+            'success' => true,
+            'saved_count' => 1,
+        ]);
+
+        $sched = MonthlySchedule::query()
+            ->with('shift')
+            ->where('user_id', $emp->id)
+            ->whereDate('date', '2026-12-10')
+            ->firstOrFail();
+
+        $this->assertSame('CUST', $sched->shift->code);
+        $this->assertSame('Backup NOC Malam', $sched->notes);
+        $this->assertSame('19:30:00', $sched->custom_start_time);
+        $this->assertSame('03:00:00', $sched->custom_end_time);
+
+        $matrixResponse = $this->actingAs($this->admin)->get(route('attendance.schedules.matrix', [
+            'year' => 2026,
+            'month' => 12,
+            'division' => 'teknik_bandung',
+        ]));
+
+        $matrixResponse->assertOk();
+        $matrixResponse->assertSee('Backup NOC Malam', false);
+        $matrixResponse->assertSee('19:30', false);
+        $matrixResponse->assertSee('03:00', false);
+    }
 }

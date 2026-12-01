@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -215,7 +216,7 @@ class ScheduleController extends Controller
         // Screen 3: Detail Bulan / Daftar Karyawan
         // -------------------------------------------------------------------------
         if ($view === 'month' || ($request->has('year') && $request->has('month') && ! $request->has('list'))) {
-            $usersQuery = User::query()->where('is_active', true)->excludeAtasan()->orderBy('name');
+            $usersQuery = User::query()->where('is_active', true)->excludeAtasan()->orderedForSchedule();
             if ($division) {
                 $divKey = strtolower(trim((string) $division));
                 if ($divKey === 'teknik_semua' || $divKey === 'teknik_all') {
@@ -496,7 +497,7 @@ class ScheduleController extends Controller
         $division = $request->input('division');
         $format = strtolower((string) $request->input('format', 'csv'));
 
-        $usersQuery = User::query()->where('is_active', true)->excludeAtasan()->orderBy('name');
+        $usersQuery = User::query()->where('is_active', true)->excludeAtasan()->orderedForSchedule();
         if ($division && $division !== 'Semua Divisi' && $division !== 'all') {
             $usersQuery->where(function ($q) use ($division) {
                 $q->where('division', $division)
@@ -742,7 +743,7 @@ class ScheduleController extends Controller
         $usersQuery = User::query()
             ->where('is_active', true)
             ->excludeAtasan()
-            ->orderBy('name');
+            ->orderedForSchedule();
 
         if ($division === 'teknik_soreang') {
             $usersQuery->where('division', 'Teknik')
@@ -761,7 +762,23 @@ class ScheduleController extends Controller
                 });
         }
 
-        $users = $usersQuery->get(['id', 'name', 'employee_code', 'nik', 'division', 'office', 'office_location_id', 'foto']);
+        $users = $usersQuery->get(['id', 'name', 'employee_code', 'nik', 'division', 'schedule_order', 'office', 'office_location_id', 'foto']);
+
+        // Ensure CUST shift always exists so matrix brush & popover show it reliably
+        Shift::query()->firstOrCreate(
+            ['code' => 'CUST'],
+            [
+                'name' => 'Custom Jam Kerja',
+                'start_time' => '08:00:00',
+                'end_time' => '17:00:00',
+                'color' => '#7c3aed',
+                'late_tolerance_minutes' => 15,
+                'break_minutes' => 60,
+                'is_day_off' => false,
+                'is_piket' => false,
+                'is_active' => true,
+            ]
+        );
 
         $shifts = Shift::query()->orderBy('id')->get();
         $offices = OfficeLocation::query()->where('is_active', true)->orderBy('name')->get();
@@ -839,6 +856,9 @@ class ScheduleController extends Controller
                 'user_id' => $request->input('user_id'),
                 'date' => $request->input('date'),
                 'shift_code' => $request->input('shift_code'),
+                'custom_name' => $request->input('custom_name'),
+                'custom_start_time' => $request->input('custom_start_time'),
+                'custom_end_time' => $request->input('custom_end_time'),
             ]];
         }
 
@@ -849,11 +869,27 @@ class ScheduleController extends Controller
         $userIds = array_unique(array_filter(array_map(fn ($c) => (int) ($c['user_id'] ?? 0), $cells)));
         $usersMap = User::whereIn('id', $userIds)->get()->keyBy('id');
 
+        $normalizeTime = static function (?string $time): ?string {
+            $t = trim((string) $time);
+            if ($t === '') {
+                return null;
+            }
+            if (preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', $t, $m)) {
+                $h = min(23, max(0, (int) $m[1]));
+                $min = min(59, max(0, (int) $m[2]));
+                $sec = isset($m[3]) ? min(59, max(0, (int) $m[3])) : 0;
+
+                return sprintf('%02d:%02d:%02d', $h, $min, $sec);
+            }
+
+            return null;
+        };
+
         $savedCount = 0;
         foreach ($cells as $cell) {
             $userId = (int) ($cell['user_id'] ?? 0);
-            $dateStr = trim($cell['date'] ?? '');
-            $shiftCode = strtoupper(trim($cell['shift_code'] ?? ''));
+            $dateStr = trim((string) ($cell['date'] ?? ''));
+            $shiftCode = strtoupper(trim((string) ($cell['shift_code'] ?? '')));
 
             if (! $userId || ! $dateStr) {
                 continue;
@@ -875,28 +911,64 @@ class ScheduleController extends Controller
             }
 
             $shift = $shiftsByCode->get($shiftCode) ?? $shiftsById->get($shiftCode);
+            if (! $shift && $shiftCode === 'CUST') {
+                $shift = Shift::query()->firstOrCreate(
+                    ['code' => 'CUST'],
+                    [
+                        'name' => 'Custom Jam Kerja',
+                        'start_time' => '08:00:00',
+                        'end_time' => '17:00:00',
+                        'color' => '#7c3aed',
+                        'late_tolerance_minutes' => 15,
+                        'break_minutes' => 60,
+                        'is_day_off' => false,
+                        'is_piket' => false,
+                        'is_active' => true,
+                    ]
+                );
+                $shiftsByCode->put('CUST', $shift);
+            }
+
             if (! $shift) {
                 continue;
             }
 
-            $isPiket = $shift->is_piket || in_array($shift->code, ['PK', 'PA']);
+            $isPiket = $shift->is_piket || in_array($shift->code, ['PK', 'PA'], true);
+            $isCustom = strtoupper($shift->code) === 'CUST';
             $userObj = $usersMap->get($userId);
             $userOfficeId = $userObj?->office_location_id ?? $defaultOfficeId;
 
-            MonthlySchedule::query()->updateOrCreate(
-                [
+            $customName = trim((string) ($cell['custom_name'] ?? ''));
+            $customStart = $isCustom ? ($normalizeTime($cell['custom_start_time'] ?? null) ?? '08:00:00') : null;
+            $customEnd = $isCustom ? ($normalizeTime($cell['custom_end_time'] ?? null) ?? '17:00:00') : null;
+            $notes = $isCustom
+                ? ($customName !== '' ? mb_substr($customName, 0, 120) : 'Custom')
+                : ($isPiket ? "Jadwal Piket ({$shift->name})" : $shift->name);
+
+            $existing = MonthlySchedule::query()
+                ->where('user_id', $userId)
+                ->whereDate('date', $date)
+                ->first();
+
+            $payload = [
+                'shift_id' => $shift->id,
+                'custom_start_time' => $customStart,
+                'custom_end_time' => $customEnd,
+                'office_location_id' => $userOfficeId,
+                'is_locked' => $isPiket,
+                'notes' => $notes,
+                'updated_by' => $actor->id,
+            ];
+
+            if ($existing) {
+                $existing->update($payload);
+            } else {
+                MonthlySchedule::query()->create(array_merge($payload, [
                     'user_id' => $userId,
                     'date' => $date,
-                ],
-                [
-                    'shift_id' => $shift->id,
-                    'office_location_id' => $userOfficeId,
-                    'is_locked' => $isPiket,
-                    'notes' => $isPiket ? "Jadwal Piket ({$shift->name})" : $shift->name,
-                    'updated_by' => $actor->id,
                     'created_by' => $actor->id,
-                ]
-            );
+                ]));
+            }
             $savedCount++;
         }
 
@@ -916,6 +988,43 @@ class ScheduleController extends Controller
         }
 
         return back()->with('status', "Berhasil menyimpan {$savedCount} perubahan jadwal matriks.");
+    }
+
+    /**
+     * Save custom employee row order from the Schedule Matrix view.
+     */
+    public function reorderMatrix(Request $request): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($this->canManageSchedule($actor), 403);
+
+        $validated = $request->validate([
+            'ordered_user_ids' => ['required', 'array', 'min:1'],
+            'ordered_user_ids.*' => ['required', 'integer', 'exists:users,id'],
+        ]);
+
+        $orderedIds = array_values(array_unique(array_map('intval', $validated['ordered_user_ids'])));
+
+        DB::transaction(function () use ($orderedIds) {
+            foreach ($orderedIds as $index => $userId) {
+                User::query()->whereKey($userId)->update([
+                    'schedule_order' => $index + 1,
+                ]);
+            }
+        });
+
+        AuditLogger::record(
+            action: 'schedule.matrix_reordered',
+            newValues: ['ordered_user_ids' => $orderedIds],
+            reason: 'Mengubah urutan posisi karyawan pada Matriks Jadwal (' . count($orderedIds) . ' karyawan)',
+            actorId: $actor->id
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Urutan posisi karyawan berhasil disimpan.',
+        ]);
     }
 
     /**

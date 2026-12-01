@@ -1,14 +1,25 @@
 <x-layouts.app title="Matriks Jadwal Kerja &amp; Piket (Excel View)">
     @php
         $initialCells = [];
+        $initialCellsMeta = [];
         foreach ($users as $u) {
             $userScheds = $schedules->get($u->id) ?? collect();
             foreach ($daysData as $d) {
                 $dt = $d['date'];
                 $s = $userScheds->get($dt);
-                $initialCells[$u->id . '_' . $dt] = $s?->shift?->code ?? '';
+                $shiftCode = strtoupper((string) ($s?->shift?->code ?? ''));
+                $key = $u->id . '_' . $dt;
+                $initialCells[$key] = $shiftCode;
+                if ($s && ($shiftCode === 'CUST' || $s->custom_start_time || $s->custom_end_time)) {
+                    $initialCellsMeta[$key] = [
+                        'name' => ($s->notes && $s->notes !== 'Custom') ? $s->notes : 'Custom',
+                        'start_time' => $s->custom_start_time ? substr((string) $s->custom_start_time, 0, 5) : '08:00',
+                        'end_time' => $s->custom_end_time ? substr((string) $s->custom_end_time, 0, 5) : '17:00',
+                    ];
+                }
             }
         }
+        $initialUserOrder = $users->pluck('id')->map(fn ($id) => (int) $id)->values();
         $weekendDates = collect($daysData)->where('isWeekend', true)->pluck('date')->values();
     @endphp
 
@@ -300,32 +311,57 @@
                     </thead>
 
                     <!-- Excel Table Body: Rows of Employees -->
-                    <tbody class="divide-y divide-slate-200">
+                    <tbody id="matrix-tbody" class="divide-y divide-slate-200">
                         @forelse ($users as $idx => $u)
                             @php
                                 $uCode = $u->employee_code ?: ('KR'.$u->id);
                                 $searchString = strtolower($u->name . ' ' . $uCode . ' ' . $u->division);
                                 $initials = strtoupper(substr($u->name, 0, 2));
                             @endphp
-                            <tr x-show="!searchQuery || '{{ addslashes($searchString) }}'.includes(searchQuery.toLowerCase())"
+                            <tr data-user-row="{{ $u->id }}"
+                                x-show="!searchQuery || '{{ addslashes($searchString) }}'.includes(searchQuery.toLowerCase())"
                                 class="hover:bg-teal-50/40 transition-colors group">
                                 
                                 <!-- No (Freeze column) -->
                                 <td style="position: sticky; left: 0; z-index: 20; width: 44px; min-width: 44px; background-color: #ffffff;"
                                     class="py-2 px-2 text-center font-mono text-slate-400 group-hover:bg-teal-50/60 border-r border-slate-200 text-xs font-semibold">
-                                    {{ $idx + 1 }}
+                                    <span x-text="rowIndex({{ $u->id }})">{{ $idx + 1 }}</span>
                                 </td>
 
                                 <!-- Nama Karyawan (Freeze column) -->
                                 <td style="position: sticky; left: 44px; z-index: 20; width: 220px; min-width: 220px; background-color: #ffffff; box-shadow: 4px 0 8px -2px rgba(0,0,0,0.08);"
-                                    class="py-2 px-3 group-hover:bg-teal-50/60 border-r-2 border-slate-300 text-xs">
-                                    <div class="flex items-center gap-2.5 min-w-0">
-                                        <div class="w-7 h-7 rounded-full bg-teal-50 border border-teal-200 text-[#155E63] font-bold text-[10px] flex items-center justify-center shrink-0">
-                                            <span>{{ $initials }}</span>
+                                    class="py-1.5 px-2.5 group-hover:bg-teal-50/60 border-r-2 border-slate-300 text-xs">
+                                    <div class="flex items-center justify-between gap-1.5 min-w-0">
+                                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                                            <div class="w-7 h-7 rounded-full bg-teal-50 border border-teal-200 text-[#155E63] font-bold text-[10px] flex items-center justify-center shrink-0">
+                                                <span>{{ $initials }}</span>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <span class="font-bold text-slate-900 truncate block text-xs" title="{{ $u->name }}">{{ $u->name }}</span>
+                                                <span class="text-[10px] font-mono text-slate-400 block">{{ $uCode }}</span>
+                                            </div>
                                         </div>
-                                        <div class="min-w-0">
-                                            <span class="font-bold text-slate-900 truncate block text-xs" title="{{ $u->name }}">{{ $u->name }}</span>
-                                            <span class="text-[10px] font-mono text-slate-400 block">{{ $uCode }}</span>
+                                        <div class="flex flex-col gap-0.5 shrink-0">
+                                            <button type="button"
+                                                    @click="moveRow({{ $u->id }}, -1)"
+                                                    :disabled="userOrder[0] === {{ $u->id }}"
+                                                    :class="userOrder[0] === {{ $u->id }} ? 'opacity-25 cursor-not-allowed text-slate-300' : 'text-slate-500 hover:text-teal-700 hover:bg-teal-100/80 cursor-pointer'"
+                                                    title="Naikkan posisi ke atas"
+                                                    class="w-5 h-4 rounded flex items-center justify-center border border-slate-200 bg-slate-50 transition">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+                                                </svg>
+                                            </button>
+                                            <button type="button"
+                                                    @click="moveRow({{ $u->id }}, 1)"
+                                                    :disabled="userOrder[userOrder.length - 1] === {{ $u->id }}"
+                                                    :class="userOrder[userOrder.length - 1] === {{ $u->id }} ? 'opacity-25 cursor-not-allowed text-slate-300' : 'text-slate-500 hover:text-teal-700 hover:bg-teal-100/80 cursor-pointer'"
+                                                    title="Turunkan posisi ke bawah"
+                                                    class="w-5 h-4 rounded flex items-center justify-center border border-slate-200 bg-slate-50 transition">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                                </svg>
+                                            </button>
                                         </div>
                                     </div>
                                 </td>
@@ -344,6 +380,8 @@
                                         <button type="button"
                                                 data-user-id="{{ $u->id }}"
                                                 data-date="{{ $dStr }}"
+                                                :title="getCellTitle('{{ $cellKey }}')"
+                                                :style="cells['{{ $cellKey }}'] === 'CUST' ? 'background-color: #f3e8ff; color: #581c87; border: 1px solid #d8b4fe;' : ''"
                                                 @click="onCellClick({{ $u->id }}, '{{ addslashes($u->name) }}', '{{ $dStr }}', '{{ $item['dayName'] }}', $event)"
                                                 :class="{
                                                     'bg-teal-500 text-white font-black shadow-xs ring-1 ring-teal-600': cells['{{ $cellKey }}'] === 'PK',
@@ -353,12 +391,18 @@
                                                     'bg-emerald-100 text-emerald-900 font-black border border-emerald-300': cells['{{ $cellKey }}'] === 'BJ',
                                                     'bg-slate-100 text-slate-800 font-bold border border-slate-200': cells['{{ $cellKey }}'] === 'P',
                                                     'bg-rose-100 text-rose-800 font-black border border-rose-200': cells['{{ $cellKey }}'] === 'L',
+                                                    'bg-purple-100 text-purple-900 font-black border border-purple-300': cells['{{ $cellKey }}'] === 'CUST',
                                                     'hover:bg-teal-50/80': !cells['{{ $cellKey }}'],
                                                     '!ring-2 !ring-teal-600 !ring-inset z-20 shadow-sm font-black': activeCell === '{{ $cellKey }}',
                                                     'hover:ring-2 hover:ring-teal-400/90 hover:ring-inset hover:z-10': activeCell !== '{{ $cellKey }}'
                                                 }"
-                                                class="w-full h-full flex items-center justify-center font-mono text-xs cursor-pointer transition select-none relative group/cell">
-                                            <span x-text="cells['{{ $cellKey }}'] || ''"></span>
+                                                class="w-full h-full flex flex-col items-center justify-center font-mono text-xs cursor-pointer transition select-none relative group/cell px-0.5">
+                                            <span x-show="cells['{{ $cellKey }}'] !== 'CUST'" x-text="cells['{{ $cellKey }}'] || ''"></span>
+                                            <span x-show="cells['{{ $cellKey }}'] === 'CUST'" x-cloak class="flex flex-col items-center justify-center leading-none max-w-full">
+                                                <span class="text-[9px] font-black tracking-tight">CUST</span>
+                                                <span class="text-[8px] font-sans font-semibold truncate max-w-[38px] text-purple-700 mt-0.5"
+                                                      x-text="(cellsMeta['{{ $cellKey }}'] && cellsMeta['{{ $cellKey }}'].name) ? cellsMeta['{{ $cellKey }}'].name : 'Custom'"></span>
+                                            </span>
 
                                             <!-- Active Cell Corner Accent (Excel Style) -->
                                             <span x-show="activeCell === '{{ $cellKey }}'"
@@ -485,6 +529,7 @@
                             'BJ' => 'background-color: #059669; color: #ffffff;',
                             'P'  => 'background-color: #475569; color: #ffffff;',
                             'L'  => 'background-color: #e11d48; color: #ffffff;',
+                            'CUST' => 'background-color: #7c3aed; color: #ffffff;',
                             default => 'background-color: #64748b; color: #ffffff;'
                         };
                     @endphp
@@ -502,6 +547,93 @@
             </div>
         </div>
 
+        <!-- Modal Input Jadwal Custom (CUST) -->
+        <div x-show="custModal.open" x-cloak
+             @keydown.escape.window="closeCustModal()"
+             style="position: fixed; inset: 0; z-index: 90; background-color: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px);"
+             class="flex items-center justify-center p-4">
+            <div @click.away="closeCustModal()"
+                 class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+                <!-- Modal Header -->
+                <div style="background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%);"
+                     class="px-5 py-4 text-white flex items-center justify-between">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 font-mono font-black text-xs flex items-center justify-center shrink-0">
+                            CUST
+                        </span>
+                        <div class="min-w-0">
+                            <h3 class="font-bold text-sm truncate">Atur Shift Custom (CUST)</h3>
+                            <p class="text-[11px] text-purple-100 truncate font-mono"
+                               x-text="custModal.userName + ' • ' + custModal.dayName + ', ' + custModal.date"></p>
+                        </div>
+                    </div>
+                    <button type="button" @click="closeCustModal()"
+                            class="w-7 h-7 rounded-xl text-white/80 hover:text-white hover:bg-white/15 flex items-center justify-center transition cursor-pointer shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Modal Form -->
+                <form @submit.prevent="submitCustModal()" class="p-5 space-y-4 text-xs">
+                    <div x-show="custModal.error" x-cloak
+                         class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-xs"
+                         x-text="custModal.error"></div>
+
+                    <div class="space-y-1.5">
+                        <label for="cust_name_input" class="block font-bold text-slate-700 text-xs">
+                            Nama Cust / Keterangan Shift <span class="text-rose-500">*</span>
+                        </label>
+                        <input id="cust_name_input"
+                               x-ref="custNameInput"
+                               type="text"
+                               maxlength="120"
+                               x-model="custModal.customName"
+                               placeholder="Contoh: Visit Klien, Backup Malam, Piket Khusus"
+                               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                               required>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1.5">
+                            <label for="cust_start_input" class="block font-bold text-slate-700 text-xs">
+                                Jam Masuk <span class="text-rose-500">*</span>
+                            </label>
+                            <input id="cust_start_input"
+                                   type="time"
+                                   x-model="custModal.startTime"
+                                   class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                                   required>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label for="cust_end_input" class="block font-bold text-slate-700 text-xs">
+                                Jam Pulang <span class="text-rose-500">*</span>
+                            </label>
+                            <input id="cust_end_input"
+                                   type="time"
+                                   x-model="custModal.endTime"
+                                   class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                                   required>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" @click="closeCustModal()"
+                                class="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit"
+                                style="background-color: #7c3aed; color: #ffffff;"
+                                class="px-4 py-2 rounded-xl font-bold text-xs shadow-sm hover:opacity-95 transition cursor-pointer flex items-center gap-1.5">
+                            <span>Simpan CUST</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
     </div>
 
     <!-- Script Component Function -->
@@ -509,6 +641,8 @@
         function scheduleMatrix() {
             return {
                 cells: {!! json_encode($initialCells) !!},
+                cellsMeta: {!! json_encode($initialCellsMeta) !!},
+                userOrder: {!! json_encode($initialUserOrder) !!},
                 weekendDates: {!! json_encode($weekendDates) !!},
                 dirtyCells: {},
                 activeStamp: null,
@@ -517,14 +651,87 @@
                 saveStatus: '',
                 searchQuery: '',
                 popover: { open: false, userId: null, userName: '', date: '', dayName: '', currentCode: '', x: 0, y: 0 },
+                custModal: { open: false, userId: null, userName: '', date: '', dayName: '', customName: '', startTime: '08:00', endTime: '17:00', error: '' },
 
                 get dirtyCount() {
                     return Object.keys(this.dirtyCells).length;
                 },
 
+                rowIndex(userId) {
+                    const idx = this.userOrder.indexOf(userId);
+                    return idx >= 0 ? idx + 1 : '-';
+                },
+
+                getCellTitle(key) {
+                    const code = this.cells[key] || '';
+                    if (code === 'CUST') {
+                        const meta = this.cellsMeta[key];
+                        if (meta) {
+                            return `${meta.name || 'Custom'} (${meta.start_time || '08:00'}–${meta.end_time || '17:00'})`;
+                        }
+                        return 'Custom Jam Kerja (CUST)';
+                    }
+                    return code;
+                },
+
+                moveRow(userId, direction) {
+                    const tbody = document.getElementById('matrix-tbody');
+                    if (!tbody) return;
+                    const allRows = Array.from(tbody.querySelectorAll('tr[data-user-row]'));
+                    const currentIdx = allRows.findIndex(r => parseInt(r.getAttribute('data-user-row'), 10) === userId);
+                    if (currentIdx === -1) return;
+
+                    let targetIdx = currentIdx + direction;
+                    while (targetIdx >= 0 && targetIdx < allRows.length && allRows[targetIdx].style.display === 'none') {
+                        targetIdx += direction;
+                    }
+                    if (targetIdx < 0 || targetIdx >= allRows.length) return;
+
+                    const currentRow = allRows[currentIdx];
+                    const targetRow = allRows[targetIdx];
+                    if (direction < 0) {
+                        tbody.insertBefore(currentRow, targetRow);
+                    } else {
+                        tbody.insertBefore(targetRow, currentRow);
+                    }
+
+                    this.userOrder = Array.from(tbody.querySelectorAll('tr[data-user-row]')).map(r => parseInt(r.getAttribute('data-user-row'), 10));
+                    this.saveRowOrder();
+                },
+
+                saveRowOrder() {
+                    this.isSaving = true;
+                    this.saveStatus = 'Menyimpan urutan...';
+                    fetch('{{ route('attendance.schedules.matrix.reorder') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            ordered_user_ids: this.userOrder
+                        })
+                    })
+                    .then(res => res.json())
+                    .then(() => {
+                        this.isSaving = false;
+                        this.saveStatus = 'Urutan posisi tersimpan ✔';
+                        setTimeout(() => { if (this.saveStatus === 'Urutan posisi tersimpan ✔') this.saveStatus = ''; }, 2500);
+                    })
+                    .catch(() => {
+                        this.isSaving = false;
+                        this.saveStatus = 'Gagal menyimpan urutan!';
+                    });
+                },
+
                 onCellClick(userId, userName, dateStr, dayName, event) {
                     this.activeCell = userId + '_' + dateStr;
                     if (this.activeStamp !== null) {
+                        if (this.activeStamp === 'CUST') {
+                            this.openCustModal(userId, userName, dateStr, dayName);
+                            return;
+                        }
                         this.updateCell(userId, dateStr, this.activeStamp);
                         return;
                     }
@@ -544,21 +751,98 @@
                 },
 
                 selectFromPopover(shiftCode) {
+                    if (shiftCode === 'CUST') {
+                        const { userId, userName, date, dayName } = this.popover;
+                        this.popover.open = false;
+                        if (userId && date) {
+                            this.openCustModal(userId, userName, date, dayName);
+                        }
+                        return;
+                    }
                     if (this.popover.userId && this.popover.date) {
                         this.updateCell(this.popover.userId, this.popover.date, shiftCode);
                     }
                     this.popover.open = false;
                 },
 
+                openCustModal(userId, userName, dateStr, dayName) {
+                    const key = userId + '_' + dateStr;
+                    const existing = this.cellsMeta[key] || {};
+                    this.custModal = {
+                        open: true,
+                        userId: userId,
+                        userName: userName,
+                        date: dateStr,
+                        dayName: dayName,
+                        customName: existing.name && existing.name !== 'Custom' ? existing.name : (existing.name || ''),
+                        startTime: existing.start_time || '08:00',
+                        endTime: existing.end_time || '17:00',
+                        error: ''
+                    };
+                    this.$nextTick(() => {
+                        if (this.$refs.custNameInput) {
+                            this.$refs.custNameInput.focus();
+                        }
+                    });
+                },
+
+                closeCustModal() {
+                    this.custModal.open = false;
+                    this.custModal.error = '';
+                },
+
+                submitCustModal() {
+                    const customName = (this.custModal.customName || '').trim();
+                    const startTime = (this.custModal.startTime || '').trim();
+                    const endTime = (this.custModal.endTime || '').trim();
+
+                    if (!customName) {
+                        this.custModal.error = 'Nama Cust wajib diisi.';
+                        return;
+                    }
+                    if (!startTime || !endTime) {
+                        this.custModal.error = 'Jam masuk dan jam pulang wajib diisi.';
+                        return;
+                    }
+
+                    const { userId, date } = this.custModal;
+                    const key = userId + '_' + date;
+                    this.activeCell = key;
+                    this.cells[key] = 'CUST';
+                    this.cellsMeta[key] = {
+                        name: customName,
+                        start_time: startTime,
+                        end_time: endTime
+                    };
+                    this.dirtyCells[key] = {
+                        user_id: userId,
+                        date: date,
+                        shift_code: 'CUST',
+                        custom_name: customName,
+                        custom_start_time: startTime,
+                        custom_end_time: endTime
+                    };
+
+                    this.custModal.open = false;
+                    this.saveSingleCell(userId, date, 'CUST', {
+                        custom_name: customName,
+                        custom_start_time: startTime,
+                        custom_end_time: endTime
+                    });
+                },
+
                 updateCell(userId, dateStr, shiftCode) {
                     const key = userId + '_' + dateStr;
                     this.activeCell = key;
                     this.cells[key] = shiftCode;
+                    if (shiftCode !== 'CUST' && this.cellsMeta[key]) {
+                        delete this.cellsMeta[key];
+                    }
                     this.dirtyCells[key] = { user_id: userId, date: dateStr, shift_code: shiftCode };
                     this.saveSingleCell(userId, dateStr, shiftCode);
                 },
 
-                saveSingleCell(userId, dateStr, shiftCode) {
+                saveSingleCell(userId, dateStr, shiftCode, extra = {}) {
                     this.isSaving = true;
                     this.saveStatus = 'Menyimpan...';
                     fetch('{{ route('attendance.schedules.matrix.save') }}', {
@@ -568,11 +852,11 @@
                             'X-CSRF-TOKEN': '{{ csrf_token() }}',
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({
+                        body: JSON.stringify(Object.assign({
                             user_id: userId,
                             date: dateStr,
                             shift_code: shiftCode
-                        })
+                        }, extra))
                     })
                     .then(res => res.json())
                     .then(data => {
