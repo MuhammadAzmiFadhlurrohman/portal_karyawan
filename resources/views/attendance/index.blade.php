@@ -340,7 +340,7 @@
                                     <svg class="w-5 h-5 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                                     </svg>
-                                    <span>GPS Belum Aktif — Klik untuk Muat Ulang</span>
+                                    <span>GPS Belum Aktif â€” Klik untuk Muat Ulang</span>
                                 </span>
                             </template>
 
@@ -380,7 +380,7 @@
                                     <svg class="w-5 h-5 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                                     </svg>
-                                    <span>GPS Belum Aktif — Klik untuk Muat Ulang</span>
+                                    <span>GPS Belum Aktif â€” Klik untuk Muat Ulang</span>
                                 </span>
                             </template>
 
@@ -439,8 +439,8 @@
                         <div class="relative w-48 h-48 sm:w-52 sm:h-52 mx-auto">
                             <div class="w-full h-full rounded-full overflow-hidden bg-slate-900 border-[3.5px] transition-all duration-300 flex items-center justify-center shadow-lg relative"
                                  :class="cameraActive ? (enrollScreenDetected ? 'border-rose-500 ring-4 ring-rose-400/35' : (faceDetected ? 'border-emerald-500 ring-4 ring-emerald-400/30' : 'border-amber-400 ring-4 ring-amber-400/20')) : 'border-[#155E63] ring-4 ring-teal-500/20'">
-                                <video id="enroll-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]" x-show="cameraActive"></video>
-                                <img :src="photoPreview" x-show="photoPreview && !cameraActive" class="w-full h-full object-cover" alt="Preview Foto">
+                                <video id="enroll-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]" x-show="cameraActive && !photoPreview"></video>
+                                <img :src="photoPreview" x-show="photoPreview" class="w-full h-full object-cover" alt="Preview Foto">
                                 <canvas id="enroll-canvas" class="hidden"></canvas>
                                 <div x-show="!cameraActive && !photoPreview" class="text-slate-400 text-center p-2">
                                     <svg class="w-12 h-12 mx-auto text-teal-400/70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
@@ -463,13 +463,13 @@
                             <template x-if="!isDetecting && photoPreview">
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-200 shadow-2xs">
                                     <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
-                                    <span>✓ Wajah Terdeteksi &amp; Biometrik Siap Disimpan</span>
+                                    <span>âœ“ Wajah Terdeteksi &amp; Biometrik Siap Disimpan</span>
                                 </span>
                             </template>
                             <template x-if="!isDetecting && !photoPreview && cameraActive && enrollScreenDetected">
                                 <div class="space-y-1">
                                     <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs">
-                                        <span>🚫 Terdeteksi Layar HP / Foto Digital!</span>
+                                        <span>ðŸš« Terdeteksi Layar HP / Foto Digital!</span>
                                     </span>
                                     <p class="text-[11px] font-medium text-rose-700"
                                        x-text="(enrollScreenReason ? enrollScreenReason + '. ' : '') + 'Gunakan wajah asli secara langsung.'"></p>
@@ -481,10 +481,10 @@
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs"
                                               :class="enrollFaceHint ? 'bg-amber-50 text-amber-800 border border-amber-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-300'">
                                             <span class="w-2 h-2 rounded-full animate-pulse" :class="enrollFaceHint ? 'bg-amber-500' : 'bg-emerald-500'"></span>
-                                            <span x-text="enrollFaceHint || '✓ Wajah Siap — Klik Ambil Foto Sekarang'"></span>
+                                            <span x-text="enrollFaceHint || 'âœ“ Wajah Siap â€” Klik Ambil Foto Sekarang'"></span>
                                         </span>
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 text-[#155E63] border border-teal-200/90 shadow-2xs">
-                                            <span>🛡️ Anti-Layar Aman</span>
+                                            <span>ðŸ›¡ï¸ Anti-Layar Aman</span>
                                         </span>
                                     </div>
                                 </div>
@@ -568,7 +568,7 @@
                 <div class="px-6 pt-6 pb-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200/60 dark:border-teal-800/60 flex items-center justify-center text-[#155E63] dark:text-teal-400 shadow-xs">
-                            <span class="text-xl leading-none">📍</span>
+                            <span class="text-xl leading-none">ðŸ“</span>
                         </div>
                         <div>
                             <h3 class="font-heading font-bold text-base sm:text-lg text-slate-800 dark:text-white leading-tight">
@@ -734,8 +734,8 @@
                         <div class="relative w-48 h-48 sm:w-52 sm:h-52 mx-auto">
                             <div class="w-full h-full rounded-full overflow-hidden bg-slate-900 border-[3.5px] transition-all duration-300 flex items-center justify-center relative shadow-md"
                                  :class="clockInCameraActive ? (clockInScreenDetected ? 'border-rose-500 ring-4 ring-rose-400/35' : (clockInFaceDetected && !clockInMultiFace ? 'border-emerald-500 ring-4 ring-emerald-400/30' : 'border-amber-400 ring-4 ring-amber-400/20')) : (clockInVerified ? 'border-emerald-500 ring-4 ring-emerald-400/30' : 'border-[#155E63] ring-4 ring-teal-500/20')">
-                                <video id="clockin-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]" x-show="clockInCameraActive"></video>
-                                <img :src="clockInPhotoPreview" x-show="clockInPhotoPreview && !clockInCameraActive" class="w-full h-full object-cover" alt="Preview Foto Selfie">
+                                <video id="clockin-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]" x-show="clockInCameraActive && !clockInPhotoPreview"></video>
+                                <img :src="clockInPhotoPreview" x-show="clockInPhotoPreview" class="w-full h-full object-cover" alt="Preview Foto Selfie">
                                 <canvas id="clockin-canvas" class="hidden"></canvas>
                                 <div x-show="!clockInCameraActive && !clockInPhotoPreview" class="text-slate-400 text-center p-2">
                                     <svg class="w-12 h-12 mx-auto text-teal-400/75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
@@ -760,13 +760,13 @@
                             <template x-if="!isVerifying && clockInPhotoPreview && clockInVerified">
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 shadow-2xs">
                                     <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
-                                    <span x-text="'✓ Wajah Cocok & Terverifikasi (' + clockInMatchPercent + '%)'"></span>
+                                    <span x-text="'âœ“ Wajah Cocok & Terverifikasi (' + clockInMatchPercent + '%)'"></span>
                                 </span>
                             </template>
                             <template x-if="!isVerifying && !clockInPhotoPreview && clockInCameraActive && clockInScreenDetected">
                                 <div class="rounded-xl bg-rose-50 border border-rose-300 px-3.5 py-2.5 text-left space-y-1 shadow-xs">
                                     <div class="flex items-center gap-1.5 text-xs font-extrabold text-rose-800">
-                                        <span>🚫 Terdeteksi Layar HP Kedua / Foto Digital!</span>
+                                        <span>ðŸš« Terdeteksi Layar HP Kedua / Foto Digital!</span>
                                     </div>
                                     <p class="text-[11px] text-rose-700 leading-snug"
                                        x-text="(clockInScreenReason ? clockInScreenReason + '. ' : '') + 'Gunakan wajah asli Anda secara langsung di depan kamera.'"></p>
@@ -774,7 +774,7 @@
                             </template>
                             <template x-if="!isVerifying && !clockInPhotoPreview && clockInCameraActive && !clockInScreenDetected && clockInMultiFace">
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs">
-                                    <span>⚠️ Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda di kamera.</span>
+                                    <span>âš ï¸ Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda di kamera.</span>
                                 </span>
                             </template>
                             <template x-if="!isVerifying && !clockInPhotoPreview && clockInCameraActive && !clockInScreenDetected && !clockInMultiFace && clockInFaceDetected">
@@ -783,10 +783,10 @@
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs"
                                               :class="clockInFaceHint ? 'bg-amber-50 text-amber-800 border border-amber-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-300'">
                                             <span class="w-2 h-2 rounded-full animate-pulse" :class="clockInFaceHint ? 'bg-amber-500' : 'bg-emerald-500'"></span>
-                                            <span x-text="clockInFaceHint || '✓ Wajah Siap — Klik Ambil Foto Sekarang'"></span>
+                                            <span x-text="clockInFaceHint || 'âœ“ Wajah Siap â€” Klik Ambil Foto Sekarang'"></span>
                                         </span>
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 text-[#155E63] border border-teal-200/90 shadow-2xs">
-                                            <span>🛡️ Anti-Layar Aman</span>
+                                            <span>ðŸ›¡ï¸ Anti-Layar Aman</span>
                                         </span>
                                     </div>
                                 </div>
@@ -861,8 +861,8 @@
                         </button>
                     </div>
 
-                    <!-- Notes (Keterangan Tugas) -->
-                    <div>
+                    <!-- Notes (Keterangan Tugas) — hanya untuk Dinas Luar; disembunyikan saat absen di kantor -->
+                    <div x-show="attendanceType !== 'office'" x-cloak>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
                             <span x-text="attendanceType === 'field' ? 'Keterangan Tugas Dinas Luar' : 'Catatan / Keterangan'"></span>
                             <span class="text-[10px] px-2 py-0.5 rounded-full" 
@@ -1023,7 +1023,7 @@
                 clockInScreenReason: '',
                 clockInFaceHint: '',
                 clockInAntiSpoofMeta: '',
-                clockInChallenge: { type: 'blink', label: 'Kedipkan mata Anda 1 kali', icon: '👀' },
+                clockInChallenge: { type: 'blink', label: 'Kedipkan mata Anda 1 kali', icon: 'ðŸ‘€' },
                 clockInLivenessPassed: false,
                 clockInChallengePeakReached: false,
                 clockInBaselineEAR: null,
@@ -1047,6 +1047,7 @@
                 enrollAntiSpoofMeta: '',
                 storedFaceEmbedding: @json($faceEmbedding ?? null),
                 _lumCanvas: null,
+                _modelsPromise: null,
 
                 // Auto-Detected GPS & Office states
                 gpsLat: {{ $defaultOffice?->lat ?? -6.937122 }},
@@ -1086,54 +1087,54 @@
                     }
                 },
 
-                async loadFaceApiModels() {
-                    if (this.modelsLoaded || this.loadingModels) return;
-                    if (typeof faceapi === 'undefined') return;
+                // Memuat 3 model secara PARALEL (bukan berurutan) & mengembalikan promise yang sama
+                // sehingga pemanggil lain (klik Ambil Foto) menunggu model selesai, bukan langsung gagal.
+                loadFaceApiModels() {
+                    if (this.modelsLoaded) return Promise.resolve(true);
+                    if (this._modelsPromise) return this._modelsPromise;
+                    if (typeof faceapi === 'undefined') return Promise.resolve(false);
 
                     this.loadingModels = true;
                     const localUri = '{{ asset("vendor/face-api/models") }}';
                     const cdnUri = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+                    const loadNet = (net) => net.loadFromUri(localUri).catch(() => net.loadFromUri(cdnUri));
 
-                    try {
-                        // 1. Prioritaskan TinyFaceDetector (~190 KB) agar deteksi wajah kamera instan (<1 detik)
-                        if (!this.detectorLoaded) {
-                            try {
-                                await faceapi.nets.tinyFaceDetector.loadFromUri(localUri);
-                            } catch (_) {
-                                await faceapi.nets.tinyFaceDetector.loadFromUri(cdnUri);
-                            }
-                            this.detectorLoaded = true;
-                        }
+                    const tinyP = loadNet(faceapi.nets.tinyFaceDetector).then(() => { this.detectorLoaded = true; });
+                    const landP = loadNet(faceapi.nets.faceLandmark68Net);
+                    const recoP = loadNet(faceapi.nets.faceRecognitionNet);
 
-                        // 2. Muat model landmarks & recognition paralel di latar belakang
-                        await Promise.all([
-                            faceapi.nets.faceLandmark68Net.loadFromUri(localUri).catch(() => faceapi.nets.faceLandmark68Net.loadFromUri(cdnUri)),
-                            faceapi.nets.faceRecognitionNet.loadFromUri(localUri).catch(() => faceapi.nets.faceRecognitionNet.loadFromUri(cdnUri)),
-                        ]);
-                        this.modelsLoaded = true;
-                    } catch (err) {
-                        console.warn('Gagal memuat model face-api:', err);
-                    } finally {
-                        this.loadingModels = false;
-                    }
+                    this._modelsPromise = Promise.all([tinyP, landP, recoP])
+                        .then(() => {
+                            this.modelsLoaded = true;
+                            return true;
+                        })
+                        .catch((err) => {
+                            console.warn('Gagal memuat model face-api:', err);
+                            this._modelsPromise = null;
+                            return false;
+                        })
+                        .finally(() => {
+                            this.loadingModels = false;
+                        });
+
+                    return this._modelsPromise;
                 },
 
                 sleepMs(ms) {
                     return new Promise((resolve) => setTimeout(resolve, ms));
                 },
 
-                // High-resolution face detection + 68 landmarks + 128-D descriptor
-                // inputSize 320 memberikan bounding box & landmark 4x lebih presisi dibanding 160
+                // Deteksi wajah + landmark + descriptor 128-D (cepat: inputSize 224, fallback 320 hanya bila gagal)
                 async detectFaceHighAccuracy(source) {
                     if (typeof faceapi === 'undefined' || !this.modelsLoaded || !source) return null;
                     try {
                         let det = await faceapi
-                            .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.40 }))
+                            .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.35 }))
                             .withFaceLandmarks()
                             .withFaceDescriptor();
                         if (!det) {
                             det = await faceapi
-                                .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.35 }))
+                                .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.30 }))
                                 .withFaceLandmarks()
                                 .withFaceDescriptor();
                         }
@@ -1144,13 +1145,38 @@
                     }
                 },
 
+                // Snapshot MENTAH (tidak di-mirror) dari video -> dipakai untuk deteksi/descriptor
+                // agar konsisten dengan template yang sudah terdaftar.
+                snapshotCanvasFromVideo(video) {
+                    if (!video || !video.videoWidth || !video.videoHeight) return null;
+                    const c = document.createElement('canvas');
+                    c.width = video.videoWidth;
+                    c.height = video.videoHeight;
+                    const ctx = c.getContext('2d');
+                    if (!ctx) return null;
+                    ctx.drawImage(video, 0, 0, c.width, c.height);
+                    return c;
+                },
+
+                // Data URL ter-mirror (sama seperti tampilan preview kamera) untuk disimpan/ditampilkan
+                mirroredDataUrl(srcCanvas, quality = 0.85) {
+                    const c = document.createElement('canvas');
+                    c.width = srcCanvas.width;
+                    c.height = srcCanvas.height;
+                    const ctx = c.getContext('2d');
+                    ctx.translate(c.width, 0);
+                    ctx.scale(-1, 1);
+                    ctx.drawImage(srcCanvas, 0, 0);
+                    return c.toDataURL('image/jpeg', quality);
+                },
+
                 // Evaluasi posisi, ukuran, dan pencahayaan wajah secara ringan (<1ms)
                 evaluateFaceQuality(video, box) {
-                    if (!video || !box || !video.videoWidth || !video.videoHeight) {
+                    const vw = video ? (video.videoWidth || video.width) : 0;
+                    const vh = video ? (video.videoHeight || video.height) : 0;
+                    if (!video || !box || !vw || !vh) {
                         return { ok: true, hint: '', meanLum: 128, faceRatio: 0.3 };
                     }
-                    const vw = video.videoWidth;
-                    const vh = video.videoHeight;
                     const faceRatio = box.width / vw;
                     const cx = (box.x + box.width / 2) / vw;
                     const cy = (box.y + box.height / 2) / vh;
@@ -1195,10 +1221,12 @@
 
                 // Normalisasi eksposur & kontras otomatis untuk wajah gelap/backlight atau overexposed
                 createBalancedFaceCanvas(video, meanLum) {
-                    if (!video || !video.videoWidth || !video.videoHeight) return null;
+                    const srcW = video ? (video.videoWidth || video.width) : 0;
+                    const srcH = video ? (video.videoHeight || video.height) : 0;
+                    if (!video || !srcW || !srcH) return null;
                     const c = document.createElement('canvas');
-                    c.width = video.videoWidth;
-                    c.height = video.videoHeight;
+                    c.width = srcW;
+                    c.height = srcH;
                     const ctx = c.getContext('2d');
                     if (!ctx) return null;
 
@@ -1343,7 +1371,7 @@
                             this.gpsError = false;
                             this.resolveNearestOffice(this.gpsLat, this.gpsLng);
                             const officeName = officesMap[this.selectedOffice]?.name || 'Kantor';
-                            this.gpsStatus = `${officeName} (Akurasi: ±${this.gpsAccuracy}m)`;
+                            this.gpsStatus = `${officeName} (Akurasi: Â±${this.gpsAccuracy}m)`;
                             hasAppliedFix = true;
                         }
 
@@ -1637,60 +1665,63 @@
 
                 async capturePhoto() {
                     const video = document.getElementById('enroll-video');
-                    const canvas = document.getElementById('enroll-canvas');
-                    if (!video || !canvas) return;
+                    if (!video || this.isDetecting) return;
 
+                    // 1. BEKUKAN FRAME SEKARANG JUGA (foto langsung "terambil", kamera tidak lagi terlihat bergerak)
+                    const rawCanvas = this.snapshotCanvasFromVideo(video);
+                    if (!rawCanvas) {
+                        this.showAlert({
+                            icon: 'warning',
+                            title: 'Kamera Belum Siap',
+                            text: 'Kamera belum menampilkan gambar. Tunggu sebentar lalu coba lagi.',
+                            confirmText: 'Coba Lagi'
+                        });
+                        return;
+                    }
+                    const dataUrl = this.mirroredDataUrl(rawCanvas, 0.85);
+                    this.photoPreview = dataUrl;
                     this.isDetecting = true;
+
+                    const resumeLive = (cfg) => {
+                        this.photoPreview = null;
+                        this.isDetecting = false;
+                        this.showAlert(cfg);
+                    };
+
+                    // 2. Tunggu model (jika belum selesai dimuat) tanpa gagal prematur
                     if (!this.modelsLoaded) {
                         await this.loadFaceApiModels();
                     }
 
-                    // Multi-frame high-accuracy burst (3 frame pada inputSize 320 -> dirata-ratakan agar stabil)
-                    let primaryDetection = null;
-                    const collectedDescriptors = [];
-                    if (typeof faceapi !== 'undefined' && this.modelsLoaded && video.videoWidth > 0) {
-                        for (let attempt = 0; attempt < 3; attempt++) {
-                            const det = await this.detectFaceHighAccuracy(video);
-                            if (det && det.descriptor) {
-                                if (!primaryDetection || det.detection.score > primaryDetection.detection.score) {
-                                    primaryDetection = det;
-                                }
-                                collectedDescriptors.push(Array.from(det.descriptor));
-                            }
-                            if (attempt < 2) {
-                                await this.sleepMs(80);
-                            }
-                        }
-                    }
-
-                    // Strict Face Verification: Reject if no human face detected
-                    if (!primaryDetection || collectedDescriptors.length === 0) {
-                        this.isDetecting = false;
-                        this.showAlert({
+                    // 3. Ekstraksi wajah 1x pada snapshot (cepat: inputSize 224)
+                    const detection = await this.detectFaceHighAccuracy(rawCanvas);
+                    if (!detection || !detection.descriptor) {
+                        resumeLive({
                             icon: 'warning',
                             title: 'Wajah Tidak Terdeteksi',
-                            text: 'Kamera tidak mendeteksi wajah manusia. Pastikan wajah Anda terlihat jelas tepat di tengah lingkaran kamera dengan pencahayaan yang cukup, bukan objek lain.',
+                            text: 'Kamera tidak mendeteksi wajah manusia. Pastikan wajah Anda terlihat jelas tepat di tengah lingkaran kamera dengan pencahayaan yang cukup.',
                             confirmText: 'Coba Lagi'
                         });
                         return;
                     }
 
-                    // Cek ukuran wajah & kualitas pencahayaan saat pendaftaran
-                    const quality = this.evaluateFaceQuality(video, primaryDetection.detection.box);
+                    const box = detection.detection.box;
+                    const quality = this.evaluateFaceQuality(rawCanvas, box);
                     if (quality.faceRatio < 0.14) {
-                        this.isDetecting = false;
-                        this.showAlert({
+                        resumeLive({
                             icon: 'warning',
                             title: 'Wajah Terlalu Jauh',
-                            text: 'Posisi wajah terlalu jauh dari kamera. Dekatkan wajah Anda sedikit ke tengah lingkaran agar akurasi biometrik saat absen jauh lebih baik.',
+                            text: 'Posisi wajah terlalu jauh dari kamera. Dekatkan wajah Anda ke tengah lingkaran agar akurasi biometrik lebih baik.',
                             confirmText: 'Coba Lagi'
                         });
                         return;
                     }
 
-                    // Jika pencahayaan gelap/backlight atau overexposed, tambahkan sampel exposure-balanced ke centroid
+                    const collectedDescriptors = [Array.from(detection.descriptor)];
+
+                    // Jika pencahayaan gelap/backlight/terlalu terang, tambahkan sampel exposure-balanced
                     if (quality.meanLum < 98 || quality.meanLum > 195) {
-                        const balancedCanvas = this.createBalancedFaceCanvas(video, quality.meanLum);
+                        const balancedCanvas = this.createBalancedFaceCanvas(rawCanvas, quality.meanLum);
                         if (balancedCanvas) {
                             const balancedDet = await this.detectFaceHighAccuracy(balancedCanvas);
                             if (balancedDet && balancedDet.descriptor) {
@@ -1699,10 +1730,10 @@
                         }
                     }
 
-                    // Anti-Spoofing Capture Burst Verification (2 frames, 75ms)
+                    // 4. Anti-layar HP (1 frame, tanpa jeda)
                     let antiSpoofPayload = { screen_detected: false, screen_score: this.enrollScreenScore || 0, avg_score: this.enrollScreenScore || 0 };
                     if (this.enrollDetector) {
-                        const burst = await this.enrollDetector.analyzeCaptureBurst(video, primaryDetection.detection.box, 2, 75);
+                        const burst = await this.enrollDetector.analyzeCaptureBurst(video, box, 1, 0);
                         antiSpoofPayload = {
                             screen_detected: burst.blocked,
                             screen_score: burst.maxScore,
@@ -1713,29 +1744,17 @@
                             this.enrollScreenDetected = true;
                             this.enrollScreenScore = burst.maxScore;
                             this.enrollScreenReason = burst.reasons[0] || '';
+                            this.photoPreview = null;
                             this.isDetecting = false;
                             this.showScreenSpoofAlert(burst.reasons);
                             return;
                         }
                     }
 
-                    const averagedDescriptor = this.averageDescriptors(collectedDescriptors);
-
-                    canvas.width = video.videoWidth || 320;
-                    canvas.height = video.videoHeight || 240;
-                    const ctx = canvas.getContext('2d');
-                    ctx.save();
-                    ctx.translate(canvas.width, 0);
-                    ctx.scale(-1, 1);
-                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                    ctx.restore();
-                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-                    
-                    this.photoPreview = dataUrl;
                     this.poseFront = dataUrl;
                     this.poseLeft = dataUrl;
                     this.poseRight = dataUrl;
-                    this.faceDescriptor = JSON.stringify(averagedDescriptor);
+                    this.faceDescriptor = JSON.stringify(this.averageDescriptors(collectedDescriptors));
                     this.enrollAntiSpoofMeta = JSON.stringify(antiSpoofPayload);
                     this.faceEnrolledLocally = true;
                     this.isDetecting = false;
@@ -2005,43 +2024,54 @@
 
                 async captureClockInPhoto() {
                     const video = document.getElementById('clockin-video');
-                    const canvas = document.getElementById('clockin-canvas');
-                    if (!video || !canvas) return;
+                    if (!video || this.isVerifying) return;
 
                     if (this.clockInScreenDetected) {
                         this.showScreenSpoofAlert(this.clockInScreenReason ? [this.clockInScreenReason] : []);
                         return;
                     }
 
-                    this.isVerifying = true;
-                    if (!this.modelsLoaded) {
-                        await this.loadFaceApiModels();
-                    }
-
-                    // 1. Frame pertama dengan resolusi presisi tinggi (inputSize 320)
-                    let primaryDetection = null;
-                    const candidateDescriptors = [];
-                    if (typeof faceapi !== 'undefined' && this.modelsLoaded && video.videoWidth > 0) {
-                        primaryDetection = await this.detectFaceHighAccuracy(video);
-                        if (primaryDetection && primaryDetection.descriptor) {
-                            candidateDescriptors.push(Array.from(primaryDetection.descriptor));
-                        }
-                    }
-
-                    // REJECT IF NO HUMAN FACE DETECTED
-                    if (!primaryDetection || candidateDescriptors.length === 0) {
-                        this.isVerifying = false;
-                        this.clockInVerified = false;
+                    // 1. BEKUKAN FRAME SEKARANG JUGA (foto langsung "terambil")
+                    const rawCanvas = this.snapshotCanvasFromVideo(video);
+                    if (!rawCanvas) {
                         this.showAlert({
                             icon: 'warning',
-                            title: 'Wajah Tidak Terdeteksi',
-                            text: 'Kamera tidak mendeteksi wajah manusia. Pastikan wajah Anda terlihat jelas di dalam lingkaran kamera, bukan dinding, lantai, atau objek lain.',
+                            title: 'Kamera Belum Siap',
+                            text: 'Kamera belum menampilkan gambar. Tunggu sebentar lalu coba lagi.',
                             confirmText: 'Coba Lagi'
                         });
                         return;
                     }
+                    const dataUrl = this.mirroredDataUrl(rawCanvas, 0.85);
+                    this.clockInPhotoPreview = dataUrl;
+                    this.isVerifying = true;
 
-                    // 1B. FINAL 2-FRAME ANTI-SCREEN CAPTURE BURST VERIFICATION
+                    const failAndResume = (cfg) => {
+                        this.clockInPhotoPreview = null;
+                        this.clockInVerified = false;
+                        this.isVerifying = false;
+                        this.showAlert(cfg);
+                    };
+
+                    // 2. Tunggu model bila belum selesai (tidak gagal prematur)
+                    if (!this.modelsLoaded) {
+                        await this.loadFaceApiModels();
+                    }
+
+                    // 3. Ekstraksi wajah 1x pada snapshot (cepat)
+                    const primaryDetection = await this.detectFaceHighAccuracy(rawCanvas);
+                    if (!primaryDetection || !primaryDetection.descriptor) {
+                        failAndResume({
+                            icon: 'warning',
+                            title: 'Wajah Tidak Terdeteksi',
+                            text: 'Kamera tidak mendeteksi wajah manusia. Pastikan wajah Anda terlihat jelas di dalam lingkaran kamera.',
+                            confirmText: 'Coba Lagi'
+                        });
+                        return;
+                    }
+                    const box = primaryDetection.detection.box;
+
+                    // 4. Anti-layar HP (1 frame, tanpa jeda)
                     let antiSpoofPayload = {
                         screen_detected: false,
                         screen_score: this.clockInScreenScore || 0,
@@ -2049,9 +2079,8 @@
                         liveness_passed: true,
                         challenge_type: this.clockInChallenge.type,
                     };
-
                     if (this.clockInDetector) {
-                        const burst = await this.clockInDetector.analyzeCaptureBurst(video, primaryDetection.detection.box, 2, 75);
+                        const burst = await this.clockInDetector.analyzeCaptureBurst(video, box, 1, 0);
                         antiSpoofPayload = {
                             screen_detected: burst.blocked,
                             screen_score: burst.maxScore,
@@ -2065,6 +2094,7 @@
                             this.clockInScreenScore = burst.maxScore;
                             this.clockInScreenReason = burst.reasons[0] || '';
                             this.clockInLivenessPassed = false;
+                            this.clockInPhotoPreview = null;
                             this.clockInVerified = false;
                             this.isVerifying = false;
                             this.showScreenSpoofAlert(burst.reasons);
@@ -2072,78 +2102,57 @@
                         }
                     }
 
-                    // 2. VERIFY MATCH AGAINST REGISTERED BIOMETRIC TEMPLATE (Multi-Frame + Auto Exposure Rescue)
-                    const hasStoredTemplate = this.storedFaceEmbedding && Array.isArray(this.storedFaceEmbedding) && this.storedFaceEmbedding.length === 128;
+                    // 5. Cocokkan dengan template terdaftar. Frame pertama yang bagus langsung lolos (cepat);
+                    //    bantuan tambahan (koreksi cahaya / 1 frame ulang) hanya dipakai bila belum meyakinkan.
+                    const candidateDescriptors = [Array.from(primaryDetection.descriptor)];
                     let bestDescriptor = candidateDescriptors[0];
                     let isMatch = true;
                     let matchScorePercent = 95;
+                    const hasStoredTemplate = this.storedFaceEmbedding && Array.isArray(this.storedFaceEmbedding) && this.storedFaceEmbedding.length === 128;
 
                     if (hasStoredTemplate) {
-                        let bestResult = this.evaluateDescriptorMatch(this.storedFaceEmbedding, bestDescriptor);
+                        let best = this.evaluateDescriptorMatch(this.storedFaceEmbedding, bestDescriptor);
 
-                        // Fast-path: jika frame 1 sudah sangat yakin (distance <= 0.48), langsung lolos instan!
-                        // Jika belum kuat (misal cahaya redup/backlight/sedikit bergerak), ambil hingga 2 frame tambahan + koreksi cahaya
-                        if (!(bestResult.match && bestResult.distance <= 0.48)) {
-                            const quality = this.evaluateFaceQuality(video, primaryDetection.detection.box);
-
-                            // Coba normalisasi cahaya bila wajah gelap/backlight atau terlalu terang
+                        if (!(best.match && best.distance <= 0.50)) {
+                            // a) Koreksi pencahayaan pada snapshot yang sama
+                            const quality = this.evaluateFaceQuality(rawCanvas, box);
                             if (quality.meanLum < 98 || quality.meanLum > 195) {
-                                const balancedCanvas = this.createBalancedFaceCanvas(video, quality.meanLum);
-                                if (balancedCanvas) {
-                                    const balDet = await this.detectFaceHighAccuracy(balancedCanvas);
-                                    if (balDet && balDet.descriptor) {
-                                        const balVec = Array.from(balDet.descriptor);
-                                        candidateDescriptors.push(balVec);
-                                        const balRes = this.evaluateDescriptorMatch(this.storedFaceEmbedding, balVec);
-                                        if (balRes.distance < bestResult.distance) {
-                                            bestResult = balRes;
-                                            bestDescriptor = balVec;
-                                        }
-                                    }
+                                const balCanvas = this.createBalancedFaceCanvas(rawCanvas, quality.meanLum);
+                                const balDet = balCanvas ? await this.detectFaceHighAccuracy(balCanvas) : null;
+                                if (balDet && balDet.descriptor) {
+                                    const vec = Array.from(balDet.descriptor);
+                                    candidateDescriptors.push(vec);
+                                    const res = this.evaluateDescriptorMatch(this.storedFaceEmbedding, vec);
+                                    if (res.distance < best.distance) { best = res; bestDescriptor = vec; }
                                 }
                             }
 
-                            // Ambil hingga 2 frame tambahan (~75ms jeda) jika belum match meyakinkan
-                            if (!(bestResult.match && bestResult.distance <= 0.50)) {
-                                for (let extra = 0; extra < 2; extra++) {
-                                    await this.sleepMs(75);
-                                    const extraDet = await this.detectFaceHighAccuracy(video);
-                                    if (extraDet && extraDet.descriptor) {
-                                        const extraVec = Array.from(extraDet.descriptor);
-                                        candidateDescriptors.push(extraVec);
-                                        const extraRes = this.evaluateDescriptorMatch(this.storedFaceEmbedding, extraVec);
-                                        if (extraRes.distance < bestResult.distance) {
-                                            bestResult = extraRes;
-                                            bestDescriptor = extraVec;
-                                        }
-                                        if (bestResult.match && bestResult.distance <= 0.50) {
-                                            break;
-                                        }
-                                    }
+                            // b) 1 frame ulang dari kamera yang masih menyala (bila masih belum meyakinkan)
+                            if (!(best.match && best.distance <= 0.52)) {
+                                const retryCanvas = this.snapshotCanvasFromVideo(video);
+                                const retryDet = retryCanvas ? await this.detectFaceHighAccuracy(retryCanvas) : null;
+                                if (retryDet && retryDet.descriptor) {
+                                    const vec = Array.from(retryDet.descriptor);
+                                    candidateDescriptors.push(vec);
+                                    const res = this.evaluateDescriptorMatch(this.storedFaceEmbedding, vec);
+                                    if (res.distance < best.distance) { best = res; bestDescriptor = vec; }
                                 }
                             }
 
-                            // Evaluasi juga rata-rata (centroid) dari seluruh frame untuk meredam noise
+                            // c) Rata-rata seluruh sampel untuk meredam noise
                             if (candidateDescriptors.length >= 2) {
-                                const centroidVec = this.averageDescriptors(candidateDescriptors);
-                                const centroidRes = this.evaluateDescriptorMatch(this.storedFaceEmbedding, centroidVec);
-                                if (centroidRes.distance < bestResult.distance) {
-                                    bestResult = centroidRes;
-                                    bestDescriptor = centroidVec;
-                                }
+                                const centroid = this.averageDescriptors(candidateDescriptors);
+                                const res = this.evaluateDescriptorMatch(this.storedFaceEmbedding, centroid);
+                                if (res.distance < best.distance) { best = res; bestDescriptor = centroid; }
                             }
                         }
 
-                        isMatch = bestResult.match;
-                        matchScorePercent = bestResult.percent;
+                        isMatch = best.match;
+                        matchScorePercent = best.percent;
                     }
 
-                    const capturedDescriptor = bestDescriptor;
-
                     if (!isMatch) {
-                        this.isVerifying = false;
-                        this.clockInVerified = false;
-                        this.showAlert({
+                        failAndResume({
                             icon: 'error',
                             title: 'Verifikasi Wajah Gagal',
                             confirmColor: '#be123c',
@@ -2163,24 +2172,13 @@
                         return;
                     }
 
-                    // SUCCESS: Match confirmed & verified — ensure real challenge_image is distinct JPEG frame
+                    // SUCCESS
                     if (!this.clockInChallengeImage) {
                         this.clockInChallengeImage = this.captureSnapshotDataUrl(video, 0.80);
                     }
 
-                    canvas.width = video.videoWidth || 320;
-                    canvas.height = video.videoHeight || 240;
-                    const ctx = canvas.getContext('2d');
-                    ctx.save();
-                    ctx.translate(canvas.width, 0);
-                    ctx.scale(-1, 1);
-                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                    ctx.restore();
-                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-
-                    this.clockInPhotoPreview = dataUrl;
                     this.clockInPrimaryImage = dataUrl;
-                    this.clockInFaceDescriptor = JSON.stringify(capturedDescriptor);
+                    this.clockInFaceDescriptor = JSON.stringify(bestDescriptor);
                     this.clockInAntiSpoofMeta = JSON.stringify(antiSpoofPayload);
                     this.clockInVerified = true;
                     this.clockInMatchPercent = matchScorePercent;
