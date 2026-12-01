@@ -340,7 +340,7 @@
                                     <svg class="w-5 h-5 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                                     </svg>
-                                    <span>GPS Belum Aktif â€” Klik untuk Muat Ulang</span>
+                                    <span>GPS Belum Aktif — Klik untuk Muat Ulang</span>
                                 </span>
                             </template>
 
@@ -380,7 +380,7 @@
                                     <svg class="w-5 h-5 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                                     </svg>
-                                    <span>GPS Belum Aktif â€” Klik untuk Muat Ulang</span>
+                                    <span>GPS Belum Aktif — Klik untuk Muat Ulang</span>
                                 </span>
                             </template>
 
@@ -463,13 +463,13 @@
                             <template x-if="!isDetecting && photoPreview">
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-200 shadow-2xs">
                                     <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
-                                    <span>âœ“ Wajah Terdeteksi &amp; Biometrik Siap Disimpan</span>
+                                    <span>✓ Wajah Terdeteksi &amp; Biometrik Siap Disimpan</span>
                                 </span>
                             </template>
                             <template x-if="!isDetecting && !photoPreview && cameraActive && enrollScreenDetected">
                                 <div class="space-y-1">
                                     <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs">
-                                        <span>ðŸš« Terdeteksi Layar HP / Foto Digital!</span>
+                                        <span>🚫 Terdeteksi Layar HP / Foto Digital!</span>
                                     </span>
                                     <p class="text-[11px] font-medium text-rose-700"
                                        x-text="(enrollScreenReason ? enrollScreenReason + '. ' : '') + 'Gunakan wajah asli secara langsung.'"></p>
@@ -481,10 +481,10 @@
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs"
                                               :class="enrollFaceHint ? 'bg-amber-50 text-amber-800 border border-amber-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-300'">
                                             <span class="w-2 h-2 rounded-full animate-pulse" :class="enrollFaceHint ? 'bg-amber-500' : 'bg-emerald-500'"></span>
-                                            <span x-text="enrollFaceHint || 'âœ“ Wajah Siap â€” Klik Ambil Foto Sekarang'"></span>
+                                            <span x-text="enrollFaceHint || '✓ Wajah Siap — Klik Ambil Foto Sekarang'"></span>
                                         </span>
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 text-[#155E63] border border-teal-200/90 shadow-2xs">
-                                            <span>ðŸ›¡ï¸ Anti-Layar Aman</span>
+                                            <span>🛡️ Anti-Layar Aman</span>
                                         </span>
                                     </div>
                                 </div>
@@ -568,7 +568,7 @@
                 <div class="px-6 pt-6 pb-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200/60 dark:border-teal-800/60 flex items-center justify-center text-[#155E63] dark:text-teal-400 shadow-xs">
-                            <span class="text-xl leading-none">ðŸ“</span>
+                            <span class="text-xl leading-none">📍</span>
                         </div>
                         <div>
                             <h3 class="font-heading font-bold text-base sm:text-lg text-slate-800 dark:text-white leading-tight">
@@ -760,13 +760,13 @@
                             <template x-if="!isVerifying && clockInPhotoPreview && clockInVerified">
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 shadow-2xs">
                                     <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
-                                    <span x-text="'âœ“ Wajah Cocok & Terverifikasi (' + clockInMatchPercent + '%)'"></span>
+                                    <span x-text="'✓ Wajah Cocok & Terverifikasi (' + clockInMatchPercent + '%)'"></span>
                                 </span>
                             </template>
                             <template x-if="!isVerifying && !clockInPhotoPreview && clockInCameraActive && clockInScreenDetected">
                                 <div class="rounded-xl bg-rose-50 border border-rose-300 px-3.5 py-2.5 text-left space-y-1 shadow-xs">
                                     <div class="flex items-center gap-1.5 text-xs font-extrabold text-rose-800">
-                                        <span>ðŸš« Terdeteksi Layar HP Kedua / Foto Digital!</span>
+                                        <span>🚫 Terdeteksi Layar HP Kedua / Foto Digital!</span>
                                     </div>
                                     <p class="text-[11px] text-rose-700 leading-snug"
                                        x-text="(clockInScreenReason ? clockInScreenReason + '. ' : '') + 'Gunakan wajah asli Anda secara langsung di depan kamera.'"></p>
@@ -774,7 +774,7 @@
                             </template>
                             <template x-if="!isVerifying && !clockInPhotoPreview && clockInCameraActive && !clockInScreenDetected && clockInMultiFace">
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs">
-                                    <span>âš ï¸ Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda di kamera.</span>
+                                    <span>⚠️ Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda di kamera.</span>
                                 </span>
                             </template>
                             <template x-if="!isVerifying && !clockInPhotoPreview && clockInCameraActive && !clockInScreenDetected && !clockInMultiFace && clockInFaceDetected">
@@ -783,10 +783,10 @@
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-2xs"
                                               :class="clockInFaceHint ? 'bg-amber-50 text-amber-800 border border-amber-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-300'">
                                             <span class="w-2 h-2 rounded-full animate-pulse" :class="clockInFaceHint ? 'bg-amber-500' : 'bg-emerald-500'"></span>
-                                            <span x-text="clockInFaceHint || 'âœ“ Wajah Siap â€” Klik Ambil Foto Sekarang'"></span>
+                                            <span x-text="clockInFaceHint || '✓ Wajah Siap — Klik Ambil Foto Sekarang'"></span>
                                         </span>
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 text-[#155E63] border border-teal-200/90 shadow-2xs">
-                                            <span>ðŸ›¡ï¸ Anti-Layar Aman</span>
+                                            <span>🛡️ Anti-Layar Aman</span>
                                         </span>
                                     </div>
                                 </div>
@@ -1023,7 +1023,7 @@
                 clockInScreenReason: '',
                 clockInFaceHint: '',
                 clockInAntiSpoofMeta: '',
-                clockInChallenge: { type: 'blink', label: 'Kedipkan mata Anda 1 kali', icon: 'ðŸ‘€' },
+                clockInChallenge: { type: 'blink', label: 'Kedipkan mata Anda 1 kali', icon: '👀' },
                 clockInLivenessPassed: false,
                 clockInChallengePeakReached: false,
                 clockInBaselineEAR: null,
@@ -1371,7 +1371,7 @@
                             this.gpsError = false;
                             this.resolveNearestOffice(this.gpsLat, this.gpsLng);
                             const officeName = officesMap[this.selectedOffice]?.name || 'Kantor';
-                            this.gpsStatus = `${officeName} (Akurasi: Â±${this.gpsAccuracy}m)`;
+                            this.gpsStatus = `${officeName} (Akurasi: ±${this.gpsAccuracy}m)`;
                             hasAppliedFix = true;
                         }
 
