@@ -325,7 +325,7 @@ class OvertimeController extends Controller
                         $item->jam_selesai?->format('H:i') ?? '-',
                         $item->durasi_menit,
                         $durasiStr,
-                        $item->alasan,
+                        (trim((string) ($item->alasan ?? '')) !== '' && trim((string) $item->alasan) !== '0') ? $item->alasan : '-',
                         $item->status,
                         $uangLembur,
                         $item->approver?->name ?? '-',

@@ -1034,9 +1034,13 @@
                                 </td>
 
                                 <!-- ALASAN -->
+                                @php
+                                    $alasanDesktop = trim((string) ($item->alasan ?? ''));
+                                    $alasanDisplay = ($alasanDesktop !== '' && $alasanDesktop !== '0') ? $alasanDesktop : '-';
+                                @endphp
                                 <td class="py-4 px-4 max-w-xs text-sm">
-                                    <p class="truncate text-slate-700" title="{{ $item->alasan }}">
-                                        {{ $item->alasan }}
+                                    <p class="truncate {{ $alasanDisplay === '-' ? 'text-slate-400' : 'text-slate-700' }}" title="{{ $alasanDisplay }}">
+                                        {{ $alasanDisplay }}
                                     </p>
                                 </td>
 
