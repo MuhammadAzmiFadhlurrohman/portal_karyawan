@@ -777,19 +777,39 @@
                             </div>
                             
                             <!-- Quick Link Presets -->
+                            @php
+                                $quickLinkPresets = [
+                                    ['url' => '/', 'label' => '/ (Beranda Aplikasi)', 'title' => 'Buka Beranda Portal / Aplikasi'],
+                                    ['url' => '/attendance', 'label' => '/attendance', 'title' => 'Halaman Absensi'],
+                                    ['url' => '/attendance/schedules', 'label' => '/attendance/schedules', 'title' => 'Jadwal Shift & Piket'],
+                                    ['url' => '/attendance/leaves', 'label' => '/attendance/leaves', 'title' => 'Pengajuan Cuti & Izin'],
+                                    ['url' => '/attendance/history', 'label' => '/attendance/history', 'title' => 'Riwayat Absensi'],
+                                    ['url' => '/attendance/deductions', 'label' => '/attendance/deductions', 'title' => 'Potongan & Koreksi'],
+                                    ['url' => '/gomsn/pengajuan', 'label' => '/gomsn/pengajuan', 'title' => 'Pengajuan Dana & Barang'],
+                                    ['url' => '/gomsn/overtime', 'label' => '/gomsn/overtime', 'title' => 'Pengajuan Lembur'],
+                                    ['url' => '/tickets', 'label' => '/tickets', 'title' => 'Tiket Gangguan'],
+                                    ['url' => '/gomsn/network', 'label' => '/gomsn/network', 'title' => 'Jaringan OLT/PON/ODP'],
+                                    ['url' => '/portal/inbox', 'label' => '/portal/inbox', 'title' => 'Kotak Masuk Notifikasi'],
+                                ];
+                            @endphp
                             <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
                                 <span class="text-[10px] text-slate-400">Pilih Cepat:</span>
-                                <button type="button" @click="setLinkPreset('/attendance')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 text-[10px] font-mono transition cursor-pointer">
-                                    /attendance
-                                </button>
-                                <button type="button" @click="setLinkPreset('/gomsn/pengajuan')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 text-[10px] font-mono transition cursor-pointer">
-                                    /gomsn/pengajuan
-                                </button>
-                                <button type="button" @click="setLinkPreset('/gomsn/overtime')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 text-[10px] font-mono transition cursor-pointer">
-                                    /gomsn/overtime
-                                </button>
-                                <button type="button" @click="setLinkPreset('/tickets')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 text-[10px] font-mono transition cursor-pointer">
-                                    /tickets
+                                @foreach ($quickLinkPresets as $preset)
+                                    <button type="button"
+                                            title="{{ $preset['title'] }}"
+                                            @click="setLinkPreset('{{ $preset['url'] }}')"
+                                            :class="form.link === '{{ $preset['url'] }}'
+                                                ? 'bg-teal-600 text-white border-teal-600 shadow-2xs'
+                                                : 'bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 border-transparent'"
+                                            class="px-2 py-0.5 rounded-md border text-[10px] font-mono transition cursor-pointer">
+                                        {{ $preset['label'] }}
+                                    </button>
+                                @endforeach
+                                <button type="button"
+                                        x-show="form.link"
+                                        @click="setLinkPreset('')"
+                                        class="px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-semibold transition cursor-pointer">
+                                    Kosongkan
                                 </button>
                             </div>
                         </div>
