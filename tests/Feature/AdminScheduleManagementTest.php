@@ -657,4 +657,44 @@ class AdminScheduleManagementTest extends TestCase
         $printResponse->assertDontSee('Detail Shift Custom (CUST):');
         $printResponse->assertSee('#db2777', false);
     }
+
+    public function test_uploading_matrix_persists_excel_row_order_for_print_sheet(): void
+    {
+        $empA = User::factory()->create(['name' => 'ALFA TECH', 'employee_code' => 'KR9001', 'division' => 'Teknik', 'office' => 'bandung', 'office_location_id' => $this->office->id]);
+        $empB = User::factory()->create(['name' => 'ZETA TECH', 'employee_code' => 'KR9002', 'division' => 'Teknik', 'office' => 'bandung', 'office_location_id' => $this->office->id]);
+
+        $csv = implode("\n", [
+            'JADWAL PIKET TEKNIK BANDUNG',
+            '2026-12-01,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,',
+            ',,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,',
+            'No,Nama Karyawan,Kode,Divisi,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31',
+            ',Hari,,,Sel,Rab,Kam,Jum,Sab,Min,Sen,Sel,Rab,Kam,Jum,Sab,Min,Sen,Sel,Rab,Kam,Jum,Sab,Min,Sen,Sel,Rab,Kam,Jum,Sab,Min,Sen,Sel,Rab,Kam',
+            '1,ZETA TECH,KR9002,Teknik,S,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,',
+            '2,ALFA TECH,KR9001,Teknik,,S,,,,,,,,,,,,,,,,,,,,,,,,,,,,,',
+        ]);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'piket_order_') . '.csv';
+        file_put_contents($tmpFile, $csv);
+        $uploaded = new UploadedFile($tmpFile, 'jadwal_order.csv', 'text/csv', null, true);
+
+        $uploadResp = $this->actingAs($this->admin)->post(route('attendance.schedules.upload-piket'), [
+            'year' => 2026,
+            'month' => 12,
+            'file' => $uploaded,
+        ]);
+
+        @unlink($tmpFile);
+        $uploadResp->assertRedirect()->assertSessionHasNoErrors();
+
+        $printResponse = $this->actingAs($this->admin)->get(route('attendance.schedules', [
+            'view' => 'month',
+            'year' => 2026,
+            'month' => 12,
+            'division' => 'teknik_bandung',
+            'print' => 1,
+        ]));
+
+        $printResponse->assertOk();
+        $printResponse->assertSeeInOrder(['ZETA TECH', 'ALFA TECH']);
+    }
 }

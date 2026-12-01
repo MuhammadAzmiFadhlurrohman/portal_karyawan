@@ -894,6 +894,7 @@ class ScheduleService
         $total = 0;
         $imported = 0;
         $errors = [];
+        $excelRowOrderIds = [];
 
         for ($r = $headerIdx + 1; $r < count($rows); $r++) {
             $row = $rows[$r];
@@ -938,6 +939,10 @@ class ScheduleService
                 continue;
             }
 
+            if (! in_array($user->id, $excelRowOrderIds, true)) {
+                $excelRowOrderIds[] = $user->id;
+            }
+
             foreach ($dayCols as $colIdx => $dayNum) {
                 if ($dayNum > $daysInMonth) {
                     continue;
@@ -966,6 +971,12 @@ class ScheduleService
                 );
 
                 $imported++;
+            }
+        }
+
+        if (! empty($excelRowOrderIds)) {
+            foreach ($excelRowOrderIds as $pos => $uid) {
+                User::query()->whereKey($uid)->update(['schedule_order' => $pos + 1]);
             }
         }
 

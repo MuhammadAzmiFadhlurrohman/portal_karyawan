@@ -36,6 +36,7 @@
                 <div class="space-y-2.5 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <a href="{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => $division]) }}"
+                           @click.prevent="navigateWithPendingOrder('{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => $division]) }}')"
                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition border border-white/20 backdrop-blur-xs">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
@@ -81,6 +82,15 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                         </svg>
                         <span>Simpan Perubahan (<span x-text="dirtyCount"></span>)</span>
+                    </button>
+
+                    <button type="button"
+                            @click="navigateWithPendingOrder('{{ route('attendance.schedules', ['view' => 'month', 'year' => $year, 'month' => $month, 'division' => $division, 'print' => 1]) }}')"
+                            class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold flex items-center gap-1.5 shadow-md transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                        </svg>
+                        <span>Print</span>
                     </button>
 
                     <a href="{{ route('attendance.schedules.export', ['year' => $year, 'month' => $month]) }}"
@@ -646,6 +656,7 @@
                 activeStamp: null,
                 activeCell: null,
                 isSaving: false,
+                orderSavePromise: null,
                 saveStatus: '',
                 searchQuery: '',
                 popover: { open: false, userId: null, userName: '', date: '', dayName: '', currentCode: '', x: 0, y: 0 },
@@ -700,7 +711,7 @@
                 saveRowOrder() {
                     this.isSaving = true;
                     this.saveStatus = 'Menyimpan urutan...';
-                    fetch('{{ route('attendance.schedules.matrix.reorder') }}', {
+                    const req = fetch('{{ route('attendance.schedules.matrix.reorder') }}', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -721,6 +732,18 @@
                         this.isSaving = false;
                         this.saveStatus = 'Gagal menyimpan urutan!';
                     });
+
+                    this.orderSavePromise = req;
+                    return req;
+                },
+
+                async navigateWithPendingOrder(url) {
+                    if (this.orderSavePromise) {
+                        try {
+                            await this.orderSavePromise;
+                        } catch (e) {}
+                    }
+                    window.location.href = url;
                 },
 
                 onCellClick(userId, userName, dateStr, dayName, event) {

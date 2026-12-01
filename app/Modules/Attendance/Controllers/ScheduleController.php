@@ -283,7 +283,7 @@ class ScheduleController extends Controller
             $allActiveUsers = User::query()
                 ->where('is_active', true)
                 ->excludeAtasan()
-                ->orderBy('name')
+                ->orderedForSchedule()
                 ->get(['id', 'name', 'employee_code', 'nik', 'division', 'office', 'office_location_id', 'foto']);
 
             $operationalCounts = [
