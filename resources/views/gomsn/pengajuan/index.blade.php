@@ -387,12 +387,12 @@
 
             <!-- 3. Daftar Pengajuan (Finance) -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-                <div style="background: var(--gomsn-header-bg) !important;" class="gomsn-themed-banner px-4 sm:px-5 py-3.5 flex items-center justify-between text-white">
-                    <div class="flex items-center gap-2 font-bold text-sm">
+                <div style="background: var(--gomsn-header-bg) !important;" class="gomsn-themed-banner px-4 sm:px-6 py-4 flex items-center justify-between text-white">
+                    <div class="flex items-center gap-2 font-bold text-sm lg:text-base">
                         <span class="text-[#18C4C4] font-extrabold">#</span>
                         <span>Daftar Pengajuan Karyawan</span>
                     </div>
-                    <span class="text-xs font-semibold text-white/90 bg-white/10 px-2.5 py-1 rounded-full">
+                    <span class="text-xs lg:text-sm font-semibold text-white/90 bg-white/10 px-3 py-1 rounded-full">
                         Total: <span id="pengajuan-header-total">{{ $pengajuanList->total() }}</span> data
                     </span>
                 </div>
@@ -411,18 +411,17 @@
 
                 <!-- DESKTOP VIEW: Table List (hidden md:table / visible on desktop) -->
                 <div id="pengajuan-desktop-table-wrapper" class="hidden md:block overflow-x-auto {{ $pengajuanList->isEmpty() ? 'hidden' : '' }}">
-                    <table class="w-full text-left border-collapse text-xs min-w-[750px]">
+                    <table class="w-full text-left border-collapse text-xs lg:text-sm min-w-[700px]">
                         <thead>
-                            <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[11px]">
-                                <th class="py-3.5 px-4 font-bold">No. Pengajuan</th>
-                                <th class="py-3.5 px-4 font-bold">Tanggal</th>
+                            <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-xs lg:text-[13px]">
+                                <th class="py-4 px-5 font-bold">No. Pengajuan</th>
+                                <th class="py-4 px-5 font-bold">Tanggal</th>
                                 @if (! $isMyOwnView)
-                                <th class="py-3.5 px-4 font-bold">Pemohon</th>
+                                <th class="py-4 px-5 font-bold">Pemohon</th>
                                 @endif
-                                <th class="py-3.5 px-4 font-bold text-center">Jenis</th>
-                                <th class="py-3.5 px-4 font-bold text-right">Total Pengajuan</th>
-                                <th class="py-3.5 px-4 font-bold text-center">Status</th>
-                                <th class="py-3.5 px-4 font-bold text-center w-28">Aksi</th>
+                                <th class="py-4 px-5 font-bold text-center">Jenis</th>
+                                <th class="py-4 px-5 font-bold text-center">Status</th>
+                                <th class="py-4 px-5 font-bold text-center w-36">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="pengajuan-table-tbody" class="divide-y divide-slate-100 bg-white">
