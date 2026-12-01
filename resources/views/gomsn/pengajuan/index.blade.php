@@ -2016,7 +2016,9 @@
     @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const targetId = '{{ session('target_pengajuan_id') }}' || (window.location.hash ? window.location.hash.replace('#', '') : null);
+            const urlParams = new URLSearchParams(window.location.search);
+            const openId = urlParams.get('open');
+            const targetId = openId ? ('pengajuan-' + openId) : ('{{ session('target_pengajuan_id') }}' || (window.location.hash ? window.location.hash.replace('#', '') : null));
             if (targetId) {
                 const cleanNum = targetId.toString().replace(/^(pengajuan-card-|pengajuan-)/, '');
                 const el = document.getElementById('pengajuan-' + cleanNum) 
@@ -2029,6 +2031,10 @@
                         setTimeout(function () {
                             el.classList.remove('highlight-approved-row');
                         }, 4000);
+                        if (openId) {
+                            const detailBtn = el.querySelector('button');
+                            if (detailBtn) detailBtn.click();
+                        }
                     }, 150);
                 }
             }

@@ -7,7 +7,11 @@
         $pendingLemburCount = $pendingLemburCount ?? 0;
         $selectedBulan = $selectedBulan ?? \Carbon\Carbon::now()->month;
         $selectedTahun = $selectedTahun ?? \Carbon\Carbon::now()->year;
+        $selectedStatus = $selectedStatus ?? request('status', 'all');
         $selectedUserId = $selectedUserId ?? null;
+        $periodeLabel = ($selectedBulan === 'all' || ! isset($bulanNames[$selectedBulan]))
+            ? ($selectedTahun === 'all' ? 'Semua Periode' : 'Semua Bulan ' . $selectedTahun)
+            : ($bulanNames[$selectedBulan] . ($selectedTahun === 'all' ? '' : ' ' . $selectedTahun));
         $detailEmployee = $detailEmployee ?? null;
         $totalLemburCount = $totalLemburCount ?? 0;
         $menungguCount = $menungguCount ?? 0;
@@ -228,6 +232,9 @@
                 @if ($viewMode)
                     <input type="hidden" name="view_mode" value="{{ $viewMode }}">
                 @endif
+                @if ($selectedStatus && $selectedStatus !== 'all')
+                    <input type="hidden" name="status" value="{{ $selectedStatus }}">
+                @endif
 
                 @php
                     $isViewingSelf = (! $isAtasan && ! $isFinance && ! $isHrd && ! $isSuperAdmin) || ($isHrd && $viewMode === 'saya');
@@ -246,9 +253,10 @@
                             Periode
                         </label>
                         <select name="bulan" onchange="this.form.submit()" class="w-full text-xs rounded-xl border-slate-300 py-2.5 px-3 bg-white focus:border-teal-600 focus:ring-1 focus:ring-teal-600 font-medium text-slate-800 shadow-xs cursor-pointer">
+                            <option value="all" {{ ($selectedBulan === 'all') ? 'selected' : '' }}>Semua Periode</option>
                             @foreach ($bulanNames as $mNum => $mName)
-                                <option value="{{ $mNum }}" {{ ($selectedBulan == $mNum) ? 'selected' : '' }}>
-                                    {{ $mName }} {{ $selectedTahun }}
+                                <option value="{{ $mNum }}" {{ ((string) $selectedBulan === (string) $mNum) ? 'selected' : '' }}>
+                                    {{ $mName }} {{ $selectedTahun === 'all' ? date('Y') : $selectedTahun }}
                                 </option>
                             @endforeach
                         </select>
@@ -318,6 +326,19 @@
                     @endif
                 </div>
             </form>
+
+            @if ($selectedStatus && $selectedStatus !== 'all')
+                <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                        <span>Menampilkan khusus pengajuan yang menunggu persetujuan</span>
+                    </span>
+                    <a href="{{ route('gomsn.overtime.index', array_filter(['user_id' => $selectedUserId, 'view_mode' => $viewMode])) }}"
+                       class="text-xs font-bold text-teal-700 hover:text-teal-900 hover:underline">
+                        Tampilkan Semua Status &rarr;
+                    </a>
+                </div>
+            @endif
         </div>
 
         <!-- ============================================================== -->
@@ -328,7 +349,7 @@
             <div class="flex items-center justify-between">
                 <h2 class="text-xs font-bold text-slate-700 tracking-wider uppercase flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-teal-600"></span>
-                    <span>Daftar Karyawan Lembur ({{ ($bulanNames[$selectedBulan] ?? '') . ' ' . $selectedTahun }})</span>
+                    <span>Daftar Karyawan Lembur ({{ $periodeLabel }})</span>
                 </h2>
                 <span class="text-xs text-slate-500 font-medium">
                     {{ count($employeeStats) }} Karyawan Terdata
@@ -540,7 +561,7 @@
                                         <line x1="8" y1="2" x2="8" y2="6" stroke-linecap="round" stroke-linejoin="round"/>
                                         <line x1="3" y1="10" x2="21" y2="10" stroke-linecap="round" stroke-linejoin="round"/>
                                     </svg>
-                                    {{ ($bulanNames[$selectedBulan] ?? 'November') . ' ' . $selectedTahun }}
+                                    {{ $periodeLabel }}
                                 </span>
                                 @if ($isHrd || $isFinance)
                                     <!-- Tombol Toggle Status Pembayaran Lembur Karyawan: Belum / Dibayar (Khusus Role HRD & Finance, Instan Tanpa Refresh) -->
@@ -688,7 +709,7 @@
                                 {{ $stat['total_days'] }} Hari
                             </span>
                             @elseif ($stat['pending_count'] > 0 && ! $isHrd && ! $isFinance)
-                            <a href="{{ route('gomsn.overtime.index', ['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'user_id' => $cardUser->id, 'view_mode' => $viewMode]) }}"
+                            <a href="{{ route('gomsn.overtime.index', array_filter(['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'status' => $selectedStatus !== 'all' ? $selectedStatus : null, 'user_id' => $cardUser->id, 'view_mode' => $viewMode])) }}"
                                class="px-2.5 py-1.5 rounded-full text-white text-[10.5px] font-extrabold shadow-xs hover:opacity-95 transition-all transform active:scale-95 shrink-0 whitespace-nowrap flex items-center gap-1"
                                style="background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;">
                                 <span>Setujui ({{ $stat['pending_count'] }})</span>
@@ -697,7 +718,7 @@
                                 </svg>
                             </a>
                             @else
-                            <a href="{{ route('gomsn.overtime.index', ['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'user_id' => $cardUser->id, 'view_mode' => $viewMode]) }}"
+                            <a href="{{ route('gomsn.overtime.index', array_filter(['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'status' => $selectedStatus !== 'all' ? $selectedStatus : null, 'user_id' => $cardUser->id, 'view_mode' => $viewMode])) }}"
                                class="px-2.5 py-1.5 rounded-full text-white text-[10.5px] font-bold shadow-2xs hover:opacity-95 transition-all transform active:scale-95 shrink-0 whitespace-nowrap flex items-center gap-1"
                                style="background: #04615c;">
                                 <span>Detail</span>
@@ -727,7 +748,7 @@
             @if ($selectedUserId)
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5">
-                    <a href="{{ route('gomsn.overtime.index', array_filter(['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'divisi' => $canFilterDivisi ? $selectedDivisi : null, 'view_mode' => $viewMode])) }}" 
+                    <a href="{{ route('gomsn.overtime.index', array_filter(['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'status' => $selectedStatus !== 'all' ? $selectedStatus : null, 'divisi' => $canFilterDivisi ? $selectedDivisi : null, 'view_mode' => $viewMode])) }}" 
                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition cursor-pointer shadow-xs self-start">
                         <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
@@ -744,7 +765,7 @@
                             </span>
                         </div>
                         <p class="text-[11px] text-slate-500 mt-0.5">
-                            Divisi: <span class="font-medium text-slate-700">{{ $detailEmployee->division ?? 'Teknik' }}</span> &bull; Periode: <span class="font-medium text-slate-700">{{ $bulanNames[$selectedBulan] ?? 'November' }} {{ $selectedTahun }}</span>
+                            Divisi: <span class="font-medium text-slate-700">{{ $detailEmployee->division ?? 'Teknik' }}</span> &bull; Periode: <span class="font-medium text-slate-700">{{ $periodeLabel }}</span>
                         </p>
                     </div>
                 </div>

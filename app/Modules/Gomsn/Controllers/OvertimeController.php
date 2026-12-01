@@ -49,11 +49,21 @@ class OvertimeController extends Controller
         $canFilterDivisi = ($isSuperAdmin || $isHrd || $isFinance);
         $canExport = ($isSuperAdmin || $isHrd || $isFinance || $isAtasan);
 
+        $hasBulanParam = $request->has('bulan');
         $rawBulan = $request->input('bulan');
         $isFilterUnprocessed = false;
 
-        $selectedBulan = (int) ($rawBulan && $rawBulan !== 'unprocessed' ? $rawBulan : Carbon::now()->month);
-        $selectedTahun = (int) $request->input('tahun', Carbon::now()->year);
+        $selectedBulan = ! $hasBulanParam
+            ? Carbon::now()->month
+            : (($rawBulan === 'all' || $rawBulan === '' || $rawBulan === 'unprocessed') ? 'all' : (int) $rawBulan);
+
+        $hasTahunParam = $request->has('tahun');
+        $rawTahun = $request->input('tahun');
+        $selectedTahun = ! $hasTahunParam
+            ? Carbon::now()->year
+            : (($rawTahun === 'all' || $rawTahun === '') ? 'all' : (int) $rawTahun);
+
+        $selectedStatus = (string) $request->input('status', 'all');
         $selectedUserId = $user->hasRole('ceo') ? null : $request->input('user_id');
         $searchKaryawan = $request->input('cari_karyawan');
         $selectedDivisi = $request->input('divisi');
@@ -129,18 +139,28 @@ class OvertimeController extends Controller
         $unprocessedTotalCount = 0;
         $previousMonthsWithPending = [];
 
-        // Filter Periode Bulan & Tahun (Optimasi range tanggal agar memanfaatkan index)
-        $startPeriod = Carbon::create($selectedTahun, $selectedBulan, 1)->startOfMonth()->startOfDay()->toDateTimeString();
-        $endPeriod = Carbon::create($selectedTahun, $selectedBulan, 1)->endOfMonth()->endOfDay()->toDateTimeString();
-        $monthBaseQuery = (clone $baseQuery)
-            ->whereBetween('tanggal', [$startPeriod, $endPeriod]);
+        // Filter Periode Bulan & Tahun (mendukung 'all' untuk seluruh periode saat menuju item perlu tindakan)
+        $monthBaseQuery = clone $baseQuery;
+        if ($selectedTahun !== 'all' && $selectedBulan !== 'all') {
+            $startPeriod = Carbon::create((int) $selectedTahun, (int) $selectedBulan, 1)->startOfMonth()->startOfDay()->toDateTimeString();
+            $endPeriod = Carbon::create((int) $selectedTahun, (int) $selectedBulan, 1)->endOfMonth()->endOfDay()->toDateTimeString();
+            $monthBaseQuery->whereBetween('tanggal', [$startPeriod, $endPeriod]);
+        } elseif ($selectedTahun !== 'all') {
+            $monthBaseQuery->whereYear('tanggal', (int) $selectedTahun);
+        } elseif ($selectedBulan !== 'all') {
+            $monthBaseQuery->whereMonth('tanggal', (int) $selectedBulan);
+        }
 
         // Export Excel / CSV jika diminta
         if ($request->has('export') && $request->input('export') === 'excel') {
             if (! $canExport) {
                 abort(403, 'Aksi export tidak diizinkan untuk role karyawan.');
             }
-            return $this->exportOvertime(clone $monthBaseQuery, $selectedBulan ?: 0, $selectedTahun);
+            return $this->exportOvertime(
+                clone $monthBaseQuery,
+                is_numeric($selectedBulan) ? (int) $selectedBulan : 0,
+                is_numeric($selectedTahun) ? (int) $selectedTahun : 0
+            );
         }
 
         // Summary counts
@@ -241,6 +261,7 @@ class OvertimeController extends Controller
             'pendingLemburCount',
             'selectedBulan',
             'selectedTahun',
+            'selectedStatus',
             'selectedUserId',
             'detailEmployee',
             'totalLemburCount',
@@ -637,6 +658,11 @@ class OvertimeController extends Controller
 
         if (app()->environment('testing')) {
             return route('gomsn.overtime.index');
+        }
+
+        if ($prev && str_contains($prev, '/overtime')) {
+            $cleanPrev = preg_replace('/#.*$/', '', $prev);
+            return $cleanPrev . '#lembur-' . $lembur->id;
         }
 
         return route('gomsn.overtime.index') . '#lembur-' . $lembur->id;

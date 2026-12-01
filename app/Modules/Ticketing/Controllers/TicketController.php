@@ -63,7 +63,12 @@ class TicketController extends Controller
         }
 
         if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
+            $reqStatus = strtoupper((string) $request->input('status'));
+            if ($reqStatus === 'ACTIVE') {
+                $query->whereIn('status', ['OPEN', 'PROSES', 'PENDING_VERIFIKASI']);
+            } else {
+                $query->where('status', $reqStatus);
+            }
         }
 
         if ($request->filled('kategori')) {

@@ -306,14 +306,26 @@ class PortalHubController extends Controller
             if (! $user->hasRole(['super_admin', 'admin'])) {
                 $qPengajuan->where('atasan_id', $userId);
             }
-            $cnt = $qPengajuan->count();
+            $pendingPengajuanIds = (clone $qPengajuan)->latest('id')->pluck('id');
+            $cnt = $pendingPengajuanIds->count();
             if ($cnt > 0) {
+                $pengajuanParams = [
+                    'status' => 'menunggu_atasan',
+                    'month' => 'all',
+                    'year' => 'all',
+                ];
+                $pengajuanHash = '';
+                if ($cnt === 1) {
+                    $firstId = $pendingPengajuanIds->first();
+                    $pengajuanParams['open'] = $firstId;
+                    $pengajuanHash = '#pengajuan-' . $firstId;
+                }
                 $actionItems[] = [
                     'key' => 'approve_pengajuan',
                     'title' => 'Persetujuan Pengajuan',
                     'desc' => "{$cnt} pengajuan kasbon / pembelian menunggu persetujuan Anda.",
                     'count' => $cnt,
-                    'url' => route('gomsn.pengajuan.approvals'),
+                    'url' => route('gomsn.pengajuan.approvals', $pengajuanParams) . $pengajuanHash,
                     'cta' => 'Tinjau & Setujui',
                     'color' => 'amber',
                     'icon' => 'wallet',
@@ -331,14 +343,29 @@ class PortalHubController extends Controller
                     }
                 });
             }
-            $cnt = $qLembur->count();
+            $pendingLemburs = (clone $qLembur)->latest('tanggal')->get(['id', 'user_id', 'tanggal']);
+            $cnt = $pendingLemburs->count();
             if ($cnt > 0) {
+                $uniqueUserIds = $pendingLemburs->pluck('user_id')->filter()->unique()->values();
+                $uniqueMonths = $pendingLemburs->map(fn ($l) => $l->tanggal ? Carbon::parse($l->tanggal)->month : null)->filter()->unique()->values();
+                $uniqueYears = $pendingLemburs->map(fn ($l) => $l->tanggal ? Carbon::parse($l->tanggal)->year : null)->filter()->unique()->values();
+
+                $lemburParams = [
+                    'status' => 'pending',
+                    'bulan' => $uniqueMonths->count() === 1 ? $uniqueMonths->first() : 'all',
+                    'tahun' => $uniqueYears->count() === 1 ? $uniqueYears->first() : 'all',
+                ];
+                if ($uniqueUserIds->count() === 1) {
+                    $lemburParams['user_id'] = $uniqueUserIds->first();
+                }
+                $lemburHash = $cnt === 1 ? ('#lembur-' . $pendingLemburs->first()->id) : '';
+
                 $actionItems[] = [
                     'key' => 'approve_lembur',
                     'title' => 'Persetujuan Lembur',
                     'desc' => "{$cnt} pengajuan lembur tim menunggu persetujuan.",
                     'count' => $cnt,
-                    'url' => route('gomsn.overtime.index'),
+                    'url' => route('gomsn.overtime.index', $lemburParams) . $lemburHash,
                     'cta' => 'Buka Lembur',
                     'color' => 'blue',
                     'icon' => 'clock',
@@ -361,7 +388,7 @@ class PortalHubController extends Controller
                     'title' => 'Koreksi Kehadiran',
                     'desc' => "{$cnt} pengajuan koreksi absen menunggu tinjauan Anda.",
                     'count' => $cnt,
-                    'url' => route('attendance.corrections.approvals'),
+                    'url' => route('attendance.corrections.approvals', ['status' => 'pending']),
                     'cta' => 'Periksa Koreksi',
                     'color' => 'teal',
                     'icon' => 'calendar',
@@ -377,7 +404,7 @@ class PortalHubController extends Controller
                     'title' => 'Pengajuan Cuti & Izin',
                     'desc' => "{$leaveCnt} permohonan cuti/izin karyawan menunggu verifikasi HRD.",
                     'count' => $leaveCnt,
-                    'url' => route('attendance.leaves.approvals'),
+                    'url' => route('attendance.leaves.approvals', ['status' => 'pending']),
                     'cta' => 'Verifikasi Cuti',
                     'color' => 'purple',
                     'icon' => 'calendar',
@@ -386,14 +413,27 @@ class PortalHubController extends Controller
         }
 
         // Pengajuan milik sendiri yang butuh upload nota / LPJ
-        $lpjCnt = \App\Models\Pengajuan::where('user_id', $userId)->where('status', 'menunggu_bukti')->count();
+        $lpjIds = \App\Models\Pengajuan::where('user_id', $userId)->where('status', 'menunggu_bukti')->latest('id')->pluck('id');
+        $lpjCnt = $lpjIds->count();
         if ($lpjCnt > 0) {
+            $lpjParams = [
+                'status' => 'menunggu_bukti',
+                'bulan' => 'all',
+                'tahun' => 'all',
+                'tab' => 'my',
+            ];
+            $lpjHash = '';
+            if ($lpjCnt === 1) {
+                $firstLpjId = $lpjIds->first();
+                $lpjParams['open'] = $firstLpjId;
+                $lpjHash = '#pengajuan-' . $firstLpjId;
+            }
             $actionItems[] = [
                 'key' => 'upload_lpj',
                 'title' => 'Upload Nota / LPJ',
                 'desc' => "{$lpjCnt} pengajuan Anda sudah cair dan menunggu bukti pengeluaran.",
                 'count' => $lpjCnt,
-                'url' => route('gomsn.pengajuan.index'),
+                'url' => route('gomsn.pengajuan.index', $lpjParams) . $lpjHash,
                 'cta' => 'Unggah Nota',
                 'color' => 'amber',
                 'icon' => 'wallet',
@@ -416,7 +456,7 @@ class PortalHubController extends Controller
                 'title' => 'Tiket Gangguan Aktif',
                 'desc' => "{$ticketCnt} tiket gangguan sedang aktif dan memerlukan penanganan.",
                 'count' => $ticketCnt,
-                'url' => route('tickets.index'),
+                'url' => route('tickets.index', $isAtasanTeknik ? ['status' => 'ACTIVE'] : ['assigned' => 'me', 'status' => 'ACTIVE']),
                 'cta' => 'Lihat Tiket',
                 'color' => 'rose',
                 'icon' => 'ticket',

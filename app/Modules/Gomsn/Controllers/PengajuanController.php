@@ -230,8 +230,8 @@ class PengajuanController extends Controller
             });
         }
 
-        // Jika filter bulan aktif (bukan semua bulan), tampilkan semua data dalam 1 bulan tanpa dibatasi 15 per halaman
-        $perPage = ($selectedMonth !== '') ? 500 : 15;
+        // Jika filter bulan atau status aktif, tampilkan semua hasil yang relevan tanpa terpotong paginasi 15
+        $perPage = ($selectedMonth !== '' || $request->filled('status')) ? 500 : 15;
         $pengajuanList = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
         $hasOverdue = $this->pengajuanService->hasOverdueRealization($user);
 
@@ -371,8 +371,8 @@ class PengajuanController extends Controller
         }
 
         $divisions = $this->getAvailableDivisions();
-        // Jika filter bulan aktif (bukan semua bulan), tampilkan semua data dalam 1 bulan tanpa dibatasi 15 per halaman
-        $perPage = ($selectedMonth !== '') ? 500 : 15;
+        // Jika filter bulan atau status aktif, tampilkan semua hasil yang relevan tanpa terpotong paginasi 15
+        $perPage = ($selectedMonth !== '' || $request->filled('status')) ? 500 : 15;
         $pengajuanList = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
 
         return view('gomsn.pengajuan.approvals', compact(
