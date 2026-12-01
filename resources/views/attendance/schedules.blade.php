@@ -1140,30 +1140,6 @@
                                         </span>
                                     @endif
                                 </button>
-
-                                <!-- Matriks Excel View Button -->
-                                <a href="{{ route('attendance.schedules.matrix', ['year' => $year, 'month' => $month, 'division' => $division]) }}"
-                                   class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-950/25 flex items-center gap-2 transition cursor-pointer border border-emerald-400/30">
-                                    <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                    </svg>
-                                    <span>Tampilan Matriks (Excel)</span>
-                                </a>
-                            @endif
-
-                            <!-- Sync Notif Reminders Button -->
-                            @if ($canManageSchedule || auth()->user()?->hasRole('hrd'))
-                                <form method="POST" action="{{ route('attendance.schedules.sync-reminders') }}" class="inline">
-                                    @csrf
-                                    <button type="submit"
-                                            title="Sinkronisasi & kirim notifikasi pengingat absen 1 jam sebelum jam masuk karyawan hari ini"
-                                            class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 hover:text-white text-xs font-semibold shadow-xs transition cursor-pointer flex items-center gap-1.5 backdrop-blur-xs">
-                                        <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                                        </svg>
-                                        <span>Sync Notif Absen</span>
-                                    </button>
-                                </form>
                             @endif
                         </div>
 
