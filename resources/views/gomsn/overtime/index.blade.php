@@ -126,31 +126,58 @@
                             <span>Pengajuan &amp; Jadwal Lembur Karyawan</span>
                         @endif
                     </h1>
-                    <p class="text-xs sm:text-[13px] text-teal-100/80 mt-0.5 leading-snug truncate">
-                        @if ($isFinance)
-                            Berikut adalah ringkasan seluruh aktivitas keuangan &amp; pembayaran lembur karyawan real-time.
-                        @elseif ($isHrd && $viewMode === 'saya')
-                            Kelola riwayat pengajuan lembur pribadi, pantau persetujuan atasan, dan transparansi uang lembur.
-                        @elseif ($isHrd)
-                            Monitoring rekapitulasi pengajuan lembur seluruh divisi staf yang telah disetujui atasan.
-                        @else
-                            Monitoring data jam lembur, verifikasi pekerjaan lapangan, dan transparansi perhitungan uang lembur.
-                        @endif
-                    </p>
+
+                    @if (! empty($selectedUserId) && ! (auth()->user() && auth()->user()->hasRole('ceo')))
+                        <div class="flex items-center gap-2 flex-wrap mt-1">
+                            <span class="text-sm font-extrabold text-white tracking-tight">
+                                {{ $detailEmployee ? $detailEmployee->name : 'Karyawan' }}
+                            </span>
+                            <span class="text-[11px] font-mono font-bold text-cyan-200 bg-white/15 border border-cyan-300/35 px-2 py-0.5 rounded-full">
+                                {{ $detailEmployee->employee_code ?? 'MSN' }}
+                            </span>
+                            <span class="text-xs text-teal-100/85">
+                                Divisi: <span class="font-semibold text-white">{{ $detailEmployee->division ?? 'Teknik' }}</span> &bull; Periode: <span class="font-semibold text-white">{{ $periodeLabel }}</span>
+                            </span>
+                        </div>
+                    @else
+                        <p class="text-xs sm:text-[13px] text-teal-100/80 mt-0.5 leading-snug truncate">
+                            @if ($isFinance)
+                                Berikut adalah ringkasan seluruh aktivitas keuangan &amp; pembayaran lembur karyawan real-time.
+                            @elseif ($isHrd && $viewMode === 'saya')
+                                Kelola riwayat pengajuan lembur pribadi, pantau persetujuan atasan, dan transparansi uang lembur.
+                            @elseif ($isHrd)
+                                Monitoring rekapitulasi pengajuan lembur seluruh divisi staf yang telah disetujui atasan.
+                            @else
+                                Monitoring data jam lembur, verifikasi pekerjaan lapangan, dan transparansi perhitungan uang lembur.
+                            @endif
+                        </p>
+                    @endif
                 </div>
             </div>
 
-            {{-- Right: Action Button (Hanya ada di Lembur Saya atau Karyawan Mandiri) --}}
-            @if ((! $isAtasan && ! $isFinance && ! $isSuperAdmin && ! $isHrd) || ($viewMode === 'saya'))
-            <div class="relative z-10 flex items-center gap-2 shrink-0">
-                <a href="{{ route('gomsn.overtime.create') }}" 
-                   class="w-full sm:w-auto py-2.5 px-4 rounded-xl text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-md shadow-teal-950/20 hover:opacity-95 active:scale-95 transition cursor-pointer whitespace-nowrap border border-white/20"
-                   style="background: var(--gomsn-active-bg) !important;">
-                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-                    </svg>
-                    <span>Ajukan Lembur</span>
-                </a>
+            {{-- Right: Action Buttons --}}
+            @if ((! empty($selectedUserId) && ! (auth()->user() && auth()->user()->hasRole('ceo'))) || ((! $isAtasan && ! $isFinance && ! $isSuperAdmin && ! $isHrd) || ($viewMode === 'saya')))
+            <div class="relative z-10 flex items-center gap-2 flex-wrap shrink-0">
+                @if (! empty($selectedUserId) && ! (auth()->user() && auth()->user()->hasRole('ceo')))
+                    <a href="{{ route('gomsn.overtime.index', array_filter(['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'status' => $selectedStatus !== 'all' ? $selectedStatus : null, 'divisi' => $canFilterDivisi ? $selectedDivisi : null, 'view_mode' => $viewMode])) }}"
+                       class="py-2 px-3.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 backdrop-blur-xs shadow-xs transition cursor-pointer whitespace-nowrap">
+                        <svg class="w-4 h-4 text-cyan-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                        </svg>
+                        <span>Kembali ke Daftar</span>
+                    </a>
+                @endif
+
+                @if ((! $isAtasan && ! $isFinance && ! $isSuperAdmin && ! $isHrd) || ($viewMode === 'saya'))
+                    <a href="{{ route('gomsn.overtime.create') }}"
+                       class="w-full sm:w-auto py-2.5 px-4 rounded-xl text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-md shadow-teal-950/20 hover:opacity-95 active:scale-95 transition cursor-pointer whitespace-nowrap border border-white/20"
+                       style="background: var(--gomsn-active-bg) !important;">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        <span>Ajukan Lembur</span>
+                    </a>
+                @endif
             </div>
             @endif
         </div>
@@ -744,34 +771,6 @@
         <!-- ============================================================== -->
         @if (! auth()->user()->hasRole('ceo') && ($selectedUserId || (! $isAtasan && ! $isFinance && ! $isHrd && ! $isSuperAdmin) || ($isHrd && $viewMode === 'saya')))
         <div class="space-y-5">
-            <!-- Header Navigasi Kembali & Keterangan Karyawan -->
-            @if ($selectedUserId)
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5">
-                    <a href="{{ route('gomsn.overtime.index', array_filter(['bulan' => $selectedBulan, 'tahun' => $selectedTahun, 'status' => $selectedStatus !== 'all' ? $selectedStatus : null, 'divisi' => $canFilterDivisi ? $selectedDivisi : null, 'view_mode' => $viewMode])) }}" 
-                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition cursor-pointer shadow-xs self-start">
-                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                        </svg>
-                        <span>Kembali ke Daftar</span>
-                    </a>
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h2 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
-                                {{ $detailEmployee ? $detailEmployee->name : 'Karyawan' }}
-                            </h2>
-                            <span class="text-[11px] font-mono font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">
-                                {{ $detailEmployee->employee_code ?? 'MSN' }}
-                            </span>
-                        </div>
-                        <p class="text-[11px] text-slate-500 mt-0.5">
-                            Divisi: <span class="font-medium text-slate-700">{{ $detailEmployee->division ?? 'Teknik' }}</span> &bull; Periode: <span class="font-medium text-slate-700">{{ $periodeLabel }}</span>
-                        </p>
-                    </div>
-                </div>
-            </div>
-            @endif
-
             <!-- 2 Kartu Summary Atas (Mobile: 2-Kolom Ringkas & Proporsional) -->
             <div class="grid grid-cols-2 gap-3 sm:gap-4">
                 <!-- Card 1: TOTAL LEMBUR (Mint / Emerald) -->
