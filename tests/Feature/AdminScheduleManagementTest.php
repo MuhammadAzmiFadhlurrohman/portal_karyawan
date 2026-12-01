@@ -392,4 +392,117 @@ class AdminScheduleManagementTest extends TestCase
         $day15 = MonthlySchedule::where('user_id', $kelvin->id)->whereDate('date', '2026-12-15')->firstOrFail();
         $this->assertSame($shiftBjs->id, $day15->shift_id);
     }
+
+    public function test_admin_can_upload_teknik_lowercase_matrix_overwriting_existing_schedules(): void
+    {
+        $dede = User::factory()->create(['name' => 'DEDE RAHMAN', 'employee_code' => 'KR92943', 'division' => 'Teknik']);
+        $abdul = User::factory()->create(['name' => 'ABDUL GHANI', 'employee_code' => 'KR90666', 'division' => 'Teknik']);
+        $wawan = User::factory()->create(['name' => 'WAWAN DARMAWAN', 'employee_code' => 'KR8665', 'division' => 'Teknik']);
+
+        // Pre-seed existing December schedules so upsert must safely overwrite without unique constraint error
+        MonthlySchedule::query()->create([
+            'user_id' => $dede->id,
+            'date' => '2026-12-02',
+            'shift_id' => $this->shiftPagi->id,
+            'office_location_id' => $this->office->id,
+        ]);
+        MonthlySchedule::query()->create([
+            'user_id' => $abdul->id,
+            'date' => '2026-12-06',
+            'shift_id' => $this->shiftLibur->id,
+            'office_location_id' => $this->office->id,
+        ]);
+
+        // Use semicolon delimiter + classic CR line ending to cover regional Excel CSV exports too
+        $csv = implode("\r", [
+            'JADWAL PIKET BULANAN - TEKNIK;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;',
+            '2026-12-01;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;',
+            ';;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;',
+            'No;Nama Karyawan;Kode;Divisi;1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;18;19;20;21;22;23;24;25;26;27;28;29;30;31',
+            ';Hari;;;Sel;Rab;Kam;Jum;Sab;Min;Sen;Sel;Rab;Kam;Jum;Sab;Min;Sen;Sel;Rab;Kam;Jum;Sab;Min;Sen;Sel;Rab;Kam;Jum;Sab;Min;Sen;Sel;Rab;Kam',
+            '1;DEDE RAHMAN;KR92943;Teknik;;s;s;;;;;;;;;;;;;;;;;;;;;;;;;;;;;',
+            '2;ABDUL GHANI;KR90666;Teknik;;;;;;p;;;;;;;;;;;;;;;;;;;;;;;;;',
+            '3;WAWAN DARMAWAN;KR8665;Teknik;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;',
+            ';;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;',
+            'KODE SHIFT:;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;',
+            '   • S  = Siang (13:00 - 21:00);;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;',
+            '   • P  = Piket Hari Libur (08:00 - 17:00);;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;',
+        ]);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'piket_teknik_') . '.csv';
+        file_put_contents($tmpFile, $csv);
+        $uploaded = new UploadedFile($tmpFile, 'jadwal_teknik.csv', 'text/csv', null, true);
+
+        $response = $this->actingAs($this->admin)->post(route('attendance.schedules.upload-piket'), [
+            'year' => 2026,
+            'month' => 12,
+            'file' => $uploaded,
+        ]);
+
+        @unlink($tmpFile);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+        $response->assertSessionHas('status');
+
+        $shiftSiang = Shift::where('code', 'S')->firstOrFail();
+
+        $dedeDay2 = MonthlySchedule::where('user_id', $dede->id)->whereDate('date', '2026-12-02')->firstOrFail();
+        $this->assertSame($shiftSiang->id, $dedeDay2->shift_id);
+        $this->assertTrue((bool) $dedeDay2->is_locked);
+
+        $abdulDay6 = MonthlySchedule::where('user_id', $abdul->id)->whereDate('date', '2026-12-06')->firstOrFail();
+        $this->assertSame($this->shiftPagi->id, $abdulDay6->shift_id);
+        $this->assertTrue((bool) $abdulDay6->is_locked);
+    }
+
+    public function test_admin_can_upload_prefixed_strict_ooxml_xlsx_matrix(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped('ZipArchive extension unavailable');
+        }
+
+        $dede = User::factory()->create(['name' => 'DEDE RAHMAN', 'employee_code' => 'KR92943', 'division' => 'Teknik']);
+
+        $xlsxPath = tempnam(sys_get_temp_dir(), 'piket_prefixed_xlsx_') . '.xlsx';
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($xlsxPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true);
+
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><x:workbook xmlns:x="http://purl.oclc.org/ooxml/spreadsheetml/main" xmlns:r="http://purl.oclc.org/ooxml/officeDocument/relationships"><x:sheets><x:sheet name="Teknik" sheetId="1" r:id="rId1"/></x:sheets></x:workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://purl.oclc.org/ooxml/officeDocument/relationships/worksheet" Target="../xl/worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://purl.oclc.org/ooxml/officeDocument/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>');
+        $zip->addFromString('xl/sharedStrings.xml', '<?xml version="1.0" encoding="UTF-8"?><x:sst xmlns:x="http://purl.oclc.org/ooxml/spreadsheetml/main" count="4" uniqueCount="4"><x:si><x:t>2026-12-01</x:t></x:si><x:si><x:t>Kode</x:t></x:si><x:si><x:t>KR92943</x:t></x:si><x:si><x:t>s</x:t></x:si></x:sst>');
+
+        $headerCells = '';
+        for ($d = 1; $d <= 15; $d++) {
+            $col = chr(ord('E') + $d - 1);
+            $headerCells .= "<x:c r=\"{$col}4\"><x:v>{$d}</x:v></x:c>";
+        }
+
+        $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0" encoding="UTF-8"?><x:worksheet xmlns:x="http://purl.oclc.org/ooxml/spreadsheetml/main"><x:sheetData>'
+            .'<x:row r="2"><x:c r="A2" t="s"><x:v>0</x:v></x:c></x:row>'
+            ."<x:row r=\"4\"><x:c r=\"C4\" t=\"s\"><x:v>1</x:v></x:c>{$headerCells}</x:row>"
+            .'<x:row r="6"><x:c r="C6" t="s"><x:v>2</x:v></x:c><x:c r="F6" t="s"><x:v>3</x:v></x:c></x:row>'
+            .'</x:sheetData></x:worksheet>');
+        $zip->close();
+
+        $uploaded = new UploadedFile($xlsxPath, 'jadwal_teknik_prefixed.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $response = $this->actingAs($this->admin)->post(route('attendance.schedules.upload-piket'), [
+            'year' => 2026,
+            'month' => 12,
+            'file' => $uploaded,
+        ]);
+
+        @unlink($xlsxPath);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+        $response->assertSessionHas('status');
+
+        $shiftSiang = Shift::where('code', 'S')->firstOrFail();
+        $sched = MonthlySchedule::where('user_id', $dede->id)->whereDate('date', '2026-12-02')->firstOrFail();
+        $this->assertSame($shiftSiang->id, $sched->shift_id);
+    }
 }

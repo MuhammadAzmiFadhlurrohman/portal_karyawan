@@ -468,55 +468,61 @@ class ScheduleService
         }
 
         $sharedStrings = [];
-        $sharedXmlStr = $zip->getFromName('xl/sharedStrings.xml');
+        $sharedXmlStr = $this->getZipEntryCaseInsensitive($zip, 'xl/sharedStrings.xml');
         if ($sharedXmlStr !== false) {
-            $sst = @simplexml_load_string($sharedXmlStr);
-            if ($sst !== false) {
-                $sst->registerXPathNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
-                $siNodes = $sst->xpath('//s:si') ?: ($sst->xpath('//si') ?: $sst->si);
-                foreach ($siNodes as $si) {
-                    $sharedStrings[] = $this->extractXlsxText($si);
-                }
-            }
+            $sharedStrings = $this->parseXlsxSharedStrings($sharedXmlStr);
         }
 
         $sheetPath = $this->resolveFirstWorksheetPath($zip);
-        $sheetXmlStr = $zip->getFromName($sheetPath);
+        $sheetXmlStr = $this->getZipEntryCaseInsensitive($zip, $sheetPath);
         $zip->close();
 
         if ($sheetXmlStr === false) {
             throw new \RuntimeException('Worksheet pada file .xlsx tidak ditemukan.');
         }
 
-        $sheetXml = @simplexml_load_string($sheetXmlStr);
-        if ($sheetXml === false) {
+        $dom = new \DOMDocument();
+        $prevErrors = libxml_use_internal_errors(true);
+        $loaded = $dom->loadXML($sheetXmlStr);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prevErrors);
+
+        if (! $loaded) {
             throw new \RuntimeException('Isi worksheet .xlsx tidak valid.');
         }
 
-        $sheetXml->registerXPathNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
-        $rowNodes = $sheetXml->xpath('//s:sheetData/s:row') ?: ($sheetXml->sheetData->row ?? []);
-
         $rows = [];
-        foreach ($rowNodes as $rowNode) {
+        foreach ($dom->getElementsByTagName('*') as $node) {
+            if ($node->localName !== 'row') {
+                continue;
+            }
+
             $cells = [];
             $maxCol = -1;
             $sequentialCol = 0;
 
-            foreach ($rowNode->c as $c) {
-                $ref = (string) ($c['r'] ?? '');
+            foreach ($node->childNodes as $child) {
+                if (! $child instanceof \DOMElement || $child->localName !== 'c') {
+                    continue;
+                }
+
+                $ref = $child->getAttribute('r');
                 $colIdx = $this->xlsxRefToColIndex($ref, $sequentialCol);
                 $sequentialCol = $colIdx + 1;
                 $maxCol = max($maxCol, $colIdx);
 
-                $type = (string) ($c['t'] ?? '');
+                $type = $child->getAttribute('t');
                 $val = '';
+
                 if ($type === 's') {
-                    $idx = (int) ($c->v ?? 0);
+                    $idxStr = $this->getFirstDirectChildTextByLocalName($child, 'v');
+                    $idx = (int) $idxStr;
                     $val = $sharedStrings[$idx] ?? '';
-                } elseif ($type === 'inlineStr' && isset($c->is)) {
-                    $val = $this->extractXlsxText($c->is);
+                } elseif ($type === 'inlineStr') {
+                    $isNode = $this->getFirstDirectChildByLocalName($child, 'is');
+                    $val = $isNode ? $this->extractDomElementTextExcludingRPh($isNode) : '';
                 } else {
-                    $val = isset($c->v) ? (string) $c->v : '';
+                    $val = $this->getFirstDirectChildTextByLocalName($child, 'v');
                 }
 
                 $cells[$colIdx] = $this->cleanCellValue($val);
@@ -537,51 +543,133 @@ class ScheduleService
         return $rows;
     }
 
-    private function extractXlsxText(\SimpleXMLElement $node): string
+    /**
+     * Parse sharedStrings.xml cleanly regardless of XML namespace prefix or Strict OOXML URI.
+     *
+     * @return array<int, string>
+     */
+    private function parseXlsxSharedStrings(string $xmlStr): array
     {
-        $node->registerXPathNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
-        $tNodes = $node->xpath('.//s:t');
-        if ($tNodes === false || $tNodes === []) {
-            $tNodes = $node->xpath('.//t') ?: [];
+        $dom = new \DOMDocument();
+        $prevErrors = libxml_use_internal_errors(true);
+        $loaded = $dom->loadXML($xmlStr);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prevErrors);
+
+        if (! $loaded) {
+            return [];
         }
 
+        $strings = [];
+        foreach ($dom->getElementsByTagName('*') as $node) {
+            if ($node->localName === 'si') {
+                $strings[] = $this->extractDomElementTextExcludingRPh($node);
+            }
+        }
+
+        return $strings;
+    }
+
+    private function extractDomElementTextExcludingRPh(\DOMElement $root): string
+    {
         $text = '';
-        foreach ($tNodes as $t) {
-            $text .= (string) $t;
+        foreach ($root->childNodes as $child) {
+            if ($child instanceof \DOMElement) {
+                if ($child->localName === 'rPh') {
+                    continue;
+                }
+                if ($child->localName === 't') {
+                    $text .= $child->textContent;
+                } else {
+                    $text .= $this->extractDomElementTextExcludingRPh($child);
+                }
+            }
         }
 
         return $text;
     }
 
+    private function getFirstDirectChildByLocalName(\DOMElement $parent, string $localName): ?\DOMElement
+    {
+        foreach ($parent->childNodes as $child) {
+            if ($child instanceof \DOMElement && $child->localName === $localName) {
+                return $child;
+            }
+        }
+
+        return null;
+    }
+
+    private function getFirstDirectChildTextByLocalName(\DOMElement $parent, string $localName): string
+    {
+        $child = $this->getFirstDirectChildByLocalName($parent, $localName);
+
+        return $child ? $child->textContent : '';
+    }
+
     /**
-     * Resolve first worksheet XML path inside an .xlsx archive.
+     * Read a ZIP entry matching either exact or case-insensitive path.
+     */
+    private function getZipEntryCaseInsensitive(\ZipArchive $zip, string $path): string|false
+    {
+        $content = $zip->getFromName($path);
+        if ($content !== false) {
+            return $content;
+        }
+
+        $targetLower = strtolower($path);
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if ($name !== false && strtolower($name) === $targetLower) {
+                return $zip->getFromIndex($i);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolve first worksheet XML path inside an .xlsx archive (namespace-agnostic).
      */
     private function resolveFirstWorksheetPath(\ZipArchive $zip): string
     {
-        $workbookXmlStr = $zip->getFromName('xl/workbook.xml');
-        $relsXmlStr = $zip->getFromName('xl/_rels/workbook.xml.rels');
+        $workbookXmlStr = $this->getZipEntryCaseInsensitive($zip, 'xl/workbook.xml');
+        $relsXmlStr = $this->getZipEntryCaseInsensitive($zip, 'xl/_rels/workbook.xml.rels');
 
         if ($workbookXmlStr !== false && $relsXmlStr !== false) {
-            $wb = @simplexml_load_string($workbookXmlStr);
-            $rels = @simplexml_load_string($relsXmlStr);
-            if ($wb !== false && $rels !== false) {
-                $wb->registerXPathNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
-                $wb->registerXPathNamespace('r', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships');
-                $sheets = $wb->xpath('//s:sheets/s:sheet');
-                $firstSheet = $sheets[0] ?? null;
-                if ($firstSheet) {
-                    $rAttrs = $firstSheet->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships');
-                    $rid = (string) ($rAttrs['id'] ?? '');
-                    if ($rid !== '') {
-                        foreach ($rels->Relationship as $rel) {
-                            if ((string) ($rel['Id'] ?? '') === $rid) {
-                                $target = ltrim((string) ($rel['Target'] ?? ''), '/');
-                                if (! str_starts_with($target, 'xl/')) {
-                                    $target = 'xl/'.$target;
-                                }
-                                if ($zip->locateName($target) !== false) {
-                                    return $target;
-                                }
+            $wbDom = new \DOMDocument();
+            $relsDom = new \DOMDocument();
+            $prevErrors = libxml_use_internal_errors(true);
+            $wbOk = $wbDom->loadXML($workbookXmlStr);
+            $relsOk = $relsDom->loadXML($relsXmlStr);
+            libxml_clear_errors();
+            libxml_use_internal_errors($prevErrors);
+
+            if ($wbOk && $relsOk) {
+                $rid = '';
+                foreach ($wbDom->getElementsByTagName('*') as $node) {
+                    if ($node->localName === 'sheet') {
+                        foreach ($node->attributes as $attr) {
+                            if ($attr->localName === 'id') {
+                                $rid = $attr->value;
+                                break 2;
+                            }
+                        }
+                    }
+                }
+
+                if ($rid !== '') {
+                    foreach ($relsDom->getElementsByTagName('*') as $rel) {
+                        if ($rel->localName === 'Relationship' && $rel->getAttribute('Id') === $rid) {
+                            $target = ltrim(str_replace('\\', '/', $rel->getAttribute('Target')), '/');
+                            while (str_starts_with($target, '../')) {
+                                $target = substr($target, 3);
+                            }
+                            if (! str_starts_with(strtolower($target), 'xl/')) {
+                                $target = 'xl/'.$target;
+                            }
+                            if ($this->getZipEntryCaseInsensitive($zip, $target) !== false) {
+                                return $target;
                             }
                         }
                     }
@@ -612,24 +700,41 @@ class ScheduleService
     }
 
     /**
-     * Parse CSV rows with automatic comma/semicolon delimiter detection.
+     * Parse CSV rows with automatic encoding (UTF-8/UTF-16), line-ending (\r\n/\r/\n), and delimiter (,/;/tab) detection.
      *
      * @return array<int, array<int, string>>
      */
     private function readCsvRows(string $filePath): array
     {
-        $rawLines = file($filePath, FILE_IGNORE_NEW_LINES);
-        if (empty($rawLines)) {
+        $raw = file_get_contents($filePath);
+        if ($raw === false || $raw === '') {
             return [];
         }
+
+        if (str_starts_with($raw, "\xFF\xFE")) {
+            $raw = mb_convert_encoding(substr($raw, 2), 'UTF-8', 'UTF-16LE');
+        } elseif (str_starts_with($raw, "\xFE\xFF")) {
+            $raw = mb_convert_encoding(substr($raw, 2), 'UTF-8', 'UTF-16BE');
+        } elseif (str_starts_with($raw, "\xEF\xBB\xBF")) {
+            $raw = substr($raw, 3);
+        }
+
+        // Normalize CRLF and classic Mac CR line endings
+        $raw = str_replace(["\r\n", "\r"], "\n", $raw);
+        $rawLines = explode("\n", $raw);
 
         // Detect delimiter across the first few non-empty lines
         $delimiter = ',';
         foreach (array_slice($rawLines, 0, 10) as $sampleLine) {
             $commaCount = substr_count($sampleLine, ',');
             $semiCount = substr_count($sampleLine, ';');
-            if ($semiCount > $commaCount) {
+            $tabCount = substr_count($sampleLine, "\t");
+            if ($semiCount > $commaCount && $semiCount >= $tabCount) {
                 $delimiter = ';';
+                break;
+            }
+            if ($tabCount > $commaCount && $tabCount > $semiCount) {
+                $delimiter = "\t";
                 break;
             }
             if ($commaCount > 0) {
@@ -638,9 +743,9 @@ class ScheduleService
         }
 
         $rows = [];
-        foreach ($rawLines as $lineIdx => $line) {
-            if ($lineIdx === 0) {
-                $line = preg_replace('/^\xEF\xBB\xBF/', '', $line) ?? $line;
+        foreach ($rawLines as $line) {
+            if ($line === '') {
+                continue;
             }
             $parsed = str_getcsv($line, $delimiter);
             $rows[] = array_map(fn ($v) => $this->cleanCellValue((string) $v), $parsed);
@@ -799,17 +904,12 @@ class ScheduleService
 
                 $dateStr = Carbon::createFromDate($targetYear, $targetMonth, $dayNum, 'Asia/Jakarta')->toDateString();
 
-                MonthlySchedule::query()->updateOrCreate(
-                    [
-                        'user_id' => $user->id,
-                        'date' => $dateStr,
-                    ],
-                    [
-                        'shift_id' => $shift->id,
-                        'office_location_id' => $defaultOffice?->id,
-                        'is_locked' => true,
-                        'updated_by' => $actorId,
-                    ]
+                $this->upsertImportedScheduleSlot(
+                    userId: $user->id,
+                    dateStr: $dateStr,
+                    shiftId: $shift->id,
+                    officeLocationId: $defaultOffice?->id,
+                    actorId: $actorId
                 );
 
                 $imported++;
@@ -988,17 +1088,12 @@ class ScheduleService
                 continue;
             }
 
-            MonthlySchedule::query()->updateOrCreate(
-                [
-                    'user_id' => $user->id,
-                    'date' => $date,
-                ],
-                [
-                    'shift_id' => $shift->id,
-                    'office_location_id' => $defaultOffice?->id,
-                    'is_locked' => true,
-                    'updated_by' => $actorId,
-                ]
+            $this->upsertImportedScheduleSlot(
+                userId: $user->id,
+                dateStr: $date,
+                shiftId: $shift->id,
+                officeLocationId: $defaultOffice?->id,
+                actorId: $actorId
             );
 
             $imported++;
@@ -1012,6 +1107,39 @@ class ScheduleService
         );
 
         return ['total' => $total, 'imported' => $imported, 'errors' => $errors];
+    }
+
+    private function upsertImportedScheduleSlot(
+        int $userId,
+        string $dateStr,
+        int $shiftId,
+        ?int $officeLocationId,
+        int $actorId
+    ): void {
+        $existing = MonthlySchedule::query()
+            ->where('user_id', $userId)
+            ->whereDate('date', $dateStr)
+            ->first();
+
+        if ($existing) {
+            $existing->update([
+                'shift_id' => $shiftId,
+                'office_location_id' => $officeLocationId,
+                'is_locked' => true,
+                'updated_by' => $actorId,
+            ]);
+
+            return;
+        }
+
+        MonthlySchedule::query()->create([
+            'user_id' => $userId,
+            'date' => $dateStr,
+            'shift_id' => $shiftId,
+            'office_location_id' => $officeLocationId,
+            'is_locked' => true,
+            'updated_by' => $actorId,
+        ]);
     }
 
     /**
