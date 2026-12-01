@@ -549,11 +549,9 @@
 
         <!-- Modal Input Jadwal Custom (CUST) -->
         <div x-show="custModal.open" x-cloak
-             @keydown.escape.window="closeCustModal()"
              style="position: fixed; inset: 0; z-index: 90; background-color: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px);"
              class="flex items-center justify-center p-4">
-            <div @click.away="closeCustModal()"
-                 class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
                 <!-- Modal Header -->
                 <div style="background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%);"
                      class="px-5 py-4 text-white flex items-center justify-between">
