@@ -50,7 +50,7 @@ class PengajuanController extends Controller
         }
 
         return $user->can('gomsn.pengajuan.approve_finance')
-            || $user->hasRole(['finance', 'super_admin']);
+            || $user->hasRole(['finance', 'super_admin', 'admin']);
     }
 
     /**
@@ -601,26 +601,70 @@ class PengajuanController extends Controller
     }
 
     /**
+     * Resolve current Atasan and Finance approval stage states + latest notes.
+     *
+     * @return array{atasan_status: string, finance_status: string, atasan_notes: ?string, finance_notes: ?string}
+     */
+    protected function resolveApprovalStageStates(Pengajuan $pengajuan): array
+    {
+        $approvals = $pengajuan->relationLoaded('approvals')
+            ? $pengajuan->approvals
+            : $pengajuan->approvals()->get();
+
+        $atasanApp = $approvals->where('stage', 'atasan')->last();
+        $financeApp = $approvals->where('stage', 'finance')->last();
+
+        if ($atasanApp) {
+            $atasanStatus = $atasanApp->action === 'rejected' ? 'rejected' : 'approved';
+        } elseif (in_array($pengajuan->status, ['menunggu_finance', 'menunggu_executive', 'dicairkan', 'menunggu_bukti', 'selesai'], true)) {
+            $atasanStatus = 'approved';
+        } elseif ($pengajuan->status === 'ditolak') {
+            $atasanStatus = 'rejected';
+        } else {
+            $atasanStatus = 'pending';
+        }
+
+        if ($financeApp) {
+            $financeStatus = $financeApp->action === 'rejected' ? 'rejected' : 'approved';
+        } elseif (in_array($pengajuan->status, ['dicairkan', 'menunggu_bukti', 'selesai'], true)) {
+            $financeStatus = 'approved';
+        } else {
+            $financeStatus = 'pending';
+        }
+
+        return [
+            'atasan_status' => $atasanStatus,
+            'finance_status' => $financeStatus,
+            'atasan_notes' => $atasanApp?->notes,
+            'finance_notes' => $financeApp?->notes,
+        ];
+    }
+
+    /**
      * Show form to edit an existing pengajuan (§8.1).
-     * Only permitted for submissions not yet approved by atasan or finance.
+     * Admin/Super Admin can edit any submission at any stage; owner can edit before approved.
      */
     public function edit(Request $request, Pengajuan $pengajuan): View|RedirectResponse
     {
         $user = $request->user();
+        $isAdminActor = $user->hasRole(['super_admin', 'admin']);
 
         // Check ownership
-        if ($pengajuan->user_id !== $user->id && ! $user->hasRole(['super_admin', 'admin'])) {
+        if ($pengajuan->user_id !== $user->id && ! $isAdminActor) {
             abort(403, 'Hanya pemohon yang dapat mengedit pengajuan ini.');
         }
 
-        // Check if already approved by atasan or finance
+        // Check if already approved by atasan or finance (non-admin locked)
         $hasApproved = $pengajuan->approvals()->where('action', 'approved')->exists();
-        if ($hasApproved || ! in_array($pengajuan->status, ['draft', 'menunggu_atasan'], true)) {
+        if (! $isAdminActor && ($hasApproved || ! in_array($pengajuan->status, ['draft', 'menunggu_atasan'], true))) {
             return redirect()->route('gomsn.pengajuan.index')
                 ->with('error', 'Pengajuan tidak dapat diedit karena sudah disetujui oleh Atasan/Finance atau sedang diproses.');
         }
 
-        $isAtasan = $this->isAtasanUser($user);
+        $pengajuanOwner = $pengajuan->user;
+        $isAtasan = $pengajuanOwner && $pengajuanOwner->id !== $user->id
+            ? $this->isAtasanUser($pengajuanOwner)
+            : (! $isAdminActor && $this->isAtasanUser($user));
         $hasOverdue = $this->pengajuanService->hasOverdueRealization($user);
         $materials = MasterMaterial::where('is_active', true)->orderBy('nama')->get();
 
@@ -628,7 +672,7 @@ class PengajuanController extends Controller
         $excludedRoles = ['ceo', 'finance', 'hrd', 'super_admin', 'admin'];
 
         $atasans = \App\Models\User::where('is_active', true)
-            ->where('id', '!=', $user->id)
+            ->where('id', '!=', $pengajuan->user_id)
             ->whereHas('roles', function ($q) use ($atasanRoles) {
                 $q->whereIn('name', $atasanRoles);
             })
@@ -643,7 +687,8 @@ class PengajuanController extends Controller
             ->get();
 
         // Prepare existing items formatted for Alpine.js
-        $pengajuan->load(['details.material']);
+        $pengajuan->load(['details.material', 'approvals', 'user']);
+        $stageStates = $this->resolveApprovalStageStates($pengajuan);
         $initialItems = [];
         $standardKeperluan = [
             'Bensin Motor', 'Bensin Mobil', 'Tol & Parkir',
@@ -701,23 +746,27 @@ class PengajuanController extends Controller
             'atasans',
             'employees',
             'isAtasan',
+            'isAdminActor',
+            'stageStates',
             'initialItems'
         ));
     }
 
     /**
      * Update existing pengajuan (§8.1).
+     * Admin / Super Admin can update anytime including Atasan & Finance status.
      */
     public function update(Request $request, Pengajuan $pengajuan): RedirectResponse
     {
         $user = $request->user();
+        $isAdminActor = $user->hasRole(['super_admin', 'admin']);
 
-        if ($pengajuan->user_id !== $user->id && ! $user->hasRole(['super_admin', 'admin'])) {
+        if ($pengajuan->user_id !== $user->id && ! $isAdminActor) {
             abort(403, 'Hanya pemohon yang dapat mengedit pengajuan ini.');
         }
 
         $hasApproved = $pengajuan->approvals()->where('action', 'approved')->exists();
-        if ($hasApproved || ! in_array($pengajuan->status, ['draft', 'menunggu_atasan'], true)) {
+        if (! $isAdminActor && ($hasApproved || ! in_array($pengajuan->status, ['draft', 'menunggu_atasan'], true))) {
             return redirect()->route('gomsn.pengajuan.index')
                 ->with('error', 'Pengajuan tidak dapat diedit karena sudah disetujui oleh Atasan/Finance atau sedang diproses.');
         }
@@ -738,6 +787,10 @@ class PengajuanController extends Controller
             'items.*.jumlah_dana' => ['nullable', 'numeric', 'min:0'],
             'items.*.harga_satuan' => ['nullable', 'numeric', 'min:0'],
             'items.*.personel' => ['nullable', 'array'],
+            'admin_atasan_status' => ['nullable', 'string', 'in:pending,approved,rejected'],
+            'admin_atasan_notes' => ['nullable', 'string', 'max:500'],
+            'admin_finance_status' => ['nullable', 'string', 'in:pending,approved,rejected'],
+            'admin_finance_notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         $rawJenis = strtoupper($validated['jenis']);
@@ -748,24 +801,88 @@ class PengajuanController extends Controller
 
         $normalizedItems = $this->normalizeItems($rawJenis, $validated['items']);
 
+        $updatePayload = [
+            'jenis' => $rawJenis,
+            'judul' => $keperluan,
+            'keperluan' => $keperluan,
+            'atasan_id' => ! empty($validated['atasan_id']) ? (int) $validated['atasan_id'] : null,
+        ];
+
+        if ($isAdminActor && (isset($validated['admin_atasan_status']) || isset($validated['admin_finance_status']))) {
+            $updatePayload['admin_atasan_status'] = $validated['admin_atasan_status'] ?? 'pending';
+            $updatePayload['admin_atasan_notes'] = $validated['admin_atasan_notes'] ?? null;
+            $updatePayload['admin_finance_status'] = $validated['admin_finance_status'] ?? 'pending';
+            $updatePayload['admin_finance_notes'] = $validated['admin_finance_notes'] ?? null;
+        }
+
         try {
             $this->pengajuanService->updatePengajuan(
                 pengajuan: $pengajuan,
                 user: $user,
-                data: [
-                    'jenis' => $rawJenis,
-                    'judul' => $keperluan,
-                    'keperluan' => $keperluan,
-                    'atasan_id' => ! empty($validated['atasan_id']) ? (int) $validated['atasan_id'] : null,
-                ],
+                data: $updatePayload,
                 items: $normalizedItems
             );
 
-            return redirect()->route('gomsn.pengajuan.index')
+            $redirectRoute = $isAdminActor && $pengajuan->user_id !== $user->id
+                ? route('gomsn.pengajuan.show', $pengajuan->id)
+                : route('gomsn.pengajuan.index');
+
+            return redirect()->to($redirectRoute)
                 ->with('success', "Pengajuan {$pengajuan->nomor_pengajuan} berhasil diperbarui.");
         } catch (Exception $e) {
             return back()->withInput()->withErrors(['pengajuan' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Update Atasan & Finance approval statuses directly (Admin / Super Admin only).
+     */
+    public function updateAdminStatuses(Request $request, Pengajuan $pengajuan): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user && $user->hasRole(['super_admin', 'admin']), 403, 'Hanya Admin yang dapat mengubah status Atasan & Finance.');
+
+        $validated = $request->validate([
+            'atasan_status' => ['required', 'string', 'in:pending,approved,rejected'],
+            'atasan_notes' => ['nullable', 'string', 'max:500'],
+            'finance_status' => ['required', 'string', 'in:pending,approved,rejected'],
+            'finance_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $this->pengajuanService->applyAdminApprovalStatuses(
+                pengajuan: $pengajuan,
+                admin: $user,
+                atasanStatus: $validated['atasan_status'],
+                financeStatus: $validated['finance_status'],
+                atasanNotes: $validated['atasan_notes'] ?? null,
+                financeNotes: $validated['finance_notes'] ?? null
+            );
+
+            return back()->with('success', "Status Atasan & Finance pada pengajuan {$pengajuan->nomor_pengajuan} berhasil diperbarui.");
+        } catch (Exception $e) {
+            return back()->withErrors(['admin_status' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Delete a pengajuan at any time (Admin / Super Admin only).
+     */
+    public function destroy(Request $request, Pengajuan $pengajuan): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user && $user->hasRole(['super_admin', 'admin']), 403, 'Hanya Admin yang dapat menghapus pengajuan.');
+
+        $nomor = $pengajuan->nomor_pengajuan;
+        $this->pengajuanService->deletePengajuan($pengajuan, $user);
+
+        $prev = url()->previous();
+        if ($prev && (str_contains($prev, '/gomsn/pengajuan/' . $pengajuan->id) || str_contains($prev, '/edit'))) {
+            return redirect()->route('gomsn.pengajuan.index', ['tab' => 'all'])
+                ->with('success', "Pengajuan {$nomor} berhasil dihapus.");
+        }
+
+        return back()->with('success', "Pengajuan {$nomor} berhasil dihapus.");
     }
 
     /**
@@ -830,8 +947,9 @@ class PengajuanController extends Controller
     public function show(Request $request, Pengajuan $pengajuan): View
     {
         $pengajuan->load(['user', 'atasan', 'details.material', 'approvals.approver', 'transferUser']);
+        $stageStates = $this->resolveApprovalStageStates($pengajuan);
 
-        return view('gomsn.pengajuan.show', compact('pengajuan'));
+        return view('gomsn.pengajuan.show', compact('pengajuan', 'stageStates'));
     }
 
     /**
@@ -941,7 +1059,7 @@ class PengajuanController extends Controller
     public function disburse(Request $request, Pengajuan $pengajuan): RedirectResponse
     {
         $user = $request->user();
-        if (! $user->can('gomsn.pengajuan.approve_finance') && ! $user->hasRole(['finance', 'super_admin'])) {
+        if (! $user->can('gomsn.pengajuan.approve_finance') && ! $user->hasRole(['finance', 'super_admin', 'admin'])) {
             abort(403, 'Hanya bagian Finance yang berwenang mengatur stok dan memproses pencairan.');
         }
 

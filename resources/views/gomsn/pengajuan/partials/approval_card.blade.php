@@ -171,6 +171,22 @@
                     <span>Sudah diproses</span>
                 </span>
             @endif
+            @if (auth()->user() && auth()->user()->hasRole(['super_admin', 'admin']))
+                <a href="{{ route('gomsn.pengajuan.edit', $item->id) }}"
+                   class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-500 hover:text-white transition">
+                    Edit
+                </a>
+                <form method="POST" action="{{ route('gomsn.pengajuan.destroy', $item->id) }}"
+                      onsubmit="return confirm('Yakin ingin menghapus pengajuan {{ $item->nomor_pengajuan }}?');"
+                      class="inline">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                            class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition cursor-pointer">
+                        Hapus
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
 </div>

@@ -39,9 +39,18 @@
                             <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
                             {{ $pengajuan->nomor_pengajuan }}
                         </span>
+                        @if (! empty($isAdminActor) && $pengajuan->user)
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-cyan-100 border border-white/25 backdrop-blur-xs">
+                                Pemohon: {{ $pengajuan->user->name }}
+                            </span>
+                        @endif
                     </div>
                     <p class="text-[11px] sm:text-xs text-white/80 mt-0.5 leading-snug">
-                        SOP §8.1: Perbarui data pengajuan sebelum disetujui oleh Atasan atau Finance
+                        @if (! empty($isAdminActor))
+                            Mode Admin: Edit rincian pengajuan serta ubah status persetujuan Atasan &amp; Finance kapan saja
+                        @else
+                            SOP §8.1: Perbarui data pengajuan sebelum disetujui oleh Atasan atau Finance
+                        @endif
                     </p>
                 </div>
             </div>
@@ -503,9 +512,9 @@
                         @else
                         <div class="space-y-1.5">
                             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
-                                Pilih Atasan Penyetuju <span class="text-rose-500">*</span>
+                                Pilih Atasan Penyetuju @if (empty($isAdminActor))<span class="text-rose-500">*</span>@endif
                             </label>
-                            <select name="atasan_id" required class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white py-3 px-3.5 min-h-[46px] focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 font-medium text-slate-800 transition">
+                            <select name="atasan_id" {{ empty($isAdminActor) ? 'required' : '' }} class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white py-3 px-3.5 min-h-[46px] focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 font-medium text-slate-800 transition">
                                 <option value="">-- Pilih Atasan Langsung --</option>
                                 @foreach ($atasans as $atasan)
                                 <option value="{{ $atasan->id }}" {{ (int) old('atasan_id', $pengajuan->atasan_id) === (int) $atasan->id ? 'selected' : '' }}>
@@ -518,27 +527,100 @@
                     </div>
                 </div>
 
+                @if (! empty($isAdminActor))
+                <!-- ========================================== -->
+                <!-- SECTION 3B: KONTROL ADMIN STATUS ATASAN & FINANCE -->
+                <!-- ========================================== -->
+                @php
+                    $curAtasanSt = old('admin_atasan_status', $stageStates['atasan_status'] ?? 'pending');
+                    $curFinanceSt = old('admin_finance_status', $stageStates['finance_status'] ?? 'pending');
+                    $curAtasanNotes = old('admin_atasan_notes', $stageStates['atasan_notes'] ?? '');
+                    $curFinanceNotes = old('admin_finance_notes', $stageStates['finance_notes'] ?? '');
+                @endphp
+                <div class="space-y-4 pt-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <label class="text-[13px] sm:text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                            </span>
+                            <span>4. Kontrol Status Atasan &amp; Finance (Admin)</span>
+                        </label>
+                        <span class="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                            Hak Akses Admin Penuh
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80">
+                        <div class="space-y-2.5">
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+                                Status Persetujuan Atasan
+                            </label>
+                            <select name="admin_atasan_status" class="w-full text-sm rounded-xl border border-slate-200 bg-white py-3 px-3.5 min-h-[46px] focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 font-semibold text-slate-800 transition">
+                                <option value="pending" @selected($curAtasanSt === 'pending')>Menunggu Atasan</option>
+                                <option value="approved" @selected($curAtasanSt === 'approved')>Disetujui Atasan</option>
+                                <option value="rejected" @selected($curAtasanSt === 'rejected')>Ditolak Atasan</option>
+                            </select>
+                            <input type="text" name="admin_atasan_notes" value="{{ $curAtasanNotes }}"
+                                   placeholder="Catatan Atasan (opsional)..."
+                                   class="w-full text-xs rounded-xl border border-slate-200 bg-white py-2.5 px-3.5 text-slate-700">
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+                                Status Persetujuan Finance
+                            </label>
+                            <select name="admin_finance_status" class="w-full text-sm rounded-xl border border-slate-200 bg-white py-3 px-3.5 min-h-[46px] focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 font-semibold text-slate-800 transition">
+                                <option value="pending" @selected($curFinanceSt === 'pending')>Menunggu Finance</option>
+                                <option value="approved" @selected($curFinanceSt === 'approved')>Disetujui / Dicairkan Finance</option>
+                                <option value="rejected" @selected($curFinanceSt === 'rejected')>Ditolak Finance</option>
+                            </select>
+                            <input type="text" name="admin_finance_notes" value="{{ $curFinanceNotes }}"
+                                   placeholder="Catatan Finance (opsional)..."
+                                   class="w-full text-xs rounded-xl border border-slate-200 bg-white py-2.5 px-3.5 text-slate-700">
+                        </div>
+                    </div>
+                </div>
+                @endif
+
                 <!-- ========================================== -->
                 <!-- SECTION 4: SUBMIT FOOTER                   -->
                 <!-- ========================================== -->
-                <div class="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
-                    <a href="{{ route('gomsn.pengajuan.index') }}"
-                       class="py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-sm font-bold text-center transition">
-                        Batal
-                    </a>
-                    <button type="submit" :disabled="isSubmitting"
-                            data-custom-loading="true"
-                            style="background: var(--gomsn-active-bg); color: #ffffff;"
-                            class="py-3.5 px-6 rounded-xl hover:opacity-95 active:scale-[0.99] text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-65 disabled:cursor-not-allowed cursor-pointer">
-                        <svg x-show="!isSubmitting" class="w-4.5 h-4.5 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                        <svg x-show="isSubmitting" x-cloak class="w-4.5 h-4.5 text-white animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5"></circle>
-                            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span x-text="isSubmitting ? 'Menyimpan Perubahan...' : 'Simpan Perubahan Pengajuan'">Simpan Perubahan Pengajuan</span>
-                    </button>
+                <div class="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                    <div>
+                        @if (! empty($isAdminActor))
+                            <button type="button"
+                                    onclick="if (confirm('Yakin ingin menghapus pengajuan {{ $pengajuan->nomor_pengajuan }} secara permanen dari daftar?')) { document.getElementById('admin-delete-pengajuan-form').submit(); }"
+                                    class="w-full sm:w-auto py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                <span>Hapus Pengajuan</span>
+                            </button>
+                        @endif
+                    </div>
+                    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5">
+                        <a href="{{ route('gomsn.pengajuan.index', ! empty($isAdminActor) ? ['tab' => 'all'] : []) }}"
+                           class="py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-sm font-bold text-center transition">
+                            Batal
+                        </a>
+                        <button type="submit" :disabled="isSubmitting"
+                                data-custom-loading="true"
+                                style="background: var(--gomsn-active-bg); color: #ffffff;"
+                                class="py-3.5 px-6 rounded-xl hover:opacity-95 active:scale-[0.99] text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-65 disabled:cursor-not-allowed cursor-pointer">
+                            <svg x-show="!isSubmitting" class="w-4.5 h-4.5 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            <svg x-show="isSubmitting" x-cloak class="w-4.5 h-4.5 text-white animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5"></circle>
+                                <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span x-text="isSubmitting ? 'Menyimpan Perubahan...' : 'Simpan Perubahan Pengajuan'">Simpan Perubahan Pengajuan</span>
+                        </button>
+                    </div>
                 </div>
             </form>
+            @if (! empty($isAdminActor))
+                <form id="admin-delete-pengajuan-form" method="POST" action="{{ route('gomsn.pengajuan.destroy', $pengajuan->id) }}" class="hidden">
+                    @csrf
+                    @method('DELETE')
+                </form>
+            @endif
         </div>
     </div>
 </x-app-layout>

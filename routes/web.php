@@ -213,6 +213,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/gomsn/pengajuan/{pengajuan}/file/{type}', [PengajuanController::class, 'viewFile'])->name('gomsn.pengajuan.file');
     Route::get('/gomsn/pengajuan/{pengajuan}/edit', [PengajuanController::class, 'edit'])->name('gomsn.pengajuan.edit');
     Route::put('/gomsn/pengajuan/{pengajuan}', [PengajuanController::class, 'update'])->name('gomsn.pengajuan.update');
+    Route::delete('/gomsn/pengajuan/{pengajuan}', [PengajuanController::class, 'destroy'])->name('gomsn.pengajuan.destroy');
+    Route::post('/gomsn/pengajuan/{pengajuan}/admin-status', [PengajuanController::class, 'updateAdminStatuses'])->name('gomsn.pengajuan.admin-status');
     Route::post('/gomsn/pengajuan/{pengajuan}/submit', [PengajuanController::class, 'submit'])->name('gomsn.pengajuan.submit');
     Route::post('/gomsn/pengajuan/{pengajuan}/approve-atasan', [PengajuanController::class, 'approveAtasan'])->name('gomsn.pengajuan.approve-atasan');
     Route::post('/gomsn/pengajuan/{pengajuan}/approve-executive', [PengajuanController::class, 'approveExecutive'])->name('gomsn.pengajuan.approve-executive');

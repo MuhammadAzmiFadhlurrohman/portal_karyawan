@@ -16,6 +16,7 @@
         ];
         $divisions = $divisions ?? collect();
         $isFinanceView = ($isFinance && ! $isSuperAdmin);
+        $isAdminActor = auth()->user() && auth()->user()->hasRole(['super_admin', 'admin']);
         // Cek apakah halaman ini menampilkan pengajuan milik sendiri
         $isMyOwnView = (! $isSuperAdmin && ! $isFinance) || ($tab === 'my');
 
@@ -990,6 +991,9 @@
                                             'rejectUrl' => route('gomsn.pengajuan.reject', $item->id),
                                             'disburseUrl' => route('gomsn.pengajuan.disburse', $item->id),
                                             'realizeUrl' => route('gomsn.pengajuan.realize', $item->id),
+                                            'editUrl' => route('gomsn.pengajuan.edit', $item->id),
+                                            'showUrl' => route('gomsn.pengajuan.show', $item->id),
+                                            'deleteUrl' => route('gomsn.pengajuan.destroy', $item->id),
                                             'userId' => $item->user_id,
                                             'isOwner' => ($item->user_id === auth()->id()),
                                             'nominalRealisasi' => (float) ($item->nominal_realisasi ?? $item->total_nominal),
@@ -1093,13 +1097,27 @@
                                                     </svg>
                                                     <span>Detail</span>
                                                 </button>
-                                                @if ($item->user_id === auth()->id() && in_array($item->status, ['draft', 'menunggu_atasan']) && ! $item->approvals()->where('action', 'approved')->exists())
+                                                @if ($isAdminActor || ($item->user_id === auth()->id() && in_array($item->status, ['draft', 'menunggu_atasan']) && ! $item->approvals()->where('action', 'approved')->exists()))
                                                     <a href="{{ route('gomsn.pengajuan.edit', $item->id) }}" 
                                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-500 hover:text-white transition shadow-2xs" 
                                                        title="Edit Pengajuan">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                                                         <span>Edit</span>
                                                     </a>
+                                                @endif
+                                                @if ($isAdminActor)
+                                                    <form method="POST" action="{{ route('gomsn.pengajuan.destroy', $item->id) }}"
+                                                          onsubmit="return confirm('Yakin ingin menghapus pengajuan {{ $item->nomor_pengajuan }}?');"
+                                                          class="inline">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit"
+                                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition shadow-2xs cursor-pointer"
+                                                                title="Hapus Pengajuan">
+                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                            <span>Hapus</span>
+                                                        </button>
+                                                    </form>
                                                 @endif
                                             </div>
                                         </td>
@@ -1132,6 +1150,9 @@
                                         'rejectUrl' => route('gomsn.pengajuan.reject', $item->id),
                                         'disburseUrl' => route('gomsn.pengajuan.disburse', $item->id),
                                         'realizeUrl' => route('gomsn.pengajuan.realize', $item->id),
+                                        'editUrl' => route('gomsn.pengajuan.edit', $item->id),
+                                        'showUrl' => route('gomsn.pengajuan.show', $item->id),
+                                        'deleteUrl' => route('gomsn.pengajuan.destroy', $item->id),
                                         'userId' => $item->user_id,
                                         'isOwner' => ($item->user_id === auth()->id()),
                                         'nominalRealisasi' => (float) ($item->nominal_realisasi ?? $item->total_nominal),
@@ -1283,12 +1304,24 @@
                                     </div>
 
                                     <!-- Bottom Actions -->
-                                    <div class="pt-3 border-t border-slate-200/80 flex items-center justify-end gap-2">
-                                        @if ($item->user_id === auth()->id() && in_array($item->status, ['draft', 'menunggu_atasan']) && ! $item->approvals()->where('action', 'approved')->exists())
+                                    <div class="pt-3 border-t border-slate-200/80 flex items-center justify-end gap-2 flex-wrap">
+                                        @if ($isAdminActor || ($item->user_id === auth()->id() && in_array($item->status, ['draft', 'menunggu_atasan']) && ! $item->approvals()->where('action', 'approved')->exists()))
                                             <a href="{{ route('gomsn.pengajuan.edit', $item->id) }}" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-2xs transition" title="Edit Pengajuan">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                                                 <span>Edit</span>
                                             </a>
+                                        @endif
+                                        @if ($isAdminActor)
+                                            <form method="POST" action="{{ route('gomsn.pengajuan.destroy', $item->id) }}"
+                                                  onsubmit="return confirm('Yakin ingin menghapus pengajuan {{ $item->nomor_pengajuan }}?');"
+                                                  class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition cursor-pointer" title="Hapus Pengajuan">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                    <span>Hapus</span>
+                                                </button>
+                                            </form>
                                         @endif
 
                                         <button type="button" 
@@ -1930,8 +1963,35 @@
                     </template>
                 </div>
 
-                <!-- Modal Footer: Tombol Tutup Sebelah Kanan Bawah -->
-                <div class="px-4 py-3.5 sm:px-6 sm:py-4 bg-slate-50 border-t border-slate-200/80 flex items-center justify-end shrink-0">
+                <!-- Modal Footer: Aksi Admin & Tombol Tutup -->
+                <div class="px-4 py-3.5 sm:px-6 sm:py-4 bg-slate-50 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    @if ($isAdminActor)
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a :href="activeItem?.editUrl"
+                               class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-xs transition inline-flex items-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                <span>Edit &amp; Status</span>
+                            </a>
+                            <a :href="activeItem?.showUrl"
+                               class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm shadow-xs transition inline-flex items-center gap-1.5">
+                                <span>Kelola Lengkap</span>
+                            </a>
+                            <form :action="activeItem?.deleteUrl" method="POST"
+                                  onsubmit="return confirm('Yakin ingin menghapus pengajuan ini?');"
+                                  class="inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                        class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    <span>Hapus</span>
+                                </button>
+                            </form>
+                        </div>
+                    @else
+                        <div></div>
+                    @endif
+
                     <button type="button" 
                             @click="showModal = false" 
                             class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow-xs transition cursor-pointer flex items-center justify-center gap-2">

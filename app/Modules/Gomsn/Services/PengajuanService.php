@@ -127,21 +127,22 @@ class PengajuanService
     }
 
     /**
-     * Update an existing pengajuan by the owner (§8.1).
-     * Only permitted if NOT yet approved by Atasan and Finance (status in draft / menunggu_atasan).
+     * Update an existing pengajuan by owner (draft/menunggu_atasan only) or Admin anytime.
      */
     public function updatePengajuan(Pengajuan $pengajuan, User $user, array $data, array $items = []): Pengajuan
     {
-        if ($pengajuan->user_id !== $user->id) {
+        $isAdminOverride = $user->hasRole(['super_admin', 'admin']);
+
+        if (! $isAdminOverride && $pengajuan->user_id !== $user->id) {
             throw new Exception('Hanya pemilik pengajuan yang dapat mengubah data pengajuan.');
         }
 
         $hasApproved = $pengajuan->approvals()->where('action', 'approved')->exists();
-        if ($hasApproved || ! in_array($pengajuan->status, ['draft', 'menunggu_atasan'], true)) {
+        if (! $isAdminOverride && ($hasApproved || ! in_array($pengajuan->status, ['draft', 'menunggu_atasan'], true))) {
             throw new Exception('Pengajuan tidak dapat diedit karena sudah disetujui atau sedang dalam proses finance / telah selesai / ditolak.');
         }
 
-        return DB::transaction(function () use ($pengajuan, $user, $data, $items): Pengajuan {
+        return DB::transaction(function () use ($pengajuan, $user, $data, $items, $isAdminOverride): Pengajuan {
             $rawJenis = strtoupper($data['jenis'] ?? $pengajuan->jenis);
             if ($rawJenis === 'BARANG') {
                 $rawJenis = 'STOK';
@@ -149,7 +150,7 @@ class PengajuanService
             $jenis = in_array($rawJenis, ['DANA', 'BELI', 'STOK', 'PERMINTAAN'], true) ? $rawJenis : $pengajuan->jenis;
 
             $pengajuan->jenis = $jenis;
-            if (isset($data['atasan_id'])) {
+            if (array_key_exists('atasan_id', $data)) {
                 $pengajuan->atasan_id = ! empty($data['atasan_id']) ? (int) $data['atasan_id'] : null;
             }
             if (isset($data['judul']) || isset($data['keperluan'])) {
@@ -192,15 +193,195 @@ class PengajuanService
             $pengajuan->requires_executive_approval = $requiresExecutive;
             $pengajuan->save();
 
+            if ($isAdminOverride && (isset($data['admin_atasan_status']) || isset($data['admin_finance_status']))) {
+                $this->applyAdminApprovalStatuses(
+                    pengajuan: $pengajuan,
+                    admin: $user,
+                    atasanStatus: (string) ($data['admin_atasan_status'] ?? 'pending'),
+                    financeStatus: (string) ($data['admin_finance_status'] ?? 'pending'),
+                    atasanNotes: $data['admin_atasan_notes'] ?? null,
+                    financeNotes: $data['admin_finance_notes'] ?? null
+                );
+            }
+
             AuditLogger::record(
-                action: 'pengajuan.update',
+                action: $isAdminOverride ? 'pengajuan.admin_update' : 'pengajuan.update',
                 auditable: $pengajuan,
-                newValues: ['jenis' => $jenis, 'nominal_total' => $total, 'keperluan' => $pengajuan->keperluan],
-                reason: "Pengajuan {$pengajuan->nomor_pengajuan} diperbarui oleh pemohon",
+                newValues: [
+                    'jenis' => $jenis,
+                    'nominal_total' => $total,
+                    'keperluan' => $pengajuan->keperluan,
+                    'status' => $pengajuan->status,
+                ],
+                reason: $isAdminOverride
+                    ? "Pengajuan {$pengajuan->nomor_pengajuan} diperbarui oleh Admin {$user->name}"
+                    : "Pengajuan {$pengajuan->nomor_pengajuan} diperbarui oleh pemohon",
                 actorId: $user->id
             );
 
             return $pengajuan;
+        });
+    }
+
+    /**
+     * Allow Admin / Super Admin to override Atasan and Finance approval stages and sync overall status.
+     */
+    public function applyAdminApprovalStatuses(
+        Pengajuan $pengajuan,
+        User $admin,
+        string $atasanStatus,
+        string $financeStatus,
+        ?string $atasanNotes = null,
+        ?string $financeNotes = null
+    ): Pengajuan {
+        if (! $admin->hasRole(['super_admin', 'admin'])) {
+            throw new Exception('Hanya Admin yang berhak mengubah status persetujuan Atasan dan Finance.');
+        }
+
+        $atasanStatus = in_array($atasanStatus, ['pending', 'approved', 'rejected'], true) ? $atasanStatus : 'pending';
+        $financeStatus = in_array($financeStatus, ['pending', 'approved', 'rejected'], true) ? $financeStatus : 'pending';
+
+        return DB::transaction(function () use ($pengajuan, $admin, $atasanStatus, $financeStatus, $atasanNotes, $financeNotes): Pengajuan {
+            $upsertStage = function (string $stage, string $action, ?string $notes) use ($pengajuan, $admin): void {
+                $existing = PengajuanApproval::query()
+                    ->where('pengajuan_id', $pengajuan->id)
+                    ->where('stage', $stage)
+                    ->latest('id')
+                    ->first();
+
+                // Clean duplicates for that stage so history/badge remains consistent
+                PengajuanApproval::query()
+                    ->where('pengajuan_id', $pengajuan->id)
+                    ->where('stage', $stage)
+                    ->when($existing, fn ($q) => $q->where('id', '!=', $existing->id))
+                    ->delete();
+
+                $defaultNote = match ("{$stage}_{$action}") {
+                    'atasan_approved' => "Disetujui Atasan (diatur Admin {$admin->name})",
+                    'atasan_rejected' => "Ditolak Atasan (diatur Admin {$admin->name})",
+                    'finance_approved' => "Disetujui Finance (diatur Admin {$admin->name})",
+                    'finance_rejected' => "Ditolak Finance (diatur Admin {$admin->name})",
+                    default => null,
+                };
+
+                $finalNotes = ($notes !== null && trim($notes) !== '')
+                    ? trim($notes)
+                    : ($existing && $existing->action === $action && $existing->notes ? $existing->notes : $defaultNote);
+
+                if ($existing) {
+                    $existing->update([
+                        'action' => $action,
+                        'approver_id' => $existing->action === $action && $existing->approver_id ? $existing->approver_id : $admin->id,
+                        'notes' => $finalNotes,
+                        'created_at' => Carbon::now(),
+                    ]);
+                } else {
+                    PengajuanApproval::query()->create([
+                        'pengajuan_id' => $pengajuan->id,
+                        'stage' => $stage,
+                        'approver_id' => $admin->id,
+                        'action' => $action,
+                        'notes' => $finalNotes,
+                        'created_at' => Carbon::now(),
+                    ]);
+                }
+            };
+
+            if ($financeStatus === 'approved') {
+                $upsertStage('atasan', 'approved', $atasanNotes);
+                $upsertStage('finance', 'approved', $financeNotes);
+
+                $now = Carbon::now();
+                $pengajuan->status = 'selesai';
+                $pengajuan->current_approver_stage = null;
+                $pengajuan->transfer_by = $pengajuan->transfer_by ?: $admin->id;
+                $pengajuan->transfer_at = $pengajuan->transfer_at ?: $now;
+                $pengajuan->realisasi_at = $pengajuan->realisasi_at ?: $now;
+                if ($pengajuan->jenis !== 'STOK') {
+                    $pengajuan->nominal_realisasi = $pengajuan->nominal_realisasi ?? $pengajuan->nominal_total;
+                    $pengajuan->selisih_realisasi = $pengajuan->selisih_realisasi ?? 0;
+                }
+            } elseif ($financeStatus === 'rejected') {
+                if ($atasanStatus === 'rejected') {
+                    $upsertStage('atasan', 'rejected', $atasanNotes);
+                } else {
+                    $upsertStage('atasan', 'approved', $atasanNotes);
+                }
+                $upsertStage('finance', 'rejected', $financeNotes);
+
+                $pengajuan->status = 'ditolak';
+                $pengajuan->current_approver_stage = 'finance';
+                $pengajuan->transfer_by = null;
+                $pengajuan->transfer_at = null;
+            } else {
+                // financeStatus === 'pending'
+                PengajuanApproval::query()
+                    ->where('pengajuan_id', $pengajuan->id)
+                    ->where('stage', 'finance')
+                    ->delete();
+                $pengajuan->transfer_by = null;
+                $pengajuan->transfer_at = null;
+
+                if ($atasanStatus === 'rejected') {
+                    $upsertStage('atasan', 'rejected', $atasanNotes);
+                    $pengajuan->status = 'ditolak';
+                    $pengajuan->current_approver_stage = 'atasan';
+                } elseif ($atasanStatus === 'approved') {
+                    $upsertStage('atasan', 'approved', $atasanNotes);
+                    $pengajuan->status = 'menunggu_finance';
+                    $pengajuan->current_approver_stage = 'finance';
+                } else {
+                    PengajuanApproval::query()
+                        ->where('pengajuan_id', $pengajuan->id)
+                        ->whereIn('stage', ['atasan', 'executive'])
+                        ->delete();
+                    $pengajuan->status = 'menunggu_atasan';
+                    $pengajuan->current_approver_stage = 'atasan';
+                }
+            }
+
+            $pengajuan->save();
+
+            AuditLogger::record(
+                action: 'pengajuan.admin_status_override',
+                auditable: $pengajuan,
+                newValues: [
+                    'atasan_status' => $atasanStatus,
+                    'finance_status' => $financeStatus,
+                    'status' => $pengajuan->status,
+                ],
+                reason: "Status Atasan ({$atasanStatus}) & Finance ({$financeStatus}) diubah oleh Admin {$admin->name}",
+                actorId: $admin->id
+            );
+
+            return $pengajuan;
+        });
+    }
+
+    /**
+     * Soft-delete a pengajuan (Admin / Super Admin anytime).
+     */
+    public function deletePengajuan(Pengajuan $pengajuan, User $admin): void
+    {
+        if (! $admin->hasRole(['super_admin', 'admin'])) {
+            throw new Exception('Hanya Admin yang dapat menghapus pengajuan.');
+        }
+
+        DB::transaction(function () use ($pengajuan, $admin): void {
+            AuditLogger::record(
+                action: 'pengajuan.delete',
+                auditable: $pengajuan,
+                oldValues: [
+                    'nomor_pengajuan' => $pengajuan->nomor_pengajuan,
+                    'status' => $pengajuan->status,
+                    'user_id' => $pengajuan->user_id,
+                    'nominal_total' => $pengajuan->nominal_total,
+                ],
+                reason: "Pengajuan {$pengajuan->nomor_pengajuan} dihapus oleh Admin {$admin->name}",
+                actorId: $admin->id
+            );
+
+            $pengajuan->delete();
         });
     }
 

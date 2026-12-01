@@ -680,5 +680,116 @@ class AtasanPengajuanFlowTest extends TestCase
         $resFinance->assertSee('Foto Bukti Realisasi / Kwitansi Pembelian');
         $resFinance->assertSee(str_replace('/', '\/', $completedPengajuan->bukti_realisasi_path));
     }
+
+    public function test_admin_can_edit_any_pengajuan_anytime_and_override_atasan_finance_statuses(): void
+    {
+        $karyawan = $this->createTestUser('Budi Karyawan', 'karyawan_teknik', 'KR91001');
+        $atasan = $this->createTestUser('Bos Teknik', 'atasan_teknik', 'KR91002');
+        $finance = $this->createTestUser('Finance Officer', 'finance', 'KR91003');
+        $admin = $this->createTestUser('Admin Utama', 'admin', 'ADM001');
+
+        $service = app(PengajuanService::class);
+        $pengajuan = $service->createPengajuan($karyawan, [
+            'jenis' => 'DANA',
+            'judul' => 'Beli Bensin',
+            'keperluan' => 'Beli Bensin',
+            'atasan_id' => $atasan->id,
+        ], [
+            [
+                'deskripsi' => 'Bensin Motor',
+                'jumlah' => 1,
+                'harga_satuan' => 50000,
+            ],
+        ]);
+
+        $service->submitPengajuan($pengajuan, $karyawan);
+        $service->approveAtasan($pengajuan->fresh(), $atasan, 'OK Atasan');
+        $service->disburseFinance($pengajuan->fresh(), $finance, null, 'OK Finance');
+        $this->assertEquals('selesai', $pengajuan->fresh()->status);
+
+        // 1. Admin can still open edit page even though status is selesai & approved
+        $editPage = $this->actingAs($admin)->get(route('gomsn.pengajuan.edit', $pengajuan));
+        $editPage->assertOk();
+        $editPage->assertSee('4. Kontrol Status Atasan &amp; Finance (Admin)', false);
+
+        // 2. Admin edits items, nominal, AND rolls back Finance to pending while keeping Atasan approved
+        $updateResp = $this->actingAs($admin)->put(route('gomsn.pengajuan.update', $pengajuan), [
+            'jenis' => 'DANA',
+            'keterangan' => 'Revisi Bensin Lapangan',
+            'atasan_id' => $atasan->id,
+            'items' => [
+                [
+                    'keperluan_dana' => 'Bensin Mobil',
+                    'jumlah_dana' => 125000,
+                ],
+            ],
+            'admin_atasan_status' => 'approved',
+            'admin_atasan_notes' => 'Disetujui ulang Admin',
+            'admin_finance_status' => 'pending',
+            'admin_finance_notes' => '',
+        ]);
+
+        $updateResp->assertRedirect(route('gomsn.pengajuan.show', $pengajuan->id));
+        $updateResp->assertSessionHas('success');
+
+        $fresh = $pengajuan->fresh(['approvals', 'details']);
+        $this->assertEquals(125000, (float) $fresh->nominal_total);
+        $this->assertEquals('Revisi Bensin Lapangan', $fresh->keperluan);
+        $this->assertEquals('menunggu_finance', $fresh->status);
+        $this->assertEquals('finance', $fresh->current_approver_stage);
+        $this->assertEquals('approved', $fresh->approvals->where('stage', 'atasan')->last()?->action);
+        $this->assertNull($fresh->approvals->where('stage', 'finance')->last());
+
+        // 3. Admin uses quick status override on Detail page to mark Finance rejected
+        $this->actingAs($admin)->post(route('gomsn.pengajuan.admin-status', $pengajuan), [
+            'atasan_status' => 'approved',
+            'finance_status' => 'rejected',
+            'finance_notes' => 'Nota kurang lengkap',
+        ])->assertRedirect();
+
+        $fresh->refresh();
+        $this->assertEquals('ditolak', $fresh->status);
+        $this->assertEquals('rejected', $fresh->approvals()->where('stage', 'finance')->latest('id')->first()?->action);
+
+        // Non-admin is blocked from admin-status endpoint
+        $this->actingAs($karyawan)->post(route('gomsn.pengajuan.admin-status', $pengajuan), [
+            'atasan_status' => 'approved',
+            'finance_status' => 'approved',
+        ])->assertStatus(403);
+    }
+
+    public function test_admin_can_delete_pengajuan_anytime_and_non_admin_is_forbidden(): void
+    {
+        $karyawan = $this->createTestUser('Siti Karyawan', 'karyawan_teknik', 'KR92001');
+        $atasan = $this->createTestUser('Bos Dua', 'atasan_teknik', 'KR92002');
+        $admin = $this->createTestUser('Admin Delete', 'admin', 'ADM002');
+
+        $service = app(PengajuanService::class);
+        $pengajuan = $service->createPengajuan($karyawan, [
+            'jenis' => 'BELI',
+            'judul' => 'Tang Krimping',
+            'keperluan' => 'Tang Krimping',
+            'atasan_id' => $atasan->id,
+        ], [
+            [
+                'deskripsi' => 'Tang Krimping',
+                'jumlah' => 2,
+                'harga_satuan' => 75000,
+            ],
+        ]);
+        $service->submitPengajuan($pengajuan, $karyawan);
+        $service->approveAtasan($pengajuan->fresh(), $atasan);
+
+        // Non-admin cannot delete
+        $this->actingAs($karyawan)->delete(route('gomsn.pengajuan.destroy', $pengajuan))
+            ->assertStatus(403);
+        $this->assertNotSoftDeleted('pengajuan', ['id' => $pengajuan->id]);
+
+        // Admin can delete even after approved by atasan
+        $delResp = $this->actingAs($admin)->delete(route('gomsn.pengajuan.destroy', $pengajuan));
+        $delResp->assertRedirect();
+        $delResp->assertSessionHas('success');
+        $this->assertSoftDeleted('pengajuan', ['id' => $pengajuan->id]);
+    }
 }
 

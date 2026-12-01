@@ -11,8 +11,13 @@
                 <span>Kembali ke Daftar Pengajuan</span>
             </a>
 
-            <div class="flex items-center gap-2">
-                @if ($pengajuan->user_id === auth()->id() && in_array($pengajuan->status, ['draft', 'menunggu_atasan']) && ! $pengajuan->approvals()->where('action', 'approved')->exists())
+            <div class="flex items-center gap-2 flex-wrap">
+                @php
+                    $isAdminViewer = auth()->user() && auth()->user()->hasRole(['super_admin', 'admin']);
+                    $canEditThis = $isAdminViewer
+                        || ($pengajuan->user_id === auth()->id() && in_array($pengajuan->status, ['draft', 'menunggu_atasan']) && ! $pengajuan->approvals()->where('action', 'approved')->exists());
+                @endphp
+                @if ($canEditThis)
                 <a href="{{ route('gomsn.pengajuan.edit', $pengajuan->id) }}"
                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -20,6 +25,21 @@
                     </svg>
                     <span>Edit Pengajuan Ini</span>
                 </a>
+                @endif
+                @if ($isAdminViewer)
+                <form method="POST" action="{{ route('gomsn.pengajuan.destroy', $pengajuan->id) }}"
+                      onsubmit="return confirm('Yakin ingin menghapus pengajuan {{ $pengajuan->nomor_pengajuan }}?');"
+                      class="inline">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        <span>Hapus Pengajuan</span>
+                    </button>
+                </form>
                 @endif
             </div>
         </div>
@@ -710,7 +730,7 @@
 
                     <!-- 3. Finance Disbursement / Stock Release -->
                     @if ($pengajuan->status === 'menunggu_finance')
-                        @if (auth()->id() !== $pengajuan->user_id && auth()->user()->hasRole(['super_admin', 'finance']))
+                        @if (auth()->id() !== $pengajuan->user_id && auth()->user()->hasRole(['super_admin', 'admin', 'finance']))
                         <div class="space-y-4">
                             @if ($pengajuan->jenis === 'STOK')
                                 <div class="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-950 text-xs space-y-1">
@@ -831,6 +851,62 @@
                     </div>
                     @endif
                 </div>
+
+                <!-- CARD 4B: Kontrol Admin Status Atasan & Finance -->
+                @if (auth()->user() && auth()->user()->hasRole(['super_admin', 'admin']))
+                @php
+                    $showAtasanSt = $stageStates['atasan_status'] ?? 'pending';
+                    $showFinanceSt = $stageStates['finance_status'] ?? 'pending';
+                @endphp
+                <div class="bg-white rounded-3xl border border-amber-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 font-bold text-xs">
+                                🛡️
+                            </div>
+                            <div>
+                                <h3 class="font-heading font-extrabold text-sm text-slate-800">
+                                    Kontrol Status (Admin)
+                                </h3>
+                                <p class="text-[11px] text-slate-400">Ubah status Atasan &amp; Finance kapan saja</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ route('gomsn.pengajuan.admin-status', $pengajuan->id) }}" class="space-y-3">
+                        @csrf
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Atasan:</label>
+                            <select name="atasan_status" class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 bg-white font-semibold text-slate-800">
+                                <option value="pending" @selected($showAtasanSt === 'pending')>Menunggu Atasan</option>
+                                <option value="approved" @selected($showAtasanSt === 'approved')>Disetujui Atasan</option>
+                                <option value="rejected" @selected($showAtasanSt === 'rejected')>Ditolak Atasan</option>
+                            </select>
+                            <input type="text" name="atasan_notes" value="{{ $stageStates['atasan_notes'] ?? '' }}"
+                                   placeholder="Catatan Atasan (opsional)..."
+                                   class="mt-1.5 w-full text-xs rounded-xl border border-slate-200 py-2 px-3 bg-slate-50/70">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Finance:</label>
+                            <select name="finance_status" class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 bg-white font-semibold text-slate-800">
+                                <option value="pending" @selected($showFinanceSt === 'pending')>Menunggu Finance</option>
+                                <option value="approved" @selected($showFinanceSt === 'approved')>Disetujui / Dicairkan Finance</option>
+                                <option value="rejected" @selected($showFinanceSt === 'rejected')>Ditolak Finance</option>
+                            </select>
+                            <input type="text" name="finance_notes" value="{{ $stageStates['finance_notes'] ?? '' }}"
+                                   placeholder="Catatan Finance (opsional)..."
+                                   class="mt-1.5 w-full text-xs rounded-xl border border-slate-200 py-2 px-3 bg-slate-50/70">
+                        </div>
+
+                        <button type="submit"
+                                style="background: var(--gomsn-active-bg) !important;"
+                                class="w-full text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-xs hover:opacity-95 transition cursor-pointer">
+                            Simpan Status Atasan &amp; Finance
+                        </button>
+                    </form>
+                </div>
+                @endif
 
                 <!-- CARD 5: Riwayat Alur Persetujuan (Interactive Stepper Timeline) -->
                 <div class="bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
