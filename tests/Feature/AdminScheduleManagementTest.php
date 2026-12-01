@@ -653,10 +653,8 @@ class AdminScheduleManagementTest extends TestCase
         ]));
 
         $printResponse->assertOk();
-        $printResponse->assertSee('Custom (CUST)');
-        $printResponse->assertSee('Detail Shift Custom (CUST):');
-        $printResponse->assertSee('Backup NOC Malam');
-        $printResponse->assertSee('19:30–03:00');
+        $printResponse->assertSee('Backup NOC Malam (19:30–03:00)');
+        $printResponse->assertDontSee('Detail Shift Custom (CUST):');
         $printResponse->assertSee('#db2777', false);
     }
 }
