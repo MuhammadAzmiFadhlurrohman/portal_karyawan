@@ -142,37 +142,37 @@
             </div>
 
             <!-- Form Body Tambah Barang -->
-            <div class="p-4 sm:p-5">
-                <form method="POST" action="{{ route('gomsn.inventory.store') }}" class="flex flex-wrap lg:flex-nowrap items-end gap-3.5">
+            <div class="p-4 sm:p-6">
+                <form method="POST" action="{{ route('gomsn.inventory.store') }}" class="flex flex-wrap lg:flex-nowrap items-end gap-3.5 sm:gap-4">
                     @csrf
                     <!-- Input Nama Barang -->
                     <div class="flex-1 min-w-[220px]">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
                             Nama Barang <span class="text-rose-500">*</span>
                         </label>
                         <input type="text" name="nama" required 
                                placeholder="Contoh: Router, Kabel UTP, Switch" 
                                value="{{ old('nama') }}"
-                               class="w-full text-xs rounded-xl py-2.5 px-3.5 border border-slate-300 focus:ring-teal-700 focus:border-teal-700 placeholder-slate-400 bg-white">
+                               class="w-full text-xs sm:text-sm rounded-xl py-2.5 sm:py-3 px-3.5 sm:px-4 border border-slate-300 focus:ring-teal-700 focus:border-teal-700 placeholder-slate-400 bg-white">
                     </div>
 
                     <!-- Input Jumlah Stok -->
                     <div class="w-full sm:w-36">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
                             Jumlah Stok <span class="text-rose-500">*</span>
                         </label>
                         <input type="number" name="stok_tersedia" min="0" required 
                                value="{{ old('stok_tersedia', 0) }}" 
-                               class="w-full text-xs rounded-xl py-2.5 px-3.5 border border-slate-300 focus:ring-teal-700 focus:border-teal-700 font-bold text-slate-800 bg-white">
+                               class="w-full text-xs sm:text-sm rounded-xl py-2.5 sm:py-3 px-3.5 sm:px-4 border border-slate-300 focus:ring-teal-700 focus:border-teal-700 font-bold text-slate-800 bg-white">
                     </div>
 
                     <!-- Select Satuan -->
                     <div class="w-full sm:w-56">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
                             Satuan <span class="text-rose-500">*</span>
                         </label>
                         <select name="satuan" required 
-                                class="w-full text-xs rounded-xl py-2.5 px-3.5 border border-slate-300 focus:ring-teal-700 focus:border-teal-700 bg-white text-slate-700 font-medium">
+                                class="w-full text-xs sm:text-sm rounded-xl py-2.5 sm:py-3 px-3.5 sm:px-4 border border-slate-300 focus:ring-teal-700 focus:border-teal-700 bg-white text-slate-700 font-medium">
                             <option value="">-- Pilih Satuan --</option>
                             <option value="pcs" {{ old('satuan') === 'pcs' ? 'selected' : '' }}>Pcs (Piece)</option>
                             <option value="meter" {{ old('satuan') === 'meter' ? 'selected' : '' }}>Meter (m)</option>
@@ -214,16 +214,16 @@
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <span class="text-sm font-bold block truncate text-white">Daftar Stok Gudang</span>
+                        <span class="text-sm sm:text-base font-bold block truncate text-white">Daftar Stok Gudang</span>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
                     <button type="button" 
                             @click="historyModal = true"
-                            class="text-white text-xs px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5 transition font-semibold hover:bg-white/20 active:scale-95 cursor-pointer shadow-2xs"
+                            class="text-white text-xs sm:text-sm px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl inline-flex items-center gap-1.5 transition font-semibold hover:bg-white/20 active:scale-95 cursor-pointer shadow-2xs"
                             style="background-color: rgba(255, 255, 255, 0.16) !important; color: #ffffff !important; border: 1px solid rgba(255, 255, 255, 0.25);">
-                        <svg class="w-3.5 h-3.5 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <circle cx="12" cy="12" r="10"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2"/>
                         </svg>
@@ -234,26 +234,26 @@
             </div>
 
             <!-- Search & Quick Filter Chips -->
-            <div class="p-3.5 sm:p-5 space-y-3 bg-white border-b border-slate-100">
+            <div class="p-3.5 sm:p-5 space-y-3.5 bg-white border-b border-slate-100">
                 <!-- Search Box (Integrated Modern Input) -->
                 <form method="GET" action="{{ route('gomsn.inventory.index') }}" class="relative flex items-center w-full">
                     <input type="hidden" name="status" value="{{ request('status', 'all') }}">
                     <div class="relative w-full">
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 sm:w-5 sm:h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                             </svg>
                         </div>
                         <input type="text" name="search" value="{{ request('search') }}" 
                                placeholder="Cari nama barang atau kode..." 
-                               class="w-full text-xs pl-10 pr-20 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 text-slate-800 placeholder-slate-400 transition-all">
+                               class="w-full text-xs sm:text-sm pl-10 pr-20 py-2.5 sm:py-3 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 text-slate-800 placeholder-slate-400 transition-all">
                         <button type="submit" 
-                                class="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 rounded-lg bg-[#155E63] hover:bg-[#114b4f] active:scale-95 text-white font-semibold text-xs flex items-center gap-1 transition-all shadow-2xs cursor-pointer">
+                                class="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 sm:px-5 rounded-lg bg-[#155E63] hover:bg-[#114b4f] active:scale-95 text-white font-semibold text-xs sm:text-sm flex items-center gap-1 transition-all shadow-2xs cursor-pointer">
                             <span>Cari</span>
                         </button>
                     </div>
                     @if(request('search'))
-                    <a href="{{ route('gomsn.inventory.index', ['status' => request('status', 'all')]) }}" class="ml-2 text-xs text-rose-500 hover:text-rose-700 font-semibold whitespace-nowrap p-1.5">
+                    <a href="{{ route('gomsn.inventory.index', ['status' => request('status', 'all')]) }}" class="ml-2 text-xs sm:text-sm text-rose-500 hover:text-rose-700 font-semibold whitespace-nowrap p-1.5">
                         Reset
                     </a>
                     @endif
@@ -263,36 +263,36 @@
                 @php
                     $curStatus = request('status', 'all');
                 @endphp
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pt-0.5 text-xs">
+                <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 pt-0.5 text-xs sm:text-sm">
                     <!-- Semua -->
                     <a href="{{ route('gomsn.inventory.index', array_filter(['search' => request('search'), 'status' => 'all'])) }}"
-                       class="px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1.5 {{ $curStatus === 'all' ? 'bg-[#155E63] text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80' }}">
+                       class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1.5 sm:gap-2 {{ $curStatus === 'all' ? 'bg-[#155E63] text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80' }}">
                         <span>Semua</span>
-                        <span class="text-[10px] px-1.5 py-0.2 rounded-full {{ $curStatus === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700' }}">{{ $totalItems }}</span>
+                        <span class="text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full {{ $curStatus === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700' }}">{{ $totalItems }}</span>
                     </a>
 
                     <!-- Aman -->
                     <a href="{{ route('gomsn.inventory.index', array_filter(['search' => request('search'), 'status' => 'aman'])) }}"
-                       class="px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1.5 {{ $curStatus === 'aman' ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-emerald-50 text-emerald-700 border border-emerald-200/60 hover:bg-emerald-100/70' }}">
+                       class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1.5 sm:gap-2 {{ $curStatus === 'aman' ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-emerald-50 text-emerald-700 border border-emerald-200/60 hover:bg-emerald-100/70' }}">
                         <span class="w-2 h-2 rounded-full {{ $curStatus === 'aman' ? 'bg-white' : 'bg-emerald-500' }}"></span>
                         <span>Aman</span>
-                        <span class="text-[10px] px-1.5 py-0.2 rounded-full {{ $curStatus === 'aman' ? 'bg-white/20 text-white' : 'bg-emerald-200 text-emerald-800' }}">{{ $safeCount }}</span>
+                        <span class="text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full {{ $curStatus === 'aman' ? 'bg-white/20 text-white' : 'bg-emerald-200 text-emerald-800' }}">{{ $safeCount }}</span>
                     </a>
 
                     <!-- Menipis -->
                     <a href="{{ route('gomsn.inventory.index', array_filter(['search' => request('search'), 'status' => 'menipis'])) }}"
-                       class="px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1.5 {{ $curStatus === 'menipis' ? 'bg-amber-600 text-white shadow-2xs' : 'bg-amber-50 text-amber-700 border border-amber-200/60 hover:bg-amber-100/70' }}">
+                       class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1.5 sm:gap-2 {{ $curStatus === 'menipis' ? 'bg-amber-600 text-white shadow-2xs' : 'bg-amber-50 text-amber-700 border border-amber-200/60 hover:bg-amber-100/70' }}">
                         <span class="w-2 h-2 rounded-full {{ $curStatus === 'menipis' ? 'bg-white' : 'bg-amber-500' }}"></span>
                         <span>Menipis</span>
-                        <span class="text-[10px] px-1.5 py-0.2 rounded-full {{ $curStatus === 'menipis' ? 'bg-white/20 text-white' : 'bg-amber-200 text-amber-800' }}">{{ $lowCount }}</span>
+                        <span class="text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full {{ $curStatus === 'menipis' ? 'bg-white/20 text-white' : 'bg-amber-200 text-amber-800' }}">{{ $lowCount }}</span>
                     </a>
 
                     <!-- Habis -->
                     <a href="{{ route('gomsn.inventory.index', array_filter(['search' => request('search'), 'status' => 'habis'])) }}"
-                       class="px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1.5 {{ $curStatus === 'habis' ? 'bg-rose-600 text-white shadow-2xs' : 'bg-rose-50 text-rose-700 border border-rose-200/60 hover:bg-rose-100/70' }}">
+                       class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1.5 sm:gap-2 {{ $curStatus === 'habis' ? 'bg-rose-600 text-white shadow-2xs' : 'bg-rose-50 text-rose-700 border border-rose-200/60 hover:bg-rose-100/70' }}">
                         <span class="w-2 h-2 rounded-full {{ $curStatus === 'habis' ? 'bg-white' : 'bg-rose-500' }}"></span>
                         <span>Habis</span>
-                        <span class="text-[10px] px-1.5 py-0.2 rounded-full {{ $curStatus === 'habis' ? 'bg-white/20 text-white' : 'bg-rose-200 text-rose-800' }}">{{ $emptyCount }}</span>
+                        <span class="text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full {{ $curStatus === 'habis' ? 'bg-white/20 text-white' : 'bg-rose-200 text-rose-800' }}">{{ $emptyCount }}</span>
                     </a>
                 </div>
             </div>
@@ -396,65 +396,65 @@
 
             <!-- 2. DESKTOP VIEW: Tabel Daftar Barang (hidden sm:block) -->
             <div class="hidden sm:block overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs min-w-[650px]">
+                <table class="w-full text-left border-collapse text-sm min-w-[680px]">
                     <thead>
-                        <tr class="border-y border-slate-200 bg-slate-50/70 text-slate-800 font-bold text-xs">
-                            <th class="py-3 px-4 w-12 font-bold text-center">#</th>
-                            <th class="py-3 px-4 font-bold">Nama Barang</th>
-                            <th class="py-3 px-4 font-bold text-center">Jumlah Stok</th>
-                            <th class="py-3 px-4 font-bold text-center">Satuan</th>
+                        <tr class="border-y border-slate-200 bg-slate-50/80 text-slate-800 font-bold text-sm">
+                            <th class="py-4 px-5 w-14 font-bold text-center">#</th>
+                            <th class="py-4 px-5 font-bold">Nama Barang</th>
+                            <th class="py-4 px-5 font-bold text-center">Jumlah Stok</th>
+                            <th class="py-4 px-5 font-bold text-center">Satuan</th>
                             @if ($canManage ?? false)
-                            <th class="py-3 px-4 font-bold text-center w-40">Aksi</th>
+                            <th class="py-4 px-5 font-bold text-center w-52">Aksi</th>
                             @endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($materials as $material)
-                        <tr class="hover:bg-slate-50/60 transition-colors">
-                            <td class="py-3.5 px-4 text-center font-mono text-slate-600">
+                        <tr class="hover:bg-slate-50/70 transition-colors">
+                            <td class="py-4 px-5 text-center font-mono text-sm text-slate-600 font-medium">
                                 {{ $loop->iteration + ($materials->currentPage() - 1) * $materials->perPage() }}
                             </td>
-                            <td class="py-3.5 px-4">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-2 h-2 rounded-full shrink-0 {{ $material->stok_tersedia <= 0 ? 'bg-rose-500 ring-2 ring-rose-200' : ($material->stok_tersedia <= ($material->min_stok ?? 2) ? 'bg-amber-500 ring-2 ring-amber-200' : 'bg-emerald-500 ring-2 ring-emerald-200') }}"></div>
+                            <td class="py-4 px-5">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-2.5 h-2.5 rounded-full shrink-0 {{ $material->stok_tersedia <= 0 ? 'bg-rose-500 ring-2 ring-rose-200' : ($material->stok_tersedia <= ($material->min_stok ?? 2) ? 'bg-amber-500 ring-2 ring-amber-200' : 'bg-emerald-500 ring-2 ring-emerald-200') }}"></div>
                                     <div>
-                                        <span class="font-bold text-slate-800 text-xs block leading-snug">{{ $material->nama }}</span>
-                                        <span class="block text-[10px] text-slate-400 font-mono">{{ $material->kode }}</span>
+                                        <span class="font-bold text-slate-800 text-base block leading-snug">{{ $material->nama }}</span>
+                                        <span class="block text-xs text-slate-400 font-mono mt-0.5">{{ $material->kode }}</span>
                                     </div>
                                 </div>
                             </td>
-                            <td class="py-3.5 px-4 text-center">
+                            <td class="py-4 px-5 text-center">
                                 @if ($material->stok_tersedia <= 0)
-                                    <span class="font-bold text-sm" style="color: #dc2626 !important;">
+                                    <span class="font-extrabold text-base" style="color: #dc2626 !important;">
                                         {{ number_format($material->stok_tersedia, 0, ',', ',') }}
                                     </span>
                                 @elseif ($material->stok_tersedia <= ($material->min_stok ?? 2))
-                                    <span class="font-bold text-sm" style="color: #d97706 !important;">
+                                    <span class="font-extrabold text-base" style="color: #d97706 !important;">
                                         {{ number_format($material->stok_tersedia, 0, ',', ',') }}
                                     </span>
                                 @else
-                                    <span class="font-bold text-sm" style="color: #059669 !important;">
+                                    <span class="font-extrabold text-base" style="color: #059669 !important;">
                                         {{ number_format($material->stok_tersedia, 0, ',', ',') }}
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-4 text-center">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">
-                                    <svg class="w-3 h-3 shrink-0 text-cyan-600" fill="currentColor" viewBox="0 0 20 20">
+                            <td class="py-4 px-5 text-center">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                                    <svg class="w-3.5 h-3.5 shrink-0 text-cyan-600" fill="currentColor" viewBox="0 0 20 20">
                                         <path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"/>
                                     </svg>
                                     <span>{{ $material->satuan }}</span>
                                 </span>
                             </td>
                             @if ($canManage ?? false)
-                            <td class="py-3.5 px-4 text-center">
-                                <div class="inline-flex items-center gap-1.5 justify-center">
+                            <td class="py-4 px-5 text-center">
+                                <div class="inline-flex items-center gap-2 justify-center">
                                     <!-- Tombol Edit Orange Sesuai Mockup -->
                                     <button type="button" 
                                             @click="openEdit({{ json_encode($material) }})"
                                             style="background-color: #d97706 !important; color: #ffffff !important;"
-                                            class="hover:opacity-90 text-white font-semibold text-xs px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 transition shadow-2xs cursor-pointer">
-                                        <svg class="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                            class="hover:opacity-90 text-white font-semibold text-sm px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer">
+                                        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                                             <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/>
                                         </svg>
                                         <span>Edit</span>
@@ -464,8 +464,8 @@
                                     <button type="button" 
                                             @click="openDelete({{ json_encode($material) }})"
                                             style="background-color: #dc2626 !important; color: #ffffff !important;"
-                                            class="hover:opacity-90 text-white font-semibold text-xs px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 transition shadow-2xs cursor-pointer">
-                                        <svg class="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                            class="hover:opacity-90 text-white font-semibold text-sm px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer">
+                                        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                                             <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
                                         </svg>
                                         <span>Hapus</span>
