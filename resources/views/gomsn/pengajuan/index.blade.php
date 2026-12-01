@@ -1306,104 +1306,104 @@
                  @click.away="showModal = false">
 
                 <!-- Header Modal Sesuai Tema -->
-                <div class="gomsn-themed-banner px-4 py-3 sm:px-6 sm:py-4 text-white flex items-center justify-between shrink-0" style="background: var(--gomsn-header-bg) !important; color: #ffffff !important;">
-                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0 shadow-inner">
-                            <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <div class="gomsn-themed-banner px-4 py-3.5 sm:px-6 sm:py-4 text-white flex items-center justify-between shrink-0" style="background: var(--gomsn-header-bg) !important; color: #ffffff !important;">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0 shadow-inner">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                             </svg>
                         </div>
                         <div class="min-w-0">
-                            <h3 class="font-bold text-sm sm:text-base tracking-wide text-white leading-tight truncate">Detail Pengajuan</h3>
-                            <div class="flex items-center gap-1.5 sm:gap-2 mt-0.5 flex-wrap">
-                                <span class="text-[11px] sm:text-xs text-white/80 font-mono" x-text="activeItem?.nomor"></span>
-                                <span class="text-white/40 text-[10px] sm:text-xs">•</span>
-                                <span class="text-[11px] sm:text-xs text-white/80" x-text="activeItem?.created_at"></span>
+                            <h3 class="font-bold text-base sm:text-lg tracking-wide text-white leading-tight truncate">Detail Pengajuan</h3>
+                            <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                                <span class="text-xs sm:text-sm text-white/85 font-mono" x-text="activeItem?.nomor"></span>
+                                <span class="text-white/40 text-xs">•</span>
+                                <span class="text-xs sm:text-sm text-white/85" x-text="activeItem?.created_at"></span>
                             </div>
                         </div>
                     </div>
-                    <button type="button" @click="showModal = false" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-lg leading-none transition cursor-pointer shrink-0 ml-2">
-                        &times;
+                    <button type="button" @click="showModal = false" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition cursor-pointer shrink-0 ml-2" aria-label="Tutup Modal">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
 
                 <!-- Body Modal -->
-                <div class="p-3.5 sm:p-6 space-y-4 sm:space-y-5 flex-1 overflow-y-auto" x-show="activeItem">
+                <div class="p-4 sm:p-6 space-y-5 flex-1 overflow-y-auto" x-show="activeItem">
                     <!-- Top Two Cards: Informasi Pengaju & Informasi Keuangan -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
                         <!-- Card 1: Informasi Pengaju -->
-                        <div class="border border-slate-200/90 rounded-2xl p-3.5 sm:p-5 bg-slate-50/70 space-y-3 sm:space-y-3.5 shadow-xs">
+                        <div class="border border-slate-200/90 rounded-2xl p-4 sm:p-5 bg-slate-50/70 space-y-3.5 shadow-xs">
                             <div class="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
-                                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Informasi Pengaju</span>
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide"
+                                <span class="text-xs sm:text-[13px] font-bold text-slate-500 uppercase tracking-wider">Informasi Pengaju</span>
+                                <span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide"
                                       :class="activeItem?.jenis === 'stok' ? 'bg-amber-100 text-amber-800 border border-amber-200' : (activeItem?.jenis === 'beli' ? 'bg-blue-100 text-blue-800 border border-blue-200' : (activeItem?.jenis === 'permintaan' ? 'bg-cyan-100 text-cyan-800 border border-cyan-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'))"
                                       x-text="activeItem?.jenis"></span>
                             </div>
-                            <div class="space-y-3 text-xs">
+                            <div class="space-y-3.5 text-sm">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0 font-bold">
-                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+                                    <div class="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0 font-bold">
+                                        <svg class="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
                                     </div>
                                     <div>
-                                        <span class="text-slate-500 text-[11px] block leading-none">Nama Karyawan</span>
-                                        <strong class="text-slate-900 font-bold text-xs" x-text="activeItem?.userName"></strong>
-                                        <span class="text-[10px] text-slate-400 font-mono ml-1" x-text="activeItem?.userEmployeeCode ? '(' + activeItem.userEmployeeCode + ')' : ''"></span>
+                                        <span class="text-slate-500 text-xs block leading-snug">Nama Karyawan</span>
+                                        <strong class="text-slate-900 font-bold text-sm" x-text="activeItem?.userName"></strong>
+                                        <span class="text-xs text-slate-400 font-mono ml-1" x-text="activeItem?.userEmployeeCode ? '(' + activeItem.userEmployeeCode + ')' : ''"></span>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-3">
-                                    <div class="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
-                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 6V5a3 3 0 013-3h2a3 3 0 013 3v1h2a2 2 0 012 2v3.57A22.952 22.952 0 0110 13a22.95 22.95 0 01-8-1.43V8a2 2 0 012-2h2zm2-1a1 1 0 011-1h2a1 1 0 011 1v1H8V5zm1 5a1 1 0 011-1h.01a1 1 0 110 2H10a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+                                    <div class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                                        <svg class="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 6V5a3 3 0 013-3h2a3 3 0 013 3v1h2a2 2 0 012 2v3.57A22.952 22.952 0 0110 13a22.95 22.95 0 01-8-1.43V8a2 2 0 012-2h2zm2-1a1 1 0 011-1h2a1 1 0 011 1v1H8V5zm1 5a1 1 0 011-1h.01a1 1 0 110 2H10a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
                                     </div>
                                     <div>
-                                        <span class="text-slate-500 text-[11px] block leading-none">Divisi / Bagian</span>
-                                        <strong class="text-slate-800 text-xs" x-text="activeItem?.userDivision || '-'"></strong>
+                                        <span class="text-slate-500 text-xs block leading-snug">Divisi / Bagian</span>
+                                        <strong class="text-slate-800 text-sm" x-text="activeItem?.userDivision || '-'"></strong>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-3">
-                                    <div class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/></svg>
+                                    <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                                        <svg class="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 20 20"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/></svg>
                                     </div>
                                     <div>
-                                        <span class="text-slate-500 text-[11px] block leading-none">Atasan Langsung</span>
-                                        <strong class="text-slate-900 text-xs" x-text="activeItem?.atasanName || '-'"></strong>
+                                        <span class="text-slate-500 text-xs block leading-snug">Atasan Langsung</span>
+                                        <strong class="text-slate-900 text-sm" x-text="activeItem?.atasanName || '-'"></strong>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Card 2: Informasi Keuangan & Keperluan -->
-                        <div class="border border-slate-200/90 rounded-2xl p-5 bg-slate-50/70 space-y-3.5 shadow-xs">
+                        <div class="border border-slate-200/90 rounded-2xl p-4 sm:p-5 bg-slate-50/70 space-y-3.5 shadow-xs">
                             <div class="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
-                                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Informasi Keuangan</span>
-                                <span class="text-[11px] font-medium text-slate-500" x-text="activeItem?.created_at"></span>
+                                <span class="text-xs sm:text-[13px] font-bold text-slate-500 uppercase tracking-wider">Informasi Keuangan</span>
+                                <span class="text-xs font-medium text-slate-500" x-text="activeItem?.created_at"></span>
                             </div>
-                            <div class="space-y-3 text-xs">
+                            <div class="space-y-3.5 text-sm">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 font-bold">
-                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd"/></svg>
+                                    <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 font-bold">
+                                        <svg class="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd"/></svg>
                                     </div>
                                     <div>
-                                        <span class="text-slate-500 text-[11px] block leading-none">Total Estimasi</span>
-                                        <strong class="text-slate-900 font-extrabold text-sm" x-text="activeItem?.totalFormatted"></strong>
+                                        <span class="text-slate-500 text-xs block leading-snug">Total Estimasi</span>
+                                        <strong class="text-slate-900 font-extrabold text-base sm:text-lg" x-text="activeItem?.totalFormatted"></strong>
                                     </div>
                                 </div>
                                 <div class="flex items-start gap-3">
-                                    <div class="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
-                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zm-4 0H9v2h2V9z" clip-rule="evenodd"/></svg>
+                                    <div class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+                                        <svg class="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zm-4 0H9v2h2V9z" clip-rule="evenodd"/></svg>
                                     </div>
                                     <div class="min-w-0 flex-1">
-                                        <span class="text-slate-500 text-[11px] block leading-none">Keterangan / Keperluan</span>
-                                        <p class="text-slate-800 font-medium text-xs mt-0.5 leading-relaxed" x-text="activeItem?.keperluan || '-'"></p>
+                                        <span class="text-slate-500 text-xs block leading-snug">Keterangan / Keperluan</span>
+                                        <p class="text-slate-800 font-medium text-sm mt-0.5 leading-relaxed" x-text="activeItem?.keperluan || '-'"></p>
 
                                         <!-- Personel di bawah Keterangan / Keperluan -->
                                         <template x-if="activeItem?.personelList && activeItem.personelList.length">
-                                            <div class="mt-2.5 pt-2 border-t border-slate-200/80">
-                                                <span class="text-[10px] font-bold uppercase tracking-wider text-teal-700 block mb-1">
+                                            <div class="mt-2.5 pt-2.5 border-t border-slate-200/80">
+                                                <span class="text-xs font-bold uppercase tracking-wider text-teal-700 block mb-1.5">
                                                     Personel:
                                                 </span>
                                                 <div class="flex flex-wrap items-center gap-1.5">
                                                     <template x-for="person in activeItem.personelList" :key="person">
-                                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-[13px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
                                                             <span>👤</span>
                                                             <span x-text="person"></span>
                                                         </span>
@@ -1419,43 +1419,43 @@
 
                     <!-- Detail Barang Table Sesuai Mockup (Responsive Table & Mobile Cards) -->
                     <div class="border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
-                        <div class="px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 font-bold text-xs text-slate-700">
+                        <div class="px-4 py-3 sm:px-5 sm:py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 font-bold text-sm text-slate-700">
                             <div class="flex items-center gap-2">
-                                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <svg class="w-4.5 h-4.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                                 </svg>
                                 <span>Rincian Item Pengajuan</span>
                             </div>
-                            <span class="text-[11px] font-normal text-slate-400 font-mono" x-show="activeItem?.details?.length">
+                            <span class="text-xs font-normal text-slate-500 font-mono" x-show="activeItem?.details?.length">
                                 (<span x-text="activeItem?.details?.length || 0"></span> item)
                             </span>
                         </div>
 
                         <!-- 1. Tampilan Desktop Table (hidden on mobile) -->
                         <div class="hidden sm:block overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-xs">
+                            <table class="w-full text-left border-collapse text-sm">
                                 <thead>
-                                    <tr class="border-b border-slate-200 bg-white font-bold text-slate-700">
-                                        <th class="py-3 px-4 w-10 text-center">#</th>
-                                        <th class="py-3 px-4">Nama Barang / Keperluan</th>
-                                        <th class="py-3 px-4 text-center">Jumlah</th>
-                                        <th class="py-3 px-4 text-right">Harga Satuan</th>
-                                        <th class="py-3 px-4 text-right">Subtotal</th>
+                                    <tr class="border-b border-slate-200 bg-white font-bold text-slate-700 text-xs sm:text-[13px]">
+                                        <th class="py-3.5 px-4 w-12 text-center">#</th>
+                                        <th class="py-3.5 px-4">Nama Barang / Keperluan</th>
+                                        <th class="py-3.5 px-4 text-center">Jumlah</th>
+                                        <th class="py-3.5 px-4 text-right">Harga Satuan</th>
+                                        <th class="py-3.5 px-4 text-right">Subtotal</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 bg-white">
                                     <template x-for="(detail, idx) in (activeItem?.details || [])" :key="idx">
                                         <tr class="hover:bg-slate-50/50">
-                                            <td class="py-3 px-4 text-center text-slate-400 font-mono" x-text="idx + 1"></td>
-                                            <td class="py-3 px-4 font-semibold text-slate-800" x-text="detail.name"></td>
-                                            <td class="py-3 px-4 text-center font-bold text-slate-800">
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 font-mono text-xs">
+                                            <td class="py-3.5 px-4 text-center text-slate-400 font-mono" x-text="idx + 1"></td>
+                                            <td class="py-3.5 px-4 font-semibold text-slate-800" x-text="detail.name"></td>
+                                            <td class="py-3.5 px-4 text-center font-bold text-slate-800">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-slate-100 font-mono text-xs sm:text-sm">
                                                     <span x-text="detail.qty"></span>
                                                     <span class="text-slate-500 font-normal ml-1" x-text="detail.satuan"></span>
                                                 </span>
                                             </td>
-                                            <td class="py-3 px-4 text-right text-slate-600 font-mono" x-text="detail.unitPrice"></td>
-                                            <td class="py-3 px-4 text-right font-bold text-slate-900 font-mono" x-text="detail.subtotal"></td>
+                                            <td class="py-3.5 px-4 text-right text-slate-600 font-mono" x-text="detail.unitPrice"></td>
+                                            <td class="py-3.5 px-4 text-right font-bold text-slate-900 font-mono" x-text="detail.subtotal"></td>
                                         </tr>
                                     </template>
                                     <template x-if="!activeItem?.details?.length">
@@ -1467,9 +1467,9 @@
                                     </template>
                                 </tbody>
                                 <tfoot>
-                                    <tr class="bg-emerald-50/80 border-t-2 border-emerald-300 text-slate-900 font-extrabold text-xs">
-                                        <td colspan="4" class="py-3 px-4 text-center uppercase tracking-wider text-slate-800">TOTAL</td>
-                                        <td class="py-3 px-4 text-right font-bold text-slate-900 text-sm font-mono" x-text="activeItem?.totalFormatted"></td>
+                                    <tr class="bg-emerald-50/80 border-t-2 border-emerald-300 text-slate-900 font-extrabold text-sm">
+                                        <td colspan="4" class="py-3.5 px-4 text-center uppercase tracking-wider text-slate-800">TOTAL</td>
+                                        <td class="py-3.5 px-4 text-right font-bold text-slate-900 text-base font-mono" x-text="activeItem?.totalFormatted"></td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -1478,38 +1478,38 @@
                         <!-- 2. Tampilan Mobile Cards (visible on mobile only, rapi & leluasa) -->
                         <div class="block sm:hidden divide-y divide-slate-100 bg-white">
                             <template x-for="(detail, idx) in (activeItem?.details || [])" :key="idx">
-                                <div class="p-3.5 space-y-2">
+                                <div class="p-4 space-y-2">
                                     <div class="flex items-start justify-between gap-2">
                                         <div class="flex items-start gap-2 min-w-0">
-                                            <span class="text-[11px] font-bold font-mono text-slate-400 bg-slate-100 rounded-md w-5 h-5 flex items-center justify-center shrink-0 mt-0.5" x-text="idx + 1"></span>
-                                            <span class="font-bold text-slate-800 text-xs leading-snug break-words" x-text="detail.name"></span>
+                                            <span class="text-xs font-bold font-mono text-slate-400 bg-slate-100 rounded-md w-5 h-5 flex items-center justify-center shrink-0 mt-0.5" x-text="idx + 1"></span>
+                                            <span class="font-bold text-slate-800 text-sm leading-snug break-words" x-text="detail.name"></span>
                                         </div>
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 font-mono text-xs font-bold shrink-0">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 font-mono text-xs font-bold shrink-0">
                                             <span x-text="detail.qty"></span>
                                             <span class="text-teal-600 font-normal ml-1" x-text="detail.satuan"></span>
                                         </span>
                                     </div>
                                     <div class="flex items-center justify-between text-xs pt-1.5 border-t border-slate-50 pl-7">
-                                        <div class="text-[11px] text-slate-500">
+                                        <div class="text-xs text-slate-500">
                                             <span>Harga: </span>
                                             <span class="font-mono text-slate-700 font-semibold" x-text="detail.unitPrice"></span>
                                         </div>
                                         <div class="text-right">
-                                            <span class="text-[10px] text-slate-400 mr-1">Subtotal:</span>
-                                            <span class="font-bold text-slate-900 font-mono text-xs" x-text="detail.subtotal"></span>
+                                            <span class="text-[11px] text-slate-400 mr-1">Subtotal:</span>
+                                            <span class="font-bold text-slate-900 font-mono text-sm" x-text="detail.subtotal"></span>
                                         </div>
                                     </div>
                                 </div>
                             </template>
                             <template x-if="!activeItem?.details?.length">
-                                <div class="py-6 text-center text-slate-400 text-xs">
+                                <div class="py-6 text-center text-slate-400 text-sm">
                                     Tidak ada rincian item barang/dana.
                                 </div>
                             </template>
                             <!-- Mobile Total Footer -->
-                            <div class="p-3.5 bg-emerald-50/80 border-t-2 border-emerald-300 flex items-center justify-between">
-                                <span class="text-xs uppercase tracking-wider font-extrabold text-slate-800">TOTAL ESTIMASI</span>
-                                <span class="font-extrabold text-slate-900 text-sm font-mono" x-text="activeItem?.totalFormatted"></span>
+                            <div class="p-4 bg-emerald-50/80 border-t-2 border-emerald-300 flex items-center justify-between">
+                                <span class="text-sm uppercase tracking-wider font-extrabold text-slate-800">TOTAL ESTIMASI</span>
+                                <span class="font-extrabold text-slate-900 text-base font-mono" x-text="activeItem?.totalFormatted"></span>
                             </div>
                         </div>
                     </div>
@@ -1519,10 +1519,10 @@
                     <template x-if="activeItem?.status === 'menunggu_finance' && activeItem?.jenis !== 'stok'">
                         <div class="space-y-4 pt-2 border-t border-slate-100">
                             <div>
-                                <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                                <label class="block text-sm font-bold text-slate-800 mb-1.5">
                                     Metode Pencairan: <span class="text-rose-500">*</span>
                                 </label>
-                                <select x-model="disburseMethod" class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-teal-700 focus:border-teal-700 bg-white font-medium text-slate-700 shadow-2xs" style="border: 1px solid #cbd5e1 !important;">
+                                <select x-model="disburseMethod" class="w-full text-sm rounded-xl border border-slate-300 py-3 px-3.5 focus:ring-teal-700 focus:border-teal-700 bg-white font-medium text-slate-700 shadow-2xs" style="border: 1px solid #cbd5e1 !important;">
                                     <option value="">-- Pilih Metode --</option>
                                     <option value="Transfer">Transfer</option>
                                     <option value="Cash">Cash</option>
@@ -1531,7 +1531,7 @@
 
                             <!-- NOTIFIKASI KETIKA METODE PENCAIRAN BELUM DIPILIH -->
                             <template x-if="!disburseMethod">
-                                <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs flex items-center gap-3">
+                                <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-sm flex items-center gap-3">
                                     <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                     </svg>
@@ -1543,27 +1543,27 @@
 
                     <!-- AKSI FINANCE UNTUK JENIS STOK (LANGSUNG MUNCUL TERIMA ATAU TOLAK TANPA METODE PENCAIRAN) -->
                     <template x-if="activeItem?.status === 'menunggu_finance' && activeItem?.jenis === 'stok'">
-                        <div class="space-y-3 pt-2 border-t border-slate-100">
+                        <div class="space-y-3.5 pt-2 border-t border-slate-100">
                             <!-- FORM TERIMA / SERAHKAN STOK -->
-                            <form :action="activeItem?.disburseUrl" method="POST" class="space-y-3">
+                            <form :action="activeItem?.disburseUrl" method="POST" class="space-y-3.5">
                                 @csrf
                                 <input type="hidden" name="metode_pencairan" value="Penyerahan Stok Gudang">
                                 <div class="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl">
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Penyerahan Barang (Opsional):</label>
-                                    <input type="text" name="notes" placeholder="Catatan penyerahan barang di gudang..." class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 bg-white" style="border: 1px solid #cbd5e1 !important;">
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Catatan Penyerahan Barang (Opsional):</label>
+                                    <input type="text" name="notes" placeholder="Catatan penyerahan barang di gudang..." class="w-full text-sm rounded-xl border border-slate-300 py-2.5 px-3.5 bg-white" style="border: 1px solid #cbd5e1 !important;">
                                 </div>
 
                                 <!-- TOMBOL AKSI BERSEBELAHAN (TERIMA & TOLAK) -->
                                 <div x-show="!showRejectReason" class="grid grid-cols-2 gap-2.5 sm:gap-3">
-                                    <button type="submit" class="w-full bg-[#10B981] hover:bg-emerald-700 active:scale-95 text-white font-bold py-2.5 px-2.5 sm:px-4 rounded-xl text-xs flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition cursor-pointer">
-                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <button type="submit" class="w-full bg-[#10B981] hover:bg-emerald-700 active:scale-95 text-white font-bold py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition cursor-pointer">
+                                        <svg class="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                         <span class="truncate sm:whitespace-normal">✓ Terima &amp; Serahkan</span>
                                     </button>
 
                                     <button type="button" 
                                             @click="showRejectReason = true"
-                                            class="w-full bg-[#EF4444] hover:bg-red-600 active:scale-95 text-white font-bold py-2.5 px-2.5 sm:px-4 rounded-xl text-xs flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition cursor-pointer">
-                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                            class="w-full bg-[#EF4444] hover:bg-red-600 active:scale-95 text-white font-bold py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition cursor-pointer">
+                                        <svg class="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                                         <span class="truncate sm:whitespace-normal">Tolak Pengajuan</span>
                                     </button>
                                 </div>
@@ -1571,19 +1571,19 @@
 
                             <!-- TOMBOL TOLAK & FORM PENOLAKAN -->
                             <div>
-                                <form x-show="showRejectReason" :action="activeItem?.rejectUrl" method="POST" class="p-4 bg-rose-50 border border-rose-200 rounded-2xl space-y-2.5">
+                                <form x-show="showRejectReason" :action="activeItem?.rejectUrl" method="POST" class="p-4 bg-rose-50 border border-rose-200 rounded-2xl space-y-3">
                                     @csrf
                                     <input type="hidden" name="stage" value="finance">
                                     <input type="hidden" name="metode_pencairan" value="Penyerahan Stok Gudang">
-                                    <label class="block text-xs font-bold text-rose-800">Alasan Penolakan Finance: <span class="text-rose-500">*</span></label>
+                                    <label class="block text-sm font-bold text-rose-800">Alasan Penolakan Finance: <span class="text-rose-500">*</span></label>
                                     <textarea name="reason" x-model="rejectReason" required rows="2" 
                                               placeholder="Tuliskan alasan penolakan permohonan ini..."
-                                              class="w-full text-xs rounded-xl border border-rose-300 p-2.5 focus:ring-rose-500 focus:border-rose-500 bg-white" style="border: 1px solid #fda4af !important;"></textarea>
-                                    <div class="flex items-center gap-2">
-                                        <button type="submit" class="bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-2xs cursor-pointer">
+                                              class="w-full text-sm rounded-xl border border-rose-300 p-3 focus:ring-rose-500 focus:border-rose-500 bg-white" style="border: 1px solid #fda4af !important;"></textarea>
+                                    <div class="flex items-center gap-2.5">
+                                        <button type="submit" class="bg-rose-700 hover:bg-rose-800 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-2xs cursor-pointer">
                                             Konfirmasi Tolak Pengajuan
                                         </button>
-                                        <button type="button" @click="showRejectReason = false" class="text-xs text-slate-600 hover:underline cursor-pointer">
+                                        <button type="button" @click="showRejectReason = false" class="text-sm font-medium text-slate-600 hover:underline cursor-pointer px-2">
                                             Batal
                                         </button>
                                     </div>
@@ -1594,21 +1594,21 @@
 
                     <!-- AKSI FINANCE UNTUK JENIS DANA / BELI (MUNCUL JIKA SUDAH PILIH METODE PENCAIRAN) -->
                     <template x-if="activeItem?.status === 'menunggu_finance' && activeItem?.jenis !== 'stok' && disburseMethod">
-                        <div class="space-y-3 pt-2 border-t border-slate-100">
+                        <div class="space-y-3.5 pt-2 border-t border-slate-100">
                             <!-- FORM TERIMA / CAIRKAN DANA -->
-                            <form :action="activeItem?.disburseUrl" method="POST" enctype="multipart/form-data" class="space-y-3">
+                            <form :action="activeItem?.disburseUrl" method="POST" enctype="multipart/form-data" class="space-y-3.5">
                                 @csrf
                                 <input type="hidden" name="metode_pencairan" :value="disburseMethod">
 
                                 <!-- UPLOAD BUKTI TRANSFER (HANYA MUNCUL JIKA METODE TRANSFER, DAN BERSIFAT OPSIONAL) -->
                                 <template x-if="disburseMethod === 'Transfer'">
                                     <div class="p-4 bg-teal-50/70 border border-teal-200 rounded-2xl">
-                                        <label class="block text-xs font-bold text-slate-800 mb-1">
+                                        <label class="block text-sm font-bold text-slate-800 mb-1.5">
                                             Unggah Bukti Transfer <span class="text-slate-400 font-normal">(Opsional)</span>
                                         </label>
                                         <input type="file" name="bukti_transfer" accept="image/*,application/pdf"
-                                               class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-600 file:text-white hover:file:bg-teal-700 border border-slate-300 rounded-xl bg-white p-1">
-                                        <p class="text-[10px] text-slate-500 mt-1">Format dokumen: JPG, PNG, atau PDF (Maks. 4MB). Tidak wajib diunggah.</p>
+                                               class="w-full text-sm file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs sm:file:text-sm file:font-semibold file:bg-teal-600 file:text-white hover:file:bg-teal-700 border border-slate-300 rounded-xl bg-white p-1.5">
+                                        <p class="text-xs text-slate-500 mt-1.5">Format dokumen: JPG, PNG, atau PDF (Maks. 4MB). Tidak wajib diunggah.</p>
                                     </div>
                                 </template>
 
@@ -1616,15 +1616,15 @@
                                 <div x-show="!showRejectReason" class="grid grid-cols-2 gap-2.5 sm:gap-3">
                                     <button type="submit" 
                                             style="background: var(--gomsn-active-bg) !important;"
-                                            class="w-full hover:opacity-90 active:scale-95 text-white font-bold py-2.5 px-2.5 sm:px-4 rounded-xl text-xs flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition cursor-pointer">
-                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                            class="w-full hover:opacity-90 active:scale-95 text-white font-bold py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition cursor-pointer">
+                                        <svg class="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                         <span class="truncate sm:whitespace-normal" x-text="disburseMethod === 'Cash' ? 'Terima &amp; Cairkan Cash' : 'Terima &amp; Cairkan Dana Transfer'"></span>
                                     </button>
 
                                     <button type="button" 
                                             @click="showRejectReason = true"
-                                            class="w-full bg-[#EF4444] hover:bg-red-600 active:scale-95 text-white font-bold py-2.5 px-2.5 sm:px-4 rounded-xl text-xs flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition cursor-pointer">
-                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                            class="w-full bg-[#EF4444] hover:bg-red-600 active:scale-95 text-white font-bold py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition cursor-pointer">
+                                        <svg class="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                                         <span class="truncate sm:whitespace-normal">Tolak Pengajuan</span>
                                     </button>
                                 </div>
@@ -1632,19 +1632,19 @@
 
                             <!-- TOMBOL TOLAK & FORM PENOLAKAN -->
                             <div>
-                                <form x-show="showRejectReason" :action="activeItem?.rejectUrl" method="POST" class="p-4 bg-rose-50 border border-rose-200 rounded-2xl space-y-2.5">
+                                <form x-show="showRejectReason" :action="activeItem?.rejectUrl" method="POST" class="p-4 bg-rose-50 border border-rose-200 rounded-2xl space-y-3">
                                     @csrf
                                     <input type="hidden" name="stage" value="finance">
                                     <input type="hidden" name="metode_pencairan" :value="disburseMethod">
-                                    <label class="block text-xs font-bold text-rose-800">Alasan Penolakan Finance: <span class="text-rose-500">*</span></label>
+                                    <label class="block text-sm font-bold text-rose-800">Alasan Penolakan Finance: <span class="text-rose-500">*</span></label>
                                     <textarea name="reason" x-model="rejectReason" required rows="2" 
                                               placeholder="Tuliskan alasan penolakan permohonan ini..."
-                                              class="w-full text-xs rounded-xl border border-rose-300 p-2.5 focus:ring-rose-500 focus:border-rose-500 bg-white" style="border: 1px solid #fda4af !important;"></textarea>
-                                    <div class="flex items-center gap-2">
-                                        <button type="submit" class="bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-2xs cursor-pointer">
+                                              class="w-full text-sm rounded-xl border border-rose-300 p-3 focus:ring-rose-500 focus:border-rose-500 bg-white" style="border: 1px solid #fda4af !important;"></textarea>
+                                    <div class="flex items-center gap-2.5">
+                                        <button type="submit" class="bg-rose-700 hover:bg-rose-800 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-2xs cursor-pointer">
                                             Konfirmasi Tolak Pengajuan
                                         </button>
-                                        <button type="button" @click="showRejectReason = false" class="text-xs text-slate-600 hover:underline cursor-pointer">
+                                        <button type="button" @click="showRejectReason = false" class="text-sm font-medium text-slate-600 hover:underline cursor-pointer px-2">
                                             Batal
                                         </button>
                                     </div>
@@ -1655,8 +1655,8 @@
                     @else
                     <!-- STATUS UNTUK PEMOHON (KARYAWAN / ATASAN MANDIRI) -->
                     <template x-if="activeItem?.status === 'menunggu_atasan'">
-                        <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs flex items-center gap-3">
-                            <span class="text-lg">⏳</span>
+                        <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-sm flex items-center gap-3">
+                            <span class="text-xl">⏳</span>
                             <div>
                                 <span class="font-bold block">Status: Menunggu Persetujuan Atasan</span>
                                 <span class="text-amber-800">Permohonan ini sedang dalam antrean verifikasi oleh Atasan Langsung Anda.</span>
@@ -1665,8 +1665,8 @@
                     </template>
 
                     <template x-if="activeItem?.status === 'menunggu_finance'">
-                        <div class="p-4 bg-blue-50 border border-blue-200 rounded-2xl text-blue-900 text-xs flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-base shrink-0">
+                        <div class="p-4 bg-blue-50 border border-blue-200 rounded-2xl text-blue-900 text-sm flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg shrink-0">
                                 🏦
                             </div>
                             <div>
@@ -1677,8 +1677,8 @@
                     </template>
 
                     <template x-if="activeItem?.status === 'menunggu_executive'">
-                        <div class="p-4 bg-purple-50 border border-purple-200 rounded-2xl text-purple-900 text-xs flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-base shrink-0">
+                        <div class="p-4 bg-purple-50 border border-purple-200 rounded-2xl text-purple-900 text-sm flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-lg shrink-0">
                                 👑
                             </div>
                             <div>
@@ -1691,16 +1691,16 @@
 
                     <!-- STATUS DISPLAY UNTUK YANG SUDAH DISETUJUI / DICAIRKAN -->
                     <template x-if="activeItem?.status === 'dicairkan' || activeItem?.status === 'selesai' || activeItem?.status === 'menunggu_bukti'">
-                        <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-900 text-xs space-y-2">
+                        <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-900 text-sm space-y-2">
                             <div class="flex items-center gap-2.5 font-bold text-emerald-800">
-                                <div class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                    <svg class="w-4.5 h-4.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                                 </div>
-                                <span class="text-sm">Pengajuan ini telah Disetujui &amp; Diproses oleh Finance</span>
+                                <span class="text-sm sm:text-base">Pengajuan ini telah Disetujui &amp; Diproses oleh Finance</span>
                             </div>
                             <template x-if="activeItem?.buktiTransferUrl">
-                                <div class="pt-1 pl-9">
-                                    <a :href="activeItem?.buktiTransferUrl" target="_blank" class="inline-flex items-center gap-1.5 text-teal-700 hover:text-teal-900 hover:underline font-semibold bg-white border border-emerald-200 px-3 py-1.5 rounded-lg shadow-2xs">
+                                <div class="pt-1 pl-10">
+                                    <a :href="activeItem?.buktiTransferUrl" target="_blank" class="inline-flex items-center gap-1.5 text-sm text-teal-700 hover:text-teal-900 hover:underline font-semibold bg-white border border-emerald-200 px-3.5 py-2 rounded-lg shadow-2xs">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                         <span>Lihat Bukti Transfer / Penyerahan</span>
                                     </a>
@@ -1723,8 +1723,8 @@
                                         </svg>
                                     </div>
                                     <div>
-                                        <h4 class="font-bold text-sm text-slate-800 leading-tight">Bukti Foto Struk / Nota Pembelian</h4>
-                                        <p class="text-[11px] text-slate-500 mt-0.5">Pengajuan dana &amp; beli telah disetujui Finance. Anda dapat mengunggah foto bukti nota/struk belanja riil.</p>
+                                        <h4 class="font-bold text-base text-slate-800 leading-tight">Bukti Foto Struk / Nota Pembelian</h4>
+                                        <p class="text-xs text-slate-500 mt-0.5">Pengajuan dana &amp; beli telah disetujui Finance. Anda dapat mengunggah foto bukti nota/struk belanja riil.</p>
                                     </div>
                                 </div>
                             </div>
@@ -1734,7 +1734,7 @@
                                     @csrf
                                     <input type="hidden" name="nominal_realisasi" :value="activeItem?.totalNominal">
                                     <div>
-                                        <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                                        <label class="block text-sm font-bold text-slate-700 mb-1.5">
                                             Foto Bukti Struk / Nota / Kwitansi
                                         </label>
                                         <input type="file" 
@@ -1754,34 +1754,34 @@
                                                        previewRealizationUrl = null;
                                                    }
                                                "
-                                               class="w-full text-xs file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#155E63] file:text-white hover:file:bg-[#114b4f] border border-slate-300 rounded-xl bg-white p-1 text-slate-600 shadow-2xs cursor-pointer">
-                                        <p class="text-[10px] text-slate-500 mt-1">Format gambar JPG, PNG, atau file PDF (Maksimal 4MB)</p>
+                                               class="w-full text-sm file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs sm:file:text-sm file:font-bold file:bg-[#155E63] file:text-white hover:file:bg-[#114b4f] border border-slate-300 rounded-xl bg-white p-1.5 text-slate-600 shadow-2xs cursor-pointer">
+                                        <p class="text-xs text-slate-500 mt-1">Format gambar JPG, PNG, atau file PDF (Maksimal 4MB)</p>
                                     </div>
 
                                     <!-- Image Preview Thumbnail (Jika user memilih foto) -->
                                     <div x-show="previewRealizationUrl" class="p-3 bg-white border border-teal-200 rounded-xl flex items-center gap-3">
                                         <img :src="previewRealizationUrl" alt="Preview Bukti" class="w-16 h-16 object-cover rounded-lg border border-slate-200 shrink-0">
-                                        <div class="text-xs">
+                                        <div class="text-sm">
                                             <span class="font-bold text-slate-800 block">Preview Foto Terpilih:</span>
-                                            <span class="text-slate-500 font-mono text-[11px]" x-text="previewRealizationName"></span>
+                                            <span class="text-slate-500 font-mono text-xs" x-text="previewRealizationName"></span>
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                                        <label class="block text-sm font-bold text-slate-700 mb-1.5">
                                             Catatan / Rincian Pengeluaran (Opsional)
                                         </label>
                                         <input type="text" 
                                                name="realisasi_notes" 
                                                placeholder="Contoh: Pembelian operasional di toko ABC, nota terlampir..." 
-                                               class="w-full text-xs py-2.5 px-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-slate-800 shadow-2xs">
+                                               class="w-full text-sm py-2.5 px-3.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-slate-800 shadow-2xs">
                                     </div>
 
                                     <div class="pt-1">
                                         <button type="submit" 
                                                 style="background: var(--gomsn-header-bg) !important;"
-                                                class="w-full text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md hover:opacity-95 transition cursor-pointer">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                class="w-full text-white font-bold py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-md hover:opacity-95 transition cursor-pointer">
+                                            <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                                             </svg>
                                             <span>Simpan Bukti Foto Nota</span>
@@ -1791,7 +1791,7 @@
                             </template>
 
                             <template x-if="!activeItem?.isOwner && !{{ auth()->user()->hasRole(['super_admin', 'admin']) ? 'true' : 'false' }}">
-                                <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs flex items-center gap-2">
+                                <div class="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-sm flex items-center gap-2.5">
                                     <span>⏳</span>
                                     <span>Menunggu pemohon (<strong x-text="activeItem?.userName"></strong>) mengunggah foto bukti nota/struk realisasi pembelian.</span>
                                 </div>
@@ -1804,27 +1804,27 @@
                         <div class="mt-4 border border-emerald-200 bg-emerald-50/70 rounded-2xl p-5 shadow-xs space-y-3.5">
                             <div class="flex items-center justify-between border-b border-emerald-200/80 pb-2.5">
                                 <div class="flex items-center gap-2.5">
-                                    <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
+                                    <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-base shadow-xs shrink-0">
                                         ✓
                                     </div>
                                     <div>
-                                        <h4 class="font-bold text-sm text-emerald-900 leading-tight">Bukti Foto Realisasi Pembelian Telah Diunggah</h4>
-                                        <p class="text-[11px] text-emerald-700 mt-0.5" x-text="activeItem?.realisasiAt ? 'Diunggah pada: ' + activeItem.realisasiAt : 'Pengajuan telah selesai direalisasikan'"></p>
+                                        <h4 class="font-bold text-base text-emerald-900 leading-tight">Bukti Foto Realisasi Pembelian Telah Diunggah</h4>
+                                        <p class="text-xs text-emerald-700 mt-0.5" x-text="activeItem?.realisasiAt ? 'Diunggah pada: ' + activeItem.realisasiAt : 'Pengajuan telah selesai direalisasikan'"></p>
                                     </div>
                                 </div>
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
                                     Realisasi Selesai
                                 </span>
                             </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
-                                <div class="bg-white/90 border border-emerald-100 rounded-xl p-3 shadow-2xs">
-                                    <span class="text-[11px] text-slate-500 block">Total Realisasi Pengeluaran Riil:</span>
-                                    <span class="text-sm font-bold text-emerald-800" x-text="activeItem?.nominalRealisasiFormatted || activeItem?.totalFormatted"></span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pt-1">
+                                <div class="bg-white/90 border border-emerald-100 rounded-xl p-3.5 shadow-2xs">
+                                    <span class="text-xs text-slate-500 block">Total Realisasi Pengeluaran Riil:</span>
+                                    <span class="text-base font-bold text-emerald-800" x-text="activeItem?.nominalRealisasiFormatted || activeItem?.totalFormatted"></span>
                                 </div>
-                                <div class="bg-white/90 border border-emerald-100 rounded-xl p-3 shadow-2xs" x-show="activeItem?.selisihRealisasi !== null && activeItem?.selisihRealisasi !== undefined">
-                                    <span class="text-[11px] text-slate-500 block">Status Selisih Anggaran:</span>
-                                    <span class="text-xs font-bold"
+                                <div class="bg-white/90 border border-emerald-100 rounded-xl p-3.5 shadow-2xs" x-show="activeItem?.selisihRealisasi !== null && activeItem?.selisihRealisasi !== undefined">
+                                    <span class="text-xs text-slate-500 block">Status Selisih Anggaran:</span>
+                                    <span class="text-sm font-bold"
                                           :class="activeItem?.selisihRealisasi > 0 ? 'text-teal-700' : (activeItem?.selisihRealisasi < 0 ? 'text-rose-700' : 'text-slate-700')"
                                           x-text="activeItem?.selisihRealisasi > 0 ? ('Sisa Dikembalikan: ' + activeItem?.selisihRealisasiFormatted) : (activeItem?.selisihRealisasi < 0 ? ('Kekurangan: ' + activeItem?.selisihRealisasiFormatted) : 'Sesuai Estimasi Awal (Pas)')">
                                     </span>
@@ -1832,8 +1832,8 @@
                             </div>
 
                             <template x-if="activeItem?.realisasiNotes">
-                                <div class="bg-white/90 border border-emerald-100 rounded-xl p-3 text-xs shadow-2xs">
-                                    <span class="text-[11px] text-slate-500 block font-semibold mb-0.5">Catatan Pembelian:</span>
+                                <div class="bg-white/90 border border-emerald-100 rounded-xl p-3.5 text-sm shadow-2xs">
+                                    <span class="text-xs text-slate-500 block font-semibold mb-0.5">Catatan Pembelian:</span>
                                     <p class="text-slate-700" x-text="activeItem?.realisasiNotes"></p>
                                 </div>
                             </template>
@@ -1841,16 +1841,16 @@
                             <template x-if="activeItem?.buktiRealisasiPath">
                                 <div class="mt-3 bg-white p-3.5 rounded-xl border border-emerald-200/90 shadow-2xs space-y-2.5">
                                     <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                                        <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
-                                            <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <div class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                                            <svg class="w-4.5 h-4.5 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                                             </svg>
                                             <span>Foto Bukti Realisasi / Kwitansi Pembelian</span>
                                         </div>
                                         <div class="flex items-center gap-2">
-                                            <a :href="activeItem?.buktiRealisasiUrl" target="_blank" class="text-xs text-teal-700 hover:text-teal-900 hover:underline font-bold inline-flex items-center gap-1">
+                                            <a :href="activeItem?.buktiRealisasiUrl" target="_blank" class="text-xs sm:text-sm text-teal-700 hover:text-teal-900 hover:underline font-bold inline-flex items-center gap-1">
                                                 <span>Buka Ukuran Penuh</span>
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                                             </a>
                                         </div>
                                     </div>
@@ -1861,8 +1861,8 @@
                                             <img :src="activeItem?.buktiRealisasiUrl" 
                                                  alt="Bukti Foto Realisasi Pembelian" 
                                                  class="max-h-80 w-auto object-contain rounded-lg shadow-inner group-hover:scale-[1.02] transition duration-200">
-                                            <a :href="activeItem?.buktiRealisasiUrl" target="_blank" class="absolute inset-0 bg-slate-900/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1.5 backdrop-blur-2xs">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                            <a :href="activeItem?.buktiRealisasiUrl" target="_blank" class="absolute inset-0 bg-slate-900/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-sm font-bold gap-1.5 backdrop-blur-2xs">
+                                                <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                                 <span>Klik untuk Memperbesar Gambar</span>
                                             </a>
                                         </div>
@@ -1874,11 +1874,11 @@
                                             <div class="flex items-center gap-2.5">
                                                 <span class="text-2xl">📄</span>
                                                 <div>
-                                                    <span class="text-xs font-bold text-slate-800 block">Dokumen Lampiran Bukti PDF</span>
-                                                    <span class="text-[11px] text-slate-500 font-mono" x-text="activeItem?.buktiRealisasiPath.split('/').pop()"></span>
+                                                    <span class="text-sm font-bold text-slate-800 block">Dokumen Lampiran Bukti PDF</span>
+                                                    <span class="text-xs text-slate-500 font-mono" x-text="activeItem?.buktiRealisasiPath.split('/').pop()"></span>
                                                 </div>
                                             </div>
-                                            <a :href="activeItem?.buktiRealisasiUrl" target="_blank" class="px-3.5 py-1.5 bg-[#155E63] text-white rounded-lg text-xs font-bold hover:bg-[#114b4f] transition shadow-2xs">
+                                            <a :href="activeItem?.buktiRealisasiUrl" target="_blank" class="px-4 py-2 bg-[#155E63] text-white rounded-lg text-sm font-bold hover:bg-[#114b4f] transition shadow-2xs">
                                                 Buka Dokumen PDF
                                             </a>
                                         </div>
@@ -1890,8 +1890,8 @@
 
                     <!-- STATUS DISPLAY UNTUK YANG DITOLAK -->
                     <template x-if="activeItem?.status === 'ditolak'">
-                        <div class="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-900 text-xs flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-base shrink-0">
+                        <div class="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-900 text-sm flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-lg shrink-0">
                                 ✕
                             </div>
                             <div>
@@ -1903,10 +1903,10 @@
                 </div>
 
                 <!-- Modal Footer: Tombol Tutup Sebelah Kanan Bawah -->
-                <div class="px-4 py-3 sm:px-6 sm:py-3.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-end shrink-0">
+                <div class="px-4 py-3.5 sm:px-6 sm:py-4 bg-slate-50 border-t border-slate-200/80 flex items-center justify-end shrink-0">
                     <button type="button" 
                             @click="showModal = false" 
-                            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5">
+                            class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow-xs transition cursor-pointer flex items-center justify-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
