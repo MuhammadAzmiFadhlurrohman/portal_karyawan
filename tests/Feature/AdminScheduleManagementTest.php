@@ -505,4 +505,38 @@ class AdminScheduleManagementTest extends TestCase
         $sched = MonthlySchedule::where('user_id', $dede->id)->whereDate('date', '2026-12-02')->firstOrFail();
         $this->assertSame($shiftSiang->id, $sched->shift_id);
     }
+
+    public function test_admin_can_upload_matrix_even_with_float_day_headers_from_excel(): void
+    {
+        $dede = User::factory()->create(['name' => 'DEDE RAHMAN', 'employee_code' => 'KR92943', 'division' => 'Teknik']);
+
+        $csv = implode("\n", [
+            'JADWAL PIKET BULANAN - TEKNIK,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,',
+            '2026-12-01,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,',
+            ',,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,',
+            'No,Nama Karyawan,Kode,Divisi,1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0',
+            ',Hari,,,Sel,Rab,Kam,Jum,Sab,Min,Sen,Sel,Rab,Kam,Jum,Sab,Min,Sen,Sel,Rab,Kam,Jum,Sab,Min,Sen,Sel,Rab,Kam,Jum,Sab,Min,Sen,Sel,Rab,Kam',
+            '1,DEDE RAHMAN,KR92943,Teknik,,s,s,,,,,,,,,,,,,,,,,,,,,,,,,,,,',
+        ]);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'piket_float_') . '.csv';
+        file_put_contents($tmpFile, $csv);
+        $uploaded = new UploadedFile($tmpFile, 'jadwal_float.csv', 'text/csv', null, true);
+
+        $response = $this->actingAs($this->admin)->post(route('attendance.schedules.upload-piket'), [
+            'year' => 2026,
+            'month' => 12,
+            'file' => $uploaded,
+        ]);
+
+        @unlink($tmpFile);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+        $response->assertSessionHas('status');
+
+        $shiftSiang = Shift::where('code', 'S')->firstOrFail();
+        $sched = MonthlySchedule::where('user_id', $dede->id)->whereDate('date', '2026-12-02')->firstOrFail();
+        $this->assertSame($shiftSiang->id, $sched->shift_id);
+    }
 }

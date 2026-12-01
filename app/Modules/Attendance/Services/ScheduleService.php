@@ -770,20 +770,62 @@ class ScheduleService
      */
     private function findMatrixHeaderRowIndex(array $rows): ?int
     {
-        foreach (array_slice($rows, 0, 20, true) as $rowIdx => $row) {
+        foreach (array_slice($rows, 0, 25, true) as $rowIdx => $row) {
             $dayNumbersFound = [];
+            $hasCodeHeader = false;
+            $hasNameHeader = false;
+
             foreach ($row as $cell) {
-                if (preg_match('/^\d{1,2}$/', $cell)) {
-                    $num = (int) $cell;
-                    if ($num >= 1 && $num <= 31) {
-                        $dayNumbersFound[$num] = true;
-                    }
+                $norm = strtolower(trim((string) $cell));
+                if (in_array($norm, ['kode', 'kode_karyawan', 'kode karyawan', 'employee_code', 'nik'], true)) {
+                    $hasCodeHeader = true;
+                } elseif (in_array($norm, ['nama', 'nama_karyawan', 'nama karyawan', 'employee_name'], true)) {
+                    $hasNameHeader = true;
+                }
+
+                $dayNum = $this->parseMatrixDayHeaderNumber((string) $cell);
+                if ($dayNum !== null) {
+                    $dayNumbersFound[$dayNum] = true;
                 }
             }
 
-            // Matrix header always contains day columns 1..28+
             if (count($dayNumbersFound) >= 15 && isset($dayNumbersFound[1], $dayNumbersFound[2], $dayNumbersFound[15])) {
                 return $rowIdx;
+            }
+
+            if ($hasCodeHeader && $hasNameHeader && count($row) >= 10) {
+                return $rowIdx;
+            }
+        }
+
+        return null;
+    }
+
+    private function parseMatrixDayHeaderNumber(string $rawCell): ?int
+    {
+        $val = trim($rawCell);
+        if ($val === '') {
+            return null;
+        }
+
+        if (preg_match('/^(?:tgl|tanggal)?\s*(\d{1,2})(?:\.0+)?$/i', $val, $m)) {
+            $num = (int) $m[1];
+
+            return ($num >= 1 && $num <= 31) ? $num : null;
+        }
+
+        if (preg_match('/^\d{4}-\d{1,2}-(\d{1,2})$/', $val, $m)) {
+            $num = (int) $m[1];
+
+            return ($num >= 1 && $num <= 31) ? $num : null;
+        }
+
+        if (is_numeric($val)) {
+            $serial = (float) $val;
+            if ($serial >= 36526 && $serial <= 73050) {
+                $dt = Carbon::create(1899, 12, 30, 0, 0, 0, 'Asia/Jakarta')->addDays((int) floor($serial));
+
+                return (int) $dt->day;
             }
         }
 
@@ -817,6 +859,7 @@ class ScheduleService
         $headerRow = $rows[$headerIdx] ?? [];
         $codeCol = null;
         $nameCol = null;
+        $divCol = null;
         $dayCols = [];
 
         foreach ($headerRow as $colIdx => $label) {
@@ -825,9 +868,11 @@ class ScheduleService
                 $codeCol = $colIdx;
             } elseif ($nameCol === null && in_array($norm, ['nama', 'nama_karyawan', 'nama karyawan', 'employee_name'], true)) {
                 $nameCol = $colIdx;
-            } elseif (preg_match('/^\d{1,2}$/', $norm)) {
-                $dayNum = (int) $norm;
-                if ($dayNum >= 1 && $dayNum <= 31) {
+            } elseif ($divCol === null && in_array($norm, ['divisi', 'division', 'bagian'], true)) {
+                $divCol = $colIdx;
+            } else {
+                $dayNum = $this->parseMatrixDayHeaderNumber($label);
+                if ($dayNum !== null) {
                     $dayCols[$colIdx] = $dayNum;
                 }
             }
@@ -838,6 +883,14 @@ class ScheduleService
         }
 
         $daysInMonth = Carbon::createFromDate($targetYear, $targetMonth, 1, 'Asia/Jakarta')->daysInMonth;
+
+        if (count($dayCols) < 15) {
+            $startDayCol = max(array_filter([$codeCol, $nameCol, $divCol], fn ($v) => $v !== null)) + 1;
+            $dayCols = [];
+            for ($d = 1; $d <= $daysInMonth; $d++) {
+                $dayCols[$startDayCol + $d - 1] = $d;
+            }
+        }
         $total = 0;
         $imported = 0;
         $errors = [];
@@ -1638,7 +1691,7 @@ class ScheduleService
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
             . '<cellXfs count="9">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-            . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
             . '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             . '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             . '<xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
