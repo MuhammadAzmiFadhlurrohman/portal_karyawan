@@ -108,8 +108,9 @@
                     <!-- Tombol Mode Kustomisasi / Atur Menu -->
                     <button type="button" 
                             @click="isEditMode = !isEditMode"
+                            style="height: 38px;"
                             :class="isEditMode ? 'bg-[#5eead4] text-slate-900 font-extrabold shadow-md scale-105' : 'bg-white/10 hover:bg-white/20 text-white/90 hover:text-white border border-white/15'"
-                            class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                            class="px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs shrink-0"
                             title="Atur Urutan, Nama & Warna Menu">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
@@ -121,9 +122,9 @@
                     <button type="button" 
                             @click.stop="bottomSheetOpen = false" 
                             aria-label="Tutup Menu"
-                            style="width: 40px; height: 40px;"
-                            class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/90 hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer shadow-2xs shrink-0">
-                        <svg class="w-5 h-5" style="width: 20px; height: 20px;" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            style="width: 38px; height: 38px;"
+                            class="rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/90 hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer shadow-2xs shrink-0">
+                        <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
                     </button>
