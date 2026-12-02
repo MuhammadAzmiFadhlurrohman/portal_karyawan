@@ -832,7 +832,7 @@
                 <span class="w-3 h-3 rounded-full bg-cyan-500 animate-pulse"></span>
                 <span>Jeda SLA Aktif (Stop Clock) &mdash; Timer kepatuhan dan SLA dihentikan sementara.</span>
             </div>
-            <button type="button" onclick="switchTab('tab-stopclock')" class="text-xs font-bold text-cyan-800 underline">Lihat Detail &rarr;</button>
+            <button type="button" onclick="switchTab('tab-stopclock', true)" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer shrink-0">Lihat Detail &rarr;</button>
         </div>
     @endif
 
@@ -5913,7 +5913,7 @@ async function deleteMessage(id) {
     }
 }
 
-function switchTab(tabId) {
+function switchTab(tabId, scrollToTab = false) {
     document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.style.background = 'transparent';
@@ -5930,6 +5930,10 @@ function switchTab(tabId) {
         activeBtn.style.background = 'linear-gradient(90deg, #18C4C4 0%, #0D9488 100%)';
         activeBtn.classList.remove('text-slate-600');
         activeBtn.classList.add('text-white', 'font-bold');
+    }
+    if (scrollToTab && (activeBtn || activePane)) {
+        const target = activeBtn || activePane;
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     if (tabId === 'tab-chronology') {
         if (typeof adjustChatHeight === 'function') {
