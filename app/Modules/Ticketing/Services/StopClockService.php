@@ -19,13 +19,10 @@ class StopClockService
         'MENUNGGU_MATERIAL',
         'PERMINTAAN_PELANGGAN',
         'FORCE_MAJEURE',
+        'LAINNYA',
     ];
 
-    public const EVIDENCE_MANDATORY_REASONS = [
-        'IZIN_AKSES',
-        'PIHAK_KETIGA_PLN',
-        'PERMINTAAN_PELANGGAN',
-    ];
+    public const EVIDENCE_MANDATORY_REASONS = [];
 
     /**
      * Start a Stop Clock on a ticket (§7.4).

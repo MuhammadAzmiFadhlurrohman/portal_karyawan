@@ -3358,7 +3358,7 @@ function dispatchTeamModal() {
         </div>
 
         <form method="POST" action="{{ route('tickets.stop-clock.store', $tiket) }}" enctype="multipart/form-data" class="p-6 space-y-4 text-xs"
-              x-data="{ scReason: 'IZIN_AKSES', get needsEvidence() { return ['IZIN_AKSES', 'PIHAK_KETIGA_PLN', 'PERMINTAAN_PELANGGAN'].includes(this.scReason); } }">
+              x-data="{ scReason: 'IZIN_AKSES' }">
             @csrf
             <div>
                 <label class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wider text-[10px]">Alasan Stop Clock *</label>
@@ -3369,7 +3369,15 @@ function dispatchTeamModal() {
                     <option value="MENUNGGU_MATERIAL">Menunggu Material / Perangkat</option>
                     <option value="PERMINTAAN_PELANGGAN">Permintaan Pelanggan (Reschedule)</option>
                     <option value="FORCE_MAJEURE">Force Majeure (Bencana Alam / Insiden)</option>
+                    <option value="LAINNYA">Lainnya (Tulis Sendiri)</option>
                 </select>
+            </div>
+
+            <div x-show="scReason === 'LAINNYA'" x-cloak>
+                <label class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wider text-[10px]">Tulis Alasan Lainnya *</label>
+                <input type="text" name="custom_reason" :required="scReason === 'LAINNYA'" maxlength="255"
+                       placeholder="Contoh: Menunggu konfirmasi warga / tim lain..."
+                       class="w-full text-xs rounded-xl border border-slate-300 p-2.5">
             </div>
 
             <div>
@@ -3380,10 +3388,9 @@ function dispatchTeamModal() {
             <div>
                 <label class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wider text-[10px]">
                     Lampiran Bukti (Foto / Surat / Dokumen)
-                    <span x-show="needsEvidence" class="text-rose-600">* Wajib</span>
-                    <span x-show="!needsEvidence" class="text-slate-400 font-normal">(Opsional)</span>
+                    <span class="text-slate-400 font-normal">(Opsional)</span>
                 </label>
-                <input type="file" name="evidence" accept=".jpg,.jpeg,.png,.pdf" :required="needsEvidence"
+                <input type="file" name="evidence" accept=".jpg,.jpeg,.png,.pdf"
                        class="w-full text-xs rounded-xl border border-slate-300 p-2 bg-slate-50 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100">
             </div>
 

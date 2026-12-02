@@ -27,10 +27,16 @@ class StopClockController extends Controller
         Gate::authorize('update', $tiket);
 
         $validated = $request->validate([
-            'reason' => ['required', 'string', 'in:IZIN_AKSES,PIHAK_KETIGA_PLN,CUACA_EKSTRIM,MENUNGGU_MATERIAL,PERMINTAAN_PELANGGAN,FORCE_MAJEURE'],
+            'reason' => ['required', 'string', 'in:IZIN_AKSES,PIHAK_KETIGA_PLN,CUACA_EKSTRIM,MENUNGGU_MATERIAL,PERMINTAAN_PELANGGAN,FORCE_MAJEURE,LAINNYA'],
+            'custom_reason' => ['required_if:reason,LAINNYA', 'nullable', 'string', 'max:255'],
             'reason_detail' => ['required', 'string'],
             'evidence' => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:5120'],
         ]);
+
+        $reasonDetail = trim((string) $validated['reason_detail']);
+        if ($validated['reason'] === 'LAINNYA' && ! empty(trim((string) ($validated['custom_reason'] ?? '')))) {
+            $reasonDetail = '[' . trim((string) $validated['custom_reason']) . '] ' . $reasonDetail;
+        }
 
         $evidencePath = null;
         if ($request->hasFile('evidence')) {
@@ -41,7 +47,7 @@ class StopClockController extends Controller
             $stopClock = $this->stopClockService->start(
                 tiket: $tiket,
                 reason: $validated['reason'],
-                reasonDetail: $validated['reason_detail'],
+                reasonDetail: $reasonDetail,
                 evidencePath: $evidencePath,
                 user: $request->user(),
             );
