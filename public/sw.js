@@ -85,19 +85,35 @@ self.addEventListener('notificationclick', (event) => {
 
     event.waitUntil(
         clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-            for (let i = 0; i < clientList.length; i++) {
-                const client = clientList[i];
-                if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-                    return client.focus().then((focused) => {
-                        if (focused && 'navigate' in focused) {
-                            return focused.navigate(targetUrl).catch(() => focused);
-                        }
-                        return focused;
-                    });
-                }
+            // Prioritize an already-open installed PWA window (?source=pwa)
+            const pwaClient = clientList.find(
+                (c) => c.url.startsWith(self.location.origin) && c.url.includes('source=pwa') && 'focus' in c
+            );
+            if (pwaClient) {
+                return pwaClient.focus().then((focused) => {
+                    if (focused && 'navigate' in focused) {
+                        return focused.navigate(targetUrl).catch(() => focused);
+                    }
+                    return focused;
+                });
             }
+
+            // Use openWindow so the OS/browser launches the installed PWA (WebAPK) if present,
+            // instead of hijacking an existing regular browser tab.
             if (clients.openWindow) {
                 return clients.openWindow(targetUrl);
+            }
+
+            const fallbackClient = clientList.find(
+                (c) => c.url.startsWith(self.location.origin) && 'focus' in c
+            );
+            if (fallbackClient) {
+                return fallbackClient.focus().then((focused) => {
+                    if (focused && 'navigate' in focused) {
+                        return focused.navigate(targetUrl).catch(() => focused);
+                    }
+                    return focused;
+                });
             }
         })
     );
