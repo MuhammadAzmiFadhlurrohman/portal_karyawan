@@ -124,6 +124,43 @@ class ScreenSpoofDetectionTest extends TestCase
         );
     }
 
+    public function test_clock_in_accepted_by_server_gd_for_dim_low_light_portrait_jpeg(): void
+    {
+        $user = User::where('username', 'teknisi1')->firstOrFail();
+        $office = OfficeLocation::where('code', 'BDG-HQ')->firstOrFail();
+        $service = app(AttendanceService::class);
+        $descriptor = $this->enrollWith128dDescriptor($user, $service);
+
+        $dimPrimary = $this->buildNaturalPortraitJpegBase64(0, 0.26);
+        $dimChallenge = $this->buildNaturalPortraitJpegBase64(10, 0.26);
+
+        $response = $this->actingAs($user)->post(route('attendance.clock-in'), [
+            'office_location_id' => $office->id,
+            'attendance_type' => 'office',
+            'lat' => $office->lat,
+            'lng' => $office->lng,
+            'gps_accuracy' => 5.0,
+            'primary_image' => $dimPrimary,
+            'challenge_image' => $dimChallenge,
+            'face_descriptor' => json_encode($descriptor),
+            'anti_spoof_meta' => json_encode([
+                'screen_detected' => false,
+                'screen_score' => 5,
+                'liveness_passed' => true,
+                'challenge_type' => 'blink',
+            ]),
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect();
+
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $user->id,
+            'office_location_id' => $office->id,
+            'source' => 'face',
+        ]);
+    }
+
     /**
      * @return array<int, float>
      */
@@ -190,7 +227,7 @@ class ScreenSpoofDetectionTest extends TestCase
     /**
      * Build a 320x240 JPEG simulating a natural warm indoor live selfie without bezels, glare, or Moire.
      */
-    private function buildNaturalPortraitJpegBase64(int $variantOffset = 0): string
+    private function buildNaturalPortraitJpegBase64(int $variantOffset = 0, float $brightnessScale = 1.0): string
     {
         $w = 320;
         $h = 240;
@@ -198,8 +235,11 @@ class ScreenSpoofDetectionTest extends TestCase
 
         // Soft warm indoor background gradient
         for ($y = 0; $y < $h; $y++) {
-            $shade = (int) (225 - ($y / $h) * 28);
-            $bgRow = imagecolorallocate($im, $shade, max(0, $shade - 5), max(0, $shade - 14));
+            $shade = (225 - ($y / $h) * 28) * $brightnessScale;
+            $rBg = max(0, min(255, (int) round($shade)));
+            $gBg = max(0, min(255, (int) round($shade - 5 * $brightnessScale)));
+            $bBg = max(0, min(255, (int) round($shade - 14 * $brightnessScale)));
+            $bgRow = imagecolorallocate($im, $rBg, $gBg, $bBg);
             imageline($im, 0, $y, $w - 1, $y, $bgRow);
         }
 
@@ -209,17 +249,22 @@ class ScreenSpoofDetectionTest extends TestCase
                 $dx = ($x - (155 + $variantOffset)) / 70.0;
                 $dy = ($y - 120) / 82.0;
                 if (($dx * $dx + $dy * $dy) <= 1.0) {
-                    $light = 1.0 - 0.18 * ($dx * $dx + $dy * $dy);
-                    $r = (int) round(204 * $light);
-                    $g = (int) round(148 * $light);
-                    $b = (int) round(116 * $light);
+                    $light = (1.0 - 0.18 * ($dx * $dx + $dy * $dy)) * $brightnessScale;
+                    $r = max(0, min(255, (int) round(204 * $light)));
+                    $g = max(0, min(255, (int) round(148 * $light)));
+                    $b = max(0, min(255, (int) round(116 * $light)));
                     imagesetpixel($im, $x, $y, imagecolorallocate($im, $r, $g, $b));
                 }
             }
         }
 
         // Subtle dark hair & shoulders for realistic variance without blue cast or bezels
-        $hair = imagecolorallocate($im, 42, 34, 28);
+        $hair = imagecolorallocate(
+            $im,
+            max(0, (int) round(42 * $brightnessScale)),
+            max(0, (int) round(34 * $brightnessScale)),
+            max(0, (int) round(28 * $brightnessScale))
+        );
         imagefilledellipse($im, 155 + $variantOffset, 46, 110, 32, $hair);
 
         ob_start();

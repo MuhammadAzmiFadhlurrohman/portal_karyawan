@@ -443,7 +443,7 @@
                         <div class="relative w-48 h-48 sm:w-52 sm:h-52 mx-auto">
                             <div class="w-full h-full rounded-full overflow-hidden bg-slate-900 border-[3.5px] transition-all duration-300 flex items-center justify-center shadow-lg relative"
                                  :class="cameraActive ? (enrollScreenDetected ? 'border-rose-500 ring-4 ring-rose-400/35' : (faceDetected ? 'border-emerald-500 ring-4 ring-emerald-400/30' : 'border-amber-400 ring-4 ring-amber-400/20')) : 'border-[#155E63] ring-4 ring-teal-500/20'">
-                                <video id="enroll-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]" x-show="cameraActive && !photoPreview"></video>
+                                <video id="enroll-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1] transition-[filter] duration-300" :style="enrollLowLightActive ? 'filter: brightness(1.38) contrast(1.08);' : ''" x-show="cameraActive && !photoPreview"></video>
                                 <img :src="photoPreview" x-show="photoPreview" class="w-full h-full object-cover" alt="Preview Foto">
                                 <canvas id="enroll-canvas" class="hidden"></canvas>
                                 <div x-show="!cameraActive && !photoPreview" class="text-slate-400 text-center p-2">
@@ -489,6 +489,9 @@
                                         </span>
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 text-[#155E63] border border-teal-200/90 shadow-2xs">
                                             <span>🛡️ Anti-Layar Aman</span>
+                                        </span>
+                                        <span x-show="enrollLowLightActive" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
+                                            <span>🌙 Mode Cahaya Rendah</span>
                                         </span>
                                     </div>
                                 </div>
@@ -738,7 +741,7 @@
                         <div class="relative w-48 h-48 sm:w-52 sm:h-52 mx-auto">
                             <div class="w-full h-full rounded-full overflow-hidden bg-slate-900 border-[3.5px] transition-all duration-300 flex items-center justify-center relative shadow-md"
                                  :class="clockInCameraActive ? (clockInScreenDetected ? 'border-rose-500 ring-4 ring-rose-400/35' : (clockInFaceDetected && !clockInMultiFace ? 'border-emerald-500 ring-4 ring-emerald-400/30' : 'border-amber-400 ring-4 ring-amber-400/20')) : (clockInVerified ? 'border-emerald-500 ring-4 ring-emerald-400/30' : 'border-[#155E63] ring-4 ring-teal-500/20')">
-                                <video id="clockin-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]" x-show="clockInCameraActive && !clockInPhotoPreview"></video>
+                                <video id="clockin-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1] transition-[filter] duration-300" :style="clockInLowLightActive ? 'filter: brightness(1.38) contrast(1.08);' : ''" x-show="clockInCameraActive && !clockInPhotoPreview"></video>
                                 <img :src="clockInPhotoPreview" x-show="clockInPhotoPreview" class="w-full h-full object-cover" alt="Preview Foto Selfie">
                                 <canvas id="clockin-canvas" class="hidden"></canvas>
                                 <div x-show="!clockInCameraActive && !clockInPhotoPreview" class="text-slate-400 text-center p-2">
@@ -791,6 +794,9 @@
                                         </span>
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 text-[#155E63] border border-teal-200/90 shadow-2xs">
                                             <span>🛡️ Anti-Layar Aman</span>
+                                        </span>
+                                        <span x-show="clockInLowLightActive" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
+                                            <span>🌙 Mode Cahaya Rendah</span>
                                         </span>
                                     </div>
                                 </div>
@@ -1027,6 +1033,7 @@
                 clockInScreenScore: 0,
                 clockInScreenReason: '',
                 clockInFaceHint: '',
+                clockInLowLightActive: false,
                 clockInAntiSpoofMeta: '',
                 clockInChallenge: { type: 'blink', label: 'Kedipkan mata Anda 1 kali', icon: '👀' },
                 clockInLivenessPassed: false,
@@ -1049,9 +1056,11 @@
                 enrollScreenScore: 0,
                 enrollScreenReason: '',
                 enrollFaceHint: '',
+                enrollLowLightActive: false,
                 enrollAntiSpoofMeta: '',
                 storedFaceEmbedding: @json($faceEmbedding ?? null),
                 _lumCanvas: null,
+                _scanCanvas: null,
                 _modelsPromise: null,
 
                 // Auto-Detected GPS & Office states
@@ -1174,17 +1183,45 @@
                     return new Promise((resolve) => setTimeout(resolve, ms));
                 },
 
-                // Deteksi wajah + landmark + descriptor 128-D (cepat: inputSize 224, fallback 320 hanya bila gagal)
+                // Deteksi wajah + landmark + descriptor 128-D (lebih sensitif untuk ruangan gelap / kamera redup)
                 async detectFaceHighAccuracy(source) {
                     if (typeof faceapi === 'undefined' || !this.modelsLoaded || !source) return null;
                     try {
                         let det = await faceapi
-                            .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.35 }))
+                            .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.25 }))
                             .withFaceLandmarks()
                             .withFaceDescriptor();
-                        if (!det) {
+                        if (det) return det;
+
+                        const meanLum = this.estimateFrameLuminance(source);
+                        if (meanLum < 105) {
+                            const boosted = this.createLowLightCanvas(source, meanLum);
+                            if (boosted) {
+                                det = await faceapi
+                                    .detectSingleFace(boosted, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.18 }))
+                                    .withFaceLandmarks()
+                                    .withFaceDescriptor();
+                                if (det) return det;
+
+                                det = await faceapi
+                                    .detectSingleFace(boosted, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.14 }))
+                                    .withFaceLandmarks()
+                                    .withFaceDescriptor();
+                                if (det) return det;
+                            }
+                        }
+
+                        det = await faceapi
+                            .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.20 }))
+                            .withFaceLandmarks()
+                            .withFaceDescriptor();
+                        if (det) return det;
+
+                        // Fallback terakhir: angkat bayangan wajah (mis. backlight / kamera kualitas rendah)
+                        const softBoost = this.createLowLightCanvas(source, Math.min(72, meanLum));
+                        if (softBoost) {
                             det = await faceapi
-                                .detectSingleFace(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.30 }))
+                                .detectSingleFace(softBoost, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.14 }))
                                 .withFaceLandmarks()
                                 .withFaceDescriptor();
                         }
@@ -1193,6 +1230,149 @@
                         console.warn('High-accuracy face detection error:', err);
                         return null;
                     }
+                },
+
+                // Estimasi cepat kecerahan rata-rata frame (<0.3ms) untuk deteksi mode ruangan gelap
+                estimateFrameLuminance(source) {
+                    const vw = source ? (source.videoWidth || source.width) : 0;
+                    const vh = source ? (source.videoHeight || source.height) : 0;
+                    if (!source || !vw || !vh) return 128;
+                    try {
+                        if (!this._lumCanvas) {
+                            this._lumCanvas = document.createElement('canvas');
+                            this._lumCanvas.width = 24;
+                            this._lumCanvas.height = 24;
+                        }
+                        const lctx = this._lumCanvas.getContext('2d', { willReadFrequently: true });
+                        if (!lctx) return 128;
+                        const sx = Math.floor(vw * 0.20);
+                        const sy = Math.floor(vh * 0.15);
+                        const sw = Math.max(8, Math.floor(vw * 0.60));
+                        const sh = Math.max(8, Math.floor(vh * 0.70));
+                        lctx.drawImage(source, sx, sy, sw, sh, 0, 0, 24, 24);
+                        const data = lctx.getImageData(0, 0, 24, 24).data;
+                        let sum = 0;
+                        const pixels = data.length / 4;
+                        for (let i = 0; i < data.length; i += 4) {
+                            sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                        }
+                        return pixels > 0 ? sum / pixels : 128;
+                    } catch (_) {
+                        return 128;
+                    }
+                },
+
+                // Peningkatan cahaya berbasis kurva Gamma + kontras piksel langsung (universal di semua browser/iOS/Android)
+                createLowLightCanvas(source, meanLum, maxWidth = 0, reuseScanCanvas = false) {
+                    const srcW = source ? (source.videoWidth || source.width) : 0;
+                    const srcH = source ? (source.videoHeight || source.height) : 0;
+                    if (!source || !srcW || !srcH) return null;
+
+                    let targetW = srcW;
+                    let targetH = srcH;
+                    if (maxWidth > 0 && srcW > maxWidth) {
+                        targetW = maxWidth;
+                        targetH = Math.max(1, Math.round(srcH * (maxWidth / srcW)));
+                    }
+
+                    let c;
+                    if (reuseScanCanvas) {
+                        if (!this._scanCanvas) this._scanCanvas = document.createElement('canvas');
+                        c = this._scanCanvas;
+                    } else {
+                        c = document.createElement('canvas');
+                    }
+                    c.width = targetW;
+                    c.height = targetH;
+                    const ctx = c.getContext('2d', { willReadFrequently: true });
+                    if (!ctx) return null;
+                    ctx.drawImage(source, 0, 0, targetW, targetH);
+
+                    try {
+                        const img = ctx.getImageData(0, 0, targetW, targetH);
+                        const d = img.data;
+                        const lut = new Uint8Array(256);
+
+                        if (meanLum > 195) {
+                            const scale = Math.max(0.75, 160 / meanLum);
+                            for (let i = 0; i < 256; i++) {
+                                lut[i] = Math.min(255, Math.max(0, Math.round(i * scale)));
+                            }
+                        } else {
+                            // Kurva gamma adaptif: semakin gelap ruangan, semakin kuat pengangkatan bayangan
+                            const darkness = Math.min(1, Math.max(0, (105 - Math.max(15, meanLum)) / 85));
+                            const gamma = 0.84 - darkness * 0.40; // ~0.84 (agak redup) hingga ~0.44 (sangat gelap)
+                            const lift = Math.round(darkness * 14);
+                            const gain = 1.0 + darkness * 0.12;
+                            for (let i = 0; i < 256; i++) {
+                                const norm = i / 255;
+                                let v = Math.pow(norm, gamma) * 255 * gain + lift;
+                                // Kontras halus di midtone agar fitur mata/hidung/mulut lebih tegas
+                                v = ((v - 128) * 1.08) + 128;
+                                lut[i] = Math.min(255, Math.max(0, Math.round(v)));
+                            }
+                        }
+
+                        for (let i = 0; i < d.length; i += 4) {
+                            d[i] = lut[d[i]];
+                            d[i + 1] = lut[d[i + 1]];
+                            d[i + 2] = lut[d[i + 2]];
+                        }
+                        ctx.putImageData(img, 0, 0);
+                    } catch (_) {}
+
+                    return c;
+                },
+
+                // Deteksi real-time sensitif untuk ruangan gelap (mencoba raw lebih dulu, lalu boost gamma jika redup/gagal)
+                async detectFacesSensitiveLive(video, allowMulti = false) {
+                    const vw = video ? (video.videoWidth || 0) : 0;
+                    const vh = video ? (video.videoHeight || 0) : 0;
+                    if (!vw || !vh) return { detections: [], meanLum: 128, isLowLight: false };
+
+                    const meanLum = this.estimateFrameLuminance(video);
+                    const isLowLight = meanLum < 88;
+                    const baseThresh = meanLum < 95 ? 0.20 : 0.26;
+                    const baseOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 192, scoreThreshold: baseThresh });
+
+                    let rawDetections = allowMulti
+                        ? await faceapi.detectAllFaces(video, baseOpts)
+                        : await faceapi.detectSingleFace(video, baseOpts);
+                    rawDetections = allowMulti ? (rawDetections || []) : (rawDetections ? [rawDetections] : []);
+
+                    if (rawDetections.length > 0) {
+                        return { detections: rawDetections, meanLum, isLowLight };
+                    }
+
+                    // Jika gelap/redup atau kamera kurang jelas, jalankan ulang di frame hasil pencerahan gamma
+                    if (meanLum < 110) {
+                        const scanCanvas = this.createLowLightCanvas(video, Math.min(meanLum, 80), 320, true);
+                        if (scanCanvas) {
+                            const boostOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.16 });
+                            let boosted = allowMulti
+                                ? await faceapi.detectAllFaces(scanCanvas, boostOpts)
+                                : await faceapi.detectSingleFace(scanCanvas, boostOpts);
+                            boosted = allowMulti ? (boosted || []) : (boosted ? [boosted] : []);
+
+                            if (boosted.length > 0) {
+                                const scaleX = vw / scanCanvas.width;
+                                const scaleY = vh / scanCanvas.height;
+                                const rescaled = boosted.map((item) => {
+                                    const b = item.detection ? item.detection.box : item.box;
+                                    const box = new faceapi.Box({
+                                        x: b.x * scaleX,
+                                        y: b.y * scaleY,
+                                        width: b.width * scaleX,
+                                        height: b.height * scaleY,
+                                    });
+                                    return { box, detection: { box } };
+                                });
+                                return { detections: rescaled, meanLum, isLowLight };
+                            }
+                        }
+                    }
+
+                    return { detections: [], meanLum, isLowLight };
                 },
 
                 // Snapshot MENTAH (tidak di-mirror) dari video -> dipakai untuk deteksi/descriptor
@@ -1262,8 +1442,8 @@
                         hint = 'Jauhkan wajah sedikit dari kamera';
                     } else if (Math.abs(cx - 0.5) > 0.24 || Math.abs(cy - 0.5) > 0.24) {
                         hint = 'Posisikan wajah tepat di tengah lingkaran';
-                    } else if (meanLum < 68) {
-                        hint = 'Pencahayaan gelap, hadapkan wajah ke sumber cahaya';
+                    } else if (meanLum < 38) {
+                        hint = 'Pencahayaan sangat gelap, arahkan sedikit cahaya ke wajah';
                     }
 
                     return { ok: hint === '', hint, meanLum, faceRatio };
@@ -1271,29 +1451,7 @@
 
                 // Normalisasi eksposur & kontras otomatis untuk wajah gelap/backlight atau overexposed
                 createBalancedFaceCanvas(video, meanLum) {
-                    const srcW = video ? (video.videoWidth || video.width) : 0;
-                    const srcH = video ? (video.videoHeight || video.height) : 0;
-                    if (!video || !srcW || !srcH) return null;
-                    const c = document.createElement('canvas');
-                    c.width = srcW;
-                    c.height = srcH;
-                    const ctx = c.getContext('2d');
-                    if (!ctx) return null;
-
-                    let brightness = 1.0;
-                    let contrast = 1.06;
-                    if (meanLum < 98) {
-                        brightness = Math.min(1.50, Math.max(1.12, 128 / Math.max(45, meanLum)));
-                        contrast = 1.10;
-                    } else if (meanLum > 195) {
-                        brightness = Math.max(0.75, 160 / meanLum);
-                        contrast = 1.08;
-                    }
-                    try {
-                        ctx.filter = `brightness(${brightness.toFixed(2)}) contrast(${contrast.toFixed(2)})`;
-                    } catch (_) {}
-                    ctx.drawImage(video, 0, 0, c.width, c.height);
-                    return c;
+                    return this.createLowLightCanvas(video, meanLum);
                 },
 
                 averageDescriptors(descriptors) {
@@ -1659,7 +1817,9 @@
                                     if (typeof faceapi !== 'undefined' && (this.detectorLoaded || this.modelsLoaded) && video.videoWidth > 0) {
                                         scanBusy = true;
                                         try {
-                                            const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.35 }));
+                                            const liveScan = await this.detectFacesSensitiveLive(video, false);
+                                            const det = liveScan.detections[0] || null;
+                                            this.enrollLowLightActive = liveScan.isLowLight;
                                             this.faceDetected = !!det;
                                             frameCount++;
                                             if (det) {
@@ -1801,9 +1961,14 @@
                         }
                     }
 
-                    this.poseFront = dataUrl;
-                    this.poseLeft = dataUrl;
-                    this.poseRight = dataUrl;
+                    const finalEnrollUrl = quality.meanLum < 78
+                        ? this.mirroredDataUrl(this.createLowLightCanvas(rawCanvas, quality.meanLum) || rawCanvas, 0.85)
+                        : dataUrl;
+
+                    this.photoPreview = finalEnrollUrl;
+                    this.poseFront = finalEnrollUrl;
+                    this.poseLeft = finalEnrollUrl;
+                    this.poseRight = finalEnrollUrl;
                     this.faceDescriptor = JSON.stringify(this.averageDescriptors(collectedDescriptors));
                     this.enrollAntiSpoofMeta = JSON.stringify(antiSpoofPayload);
                     this.faceEnrolledLocally = true;
@@ -1988,8 +2153,9 @@
                                     if (typeof faceapi !== 'undefined' && (this.detectorLoaded || this.modelsLoaded) && video.videoWidth > 0) {
                                         scanBusy = true;
                                         try {
-                                            const detections = await faceapi
-                                                .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.35 }));
+                                            const liveScan = await this.detectFacesSensitiveLive(video, true);
+                                            const detections = liveScan.detections;
+                                            this.clockInLowLightActive = liveScan.isLowLight;
 
                                             if (!detections || detections.length === 0) {
                                                 this.clockInFaceDetected = false;
@@ -2225,12 +2391,18 @@
                         return;
                     }
 
-                    // SUCCESS
+                    // SUCCESS — jika kondisi ruangan sangat gelap, gunakan hasil pencerahan gamma untuk foto yang dikirim agar terbaca jelas
+                    const frameQuality = this.evaluateFaceQuality(rawCanvas, box);
+                    const finalUploadUrl = frameQuality.meanLum < 78
+                        ? this.mirroredDataUrl(this.createLowLightCanvas(rawCanvas, frameQuality.meanLum) || rawCanvas, 0.85)
+                        : dataUrl;
+
                     if (!this.clockInChallengeImage) {
                         this.clockInChallengeImage = this.captureSnapshotDataUrl(video, 0.80);
                     }
 
-                    this.clockInPrimaryImage = dataUrl;
+                    this.clockInPhotoPreview = finalUploadUrl;
+                    this.clockInPrimaryImage = finalUploadUrl;
                     this.clockInFaceDescriptor = JSON.stringify(bestDescriptor);
                     this.clockInAntiSpoofMeta = JSON.stringify(antiSpoofPayload);
                     this.clockInVerified = true;

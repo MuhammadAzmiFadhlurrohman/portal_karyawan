@@ -680,9 +680,9 @@ class FaceRecognitionClient
             }
 
             // Inspect central 60% viewport where face must be present
-            $skinCount = 0;
             $totalCount = 0;
             $lumList = [];
+            $samples = [];
 
             $stepX = max(4, (int) ($w / 35));
             $stepY = max(4, (int) ($h / 35));
@@ -700,12 +700,8 @@ class FaceRecognitionClient
 
                     $lum = (0.299 * $r + 0.587 * $g + 0.114 * $b);
                     $lumList[] = $lum;
+                    $samples[] = [$r, $g, $b];
                     $totalCount++;
-
-                    // Normalized RGB skin tone detector (robust across Indonesian lighting & skin tones)
-                    if ($r > 50 && $g > 30 && $b > 20 && $r > $g && $r > $b && abs($r - $g) >= 10 && ($r - $b) >= 12) {
-                        $skinCount++;
-                    }
                 }
             }
             imagedestroy($im);
@@ -717,17 +713,31 @@ class FaceRecognitionClient
                     $variance += ($l - $meanLum) ** 2;
                 }
                 $stdDev = sqrt($variance / $totalCount);
-                $skinRatio = $skinCount / $totalCount;
 
-                // Uniform wall, blank screen, completely dark or white frame
-                if ($stdDev < 14.0) {
+                // Adaptive gain for dark rooms / low-quality cameras while keeping normal images unchanged
+                $gain = ($meanLum < 85.0) ? min(2.5, 100.0 / max(18.0, $meanLum)) : 1.0;
+
+                // Uniform wall, blank screen, completely pitch-black or white frame
+                if ($meanLum < 8.0 || ($stdDev < 8.5 && ($stdDev * $gain) < 12.0)) {
                     throw ValidationException::withMessages([
                         'image' => 'Wajah tidak terdeteksi: Foto terlalu datar, gelap, atau polos. Pastikan wajah terlihat jelas di kamera.',
                     ]);
                 }
 
+                $skinCount = 0;
+                foreach ($samples as [$r, $g, $b]) {
+                    $nr = min(255.0, $r * $gain);
+                    $ng = min(255.0, $g * $gain);
+                    $nb = min(255.0, $b * $gain);
+                    if ($nr > 46 && $ng > 26 && $nb > 14 && $nr > $ng && $nr > $nb && abs($nr - $ng) >= 8 && ($nr - $nb) >= 10) {
+                        $skinCount++;
+                    }
+                }
+                $skinRatio = $skinCount / $totalCount;
+
                 // Zero or near-zero skin presence in central region (e.g. keyboard, shoe, floor, ceiling)
-                if ($skinRatio < 0.03) {
+                $minSkinRatio = ($meanLum < 85.0) ? 0.02 : 0.03;
+                if ($skinRatio < $minSkinRatio) {
                     throw ValidationException::withMessages([
                         'image' => 'Wajah tidak terdeteksi pada kamera! Pastikan wajah Anda berada tepat di tengah frame kamera, bukan objek lain.',
                     ]);
