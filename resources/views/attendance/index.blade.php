@@ -711,16 +711,16 @@
                     </div>
 
                     <!-- Footer Actions -->
-                    <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <button type="button" @click="closeClockInModal()" class="px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs transition cursor-pointer">
+                    <div class="flex items-center justify-end gap-3 sm:gap-2.5 pt-3 sm:pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" @click="closeClockInModal()" class="px-5 sm:px-4 py-3.5 sm:py-2.5 rounded-2xl sm:rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm sm:text-xs transition cursor-pointer">
                             Batal
                         </button>
                         <button type="submit" 
                                 :disabled="isVerifying || !clockInVerified || clockInSubmitting"
                                 :class="(!clockInVerified || isVerifying || clockInSubmitting) ? 'opacity-60 cursor-not-allowed' : 'hover:brightness-105 active:scale-[0.99] cursor-pointer'"
                                 style="background: var(--gomsn-active-bg) !important;"
-                                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-white font-bold text-xs shadow-[0_6px_18px_rgba(21,94,99,0.28)] transition">
-                            <svg class="w-4 h-4 text-teal-100" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-6 sm:px-5 py-3.5 sm:py-2.5 rounded-2xl sm:rounded-xl text-white font-bold text-sm sm:text-xs shadow-[0_6px_18px_rgba(21,94,99,0.28)] transition">
+                            <svg class="w-5 h-5 sm:w-4 sm:h-4 text-teal-100 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             <span x-text="clockInSubmitting ? 'Menyimpan Absen...' : 'Simpan & Absen Masuk'">Simpan &amp; Absen Masuk</span>
                         </button>
                     </div>
