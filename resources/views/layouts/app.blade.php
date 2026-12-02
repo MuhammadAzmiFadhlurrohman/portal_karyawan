@@ -836,7 +836,7 @@
                     $navCanApproveKoreksi = $navUser && ! $navIsHrdOnly && ! $navIsCeo && ($navUser->can('attendance.correction.approve') || $navUser->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi', 'super_admin', 'admin']));
                     $navIsAtasan = $navUser && ! $navIsCeo && ($navCanApprovePengajuan || $navUser->can('gomsn.lembur.approve'));
                     $navIsFinance = $navUser && ($navUser->hasRole(['finance', 'admin', 'super_admin']) || $navUser->can('gomsn.pengajuan.approve_finance'));
-                    $navCachedData = \Illuminate\Support\Facades\Cache::remember('nav_summary_user_' . ($navUser?->id ?? 0), 20, function () use ($navUser, $navCanApprovePengajuan, $navIsAtasan, $navCanApproveKoreksi, $isHrdRole) {
+                    $navCachedData = \Illuminate\Support\Facades\Cache::remember('nav_summary_user_' . ($navUser?->id ?? 0), 20, function () use ($navUser, $navCanApprovePengajuan, $navIsAtasan, $navCanApproveKoreksi, $isHrdRole, $navIsFinance) {
                         $pendingAtasan = 0;
                         if ($navCanApprovePengajuan) {
                             $navQ = \App\Models\Pengajuan::where('status', 'menunggu_atasan')->where('user_id', '!=', $navUser->id);
@@ -844,6 +844,11 @@
                                 $navQ->where('atasan_id', $navUser->id);
                             }
                             $pendingAtasan = $navQ->count();
+                        }
+
+                        $pendingFinance = 0;
+                        if ($navIsFinance) {
+                            $pendingFinance = \App\Models\Pengajuan::where('status', 'disetujui_atasan')->count();
                         }
 
                         $pendingLembur = 0;
@@ -935,6 +940,7 @@
 
                         return [
                             'pendingAtasan' => $pendingAtasan,
+                            'pendingFinance' => $pendingFinance,
                             'pendingLembur' => $pendingLembur,
                             'pendingKoreksi' => $pendingKoreksi,
                             'pendingLeaveHrd' => $pendingLeaveHrd,
@@ -944,7 +950,7 @@
                     });
 
                     $navPendingAtasanCount = $navCachedData['pendingAtasan'] ?? 0;
-                    $navPendingFinanceCount = 0;
+                    $navPendingFinanceCount = $navCachedData['pendingFinance'] ?? 0;
                     $navPendingLemburCount = $navCachedData['pendingLembur'] ?? 0;
                     $navPendingKoreksiCount = $navCachedData['pendingKoreksi'] ?? 0;
                     $navPendingLeaveHrdCount = $navCachedData['pendingLeaveHrd'] ?? 0;
@@ -953,7 +959,7 @@
                     $navBellNotifItems = $navCachedData['bellItems'] ?? [];
 
                     $isPengajuanActive = request()->routeIs('gomsn.pengajuan.*') || request()->routeIs('attendance.corrections.*') || request()->routeIs('attendance.leaves.approvals*') || request()->routeIs('gomsn.overtime.*') || request()->routeIs('gomsn.inventory.*');
-                    $totalPengajuanBadges = $navPendingAtasanCount + $navPendingLemburCount + $navPendingKoreksiCount + $navPendingLeaveHrdCount;
+                    $totalPengajuanBadges = $navPendingAtasanCount + $navPendingFinanceCount + $navPendingLemburCount + $navPendingKoreksiCount + $navPendingLeaveHrdCount;
                     $navBellActionCount = ($totalPengajuanBadges ?? 0) + ($navAssignedTicketCount ?? 0);
                     $navBellConfig = [
                         'userId' => $navUser?->id ?? 0,
