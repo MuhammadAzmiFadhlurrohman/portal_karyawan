@@ -55,9 +55,9 @@ class OvertimeService
 
         $durasiMenit = (int) $start->diffInMinutes($end);
 
-        // Max 4 hours (240 minutes) per day
-        if ($durasiMenit > 240) {
-            throw new Exception('Batas lembur per hari maksimal adalah 4 jam (240 menit).');
+        // Max 12 hours (720 minutes) per day
+        if ($durasiMenit > 720) {
+            throw new Exception('Batas lembur per hari maksimal adalah 12 jam (720 menit).');
         }
 
         // Retroactive limit: max 3 days in the past
@@ -176,9 +176,9 @@ class OvertimeService
 
         $durasiMenit = (int) $start->diffInMinutes($end);
 
-        // Max 4 hours (240 minutes) per day (kecuali admin penuh)
-        if (! $bypassMaxDuration && $durasiMenit > 240) {
-            throw new Exception('Batas lembur per hari maksimal adalah 4 jam (240 menit).');
+        // Max 12 hours (720 minutes) per day (kecuali admin penuh)
+        if (! $bypassMaxDuration && $durasiMenit > 720) {
+            throw new Exception('Batas lembur per hari maksimal adalah 12 jam (720 menit).');
         }
 
         $oldValues = [
