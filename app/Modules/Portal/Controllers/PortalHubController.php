@@ -333,6 +333,35 @@ class PortalHubController extends Controller
             }
         }
 
+        $isFinance = $user->hasRole(['finance', 'admin', 'super_admin']) || $user->can('gomsn.pengajuan.approve_finance');
+        if ($isFinance) {
+            $pendingFinanceIds = \App\Models\Pengajuan::where('status', 'disetujui_atasan')->latest('id')->pluck('id');
+            $cntFinance = $pendingFinanceIds->count();
+            if ($cntFinance > 0) {
+                $financeParams = [
+                    'status' => 'disetujui_atasan',
+                    'month' => 'all',
+                    'year' => 'all',
+                ];
+                $financeHash = '';
+                if ($cntFinance === 1) {
+                    $firstId = $pendingFinanceIds->first();
+                    $financeParams['open'] = $firstId;
+                    $financeHash = '#pengajuan-' . $firstId;
+                }
+                $actionItems[] = [
+                    'key' => 'approve_finance',
+                    'title' => 'Pencairan / Verifikasi Finance',
+                    'desc' => "{$cntFinance} pengajuan dana / barang menunggu verifikasi & pencairan Finance.",
+                    'count' => $cntFinance,
+                    'url' => route('gomsn.pengajuan.index', $financeParams) . $financeHash,
+                    'cta' => 'Tinjau & Proses',
+                    'color' => 'emerald',
+                    'icon' => 'wallet',
+                ];
+            }
+        }
+
         if ($isAtasan) {
             $qLembur = \App\Models\Lembur::where('status', 'pending')->where('user_id', '!=', $userId);
             if (! $user->hasRole(['super_admin', 'admin', 'hrd'])) {
