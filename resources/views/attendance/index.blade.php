@@ -595,7 +595,7 @@
                             <template x-if="!isVerifying && clockInPhotoPreview && clockInVerified">
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 shadow-2xs">
                                     <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
-                                    <span>✓ Wajah Terdeteksi &amp; Siap Absen</span>
+                                    <span>Wajah Terdeteksi &amp; Siap Absen</span>
                                 </span>
                             </template>
                             <template x-if="!isVerifying && !clockInPhotoPreview && clockInCameraActive && clockInScreenDetected">

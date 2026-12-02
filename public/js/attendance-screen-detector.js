@@ -51,9 +51,9 @@
                     const lInner = getLumaAt(data, WORK_W, clamp(x + innerDirection * 2, 0, WORK_W - 1), y);
                     const lOuter = getLumaAt(data, WORK_W, clamp(x - innerDirection * 2, 0, WORK_W - 1), y);
                     const diff = lInner - lOuter;
-                    if (Math.abs(diff) >= 24) {
+                    if (Math.abs(diff) >= 32) {
                         edgeHits++;
-                        if (diff >= 14) {
+                        if (diff >= 20) {
                             polarityHits++;
                             dropSum += diff;
                         }
@@ -63,7 +63,7 @@
                 const continuity = edgeHits / totalRows;
                 const polarityRatio = edgeHits > 0 ? polarityHits / edgeHits : 0;
                 const meanDrop = polarityHits > 0 ? dropSum / polarityHits : 0;
-                const isEmissive = continuity >= 0.52 && polarityRatio >= 0.58 && meanDrop >= 16;
+                const isEmissive = continuity >= 0.60 && polarityRatio >= 0.64 && meanDrop >= 22;
 
                 if (continuity > bestContinuity) {
                     bestContinuity = continuity;
@@ -90,9 +90,9 @@
                     const lInner = getLumaAt(data, WORK_W, x, clamp(y + innerDirection * 2, 0, WORK_H - 1));
                     const lOuter = getLumaAt(data, WORK_W, x, clamp(y - innerDirection * 2, 0, WORK_H - 1));
                     const diff = lInner - lOuter;
-                    if (Math.abs(diff) >= 24) {
+                    if (Math.abs(diff) >= 32) {
                         edgeHits++;
-                        if (diff >= 14) {
+                        if (diff >= 20) {
                             polarityHits++;
                             dropSum += diff;
                         }
@@ -102,7 +102,7 @@
                 const continuity = edgeHits / totalCols;
                 const polarityRatio = edgeHits > 0 ? polarityHits / edgeHits : 0;
                 const meanDrop = polarityHits > 0 ? dropSum / polarityHits : 0;
-                const isEmissive = continuity >= 0.52 && polarityRatio >= 0.58 && meanDrop >= 16;
+                const isEmissive = continuity >= 0.60 && polarityRatio >= 0.64 && meanDrop >= 22;
 
                 if (continuity > bestContinuity) {
                     bestContinuity = continuity;
@@ -126,25 +126,25 @@
         let maxContinuity = 0;
 
         for (let i = 0; i < sides.length; i++) {
-            if (sides[i].continuity >= 0.56) strongSides++;
+            if (sides[i].continuity >= 0.62) strongSides++;
             if (sides[i].emissive) emissiveSides++;
             if (sides[i].continuity > maxContinuity) maxContinuity = sides[i].continuity;
         }
 
-        const oppositeSides = (left.continuity >= 0.56 && right.continuity >= 0.56) ||
-                              (top.continuity >= 0.56 && bottom.continuity >= 0.56);
+        const oppositeSides = (left.continuity >= 0.62 && right.continuity >= 0.62) ||
+                              (top.continuity >= 0.62 && bottom.continuity >= 0.62);
 
         if (strongSides >= 3) {
-            return emissiveSides >= 2 ? 42 : 40;
+            return emissiveSides >= 2 ? 38 : 32;
         }
-        if (strongSides === 2 && (oppositeSides || emissiveSides >= 1)) {
-            return 28;
+        if (strongSides === 2 && oppositeSides && emissiveSides >= 1) {
+            return 22;
         }
         if (strongSides === 2) {
-            return 20;
+            return 12;
         }
-        if (emissiveSides >= 1 && maxContinuity >= 0.70) {
-            return 15;
+        if (emissiveSides >= 2 && maxContinuity >= 0.75) {
+            return 12;
         }
         return 0;
     }
@@ -248,7 +248,7 @@
                 const maxC = Math.max(r, g, b);
                 const minC = Math.min(r, g, b);
                 glareTotal++;
-                if (r > 238 && g > 238 && b > 238 && (maxC - minC) < 14) {
+                if (r > 246 && g > 246 && b > 246 && (maxC - minC) < 10) {
                     glarePixels++;
                 }
             }
@@ -256,9 +256,8 @@
 
         const glareRatio = glareTotal > 0 ? glarePixels / glareTotal : 0;
         let glareScore = 0;
-        if (glareRatio >= 0.055) glareScore = 22;
-        else if (glareRatio >= 0.025) glareScore = 13;
-        else if (glareRatio >= 0.012) glareScore = 6;
+        if (glareRatio >= 0.14) glareScore = 14;
+        else if (glareRatio >= 0.075) glareScore = 7;
 
         // Color temperature & bluish black floor inside face box
         const cx0 = clamp(Math.floor(fx), 0, WORK_W - 1);
@@ -287,7 +286,7 @@
                 }
                 if (lum < 75) {
                     darkCount++;
-                    if (b > r + 7) {
+                    if (b > r + 10) {
                         bluishDarkCount++;
                     }
                 }
@@ -297,18 +296,18 @@
         let colorScore = 0;
         if (midToneCount > 30 && sumR > 0) {
             const blueRedRatio = sumB / sumR;
-            if (blueRedRatio >= 0.94) colorScore += 12;
-            else if (blueRedRatio >= 0.87) colorScore += 6;
+            if (blueRedRatio >= 1.06) colorScore += 10;
+            else if (blueRedRatio >= 0.98) colorScore += 4;
         }
         if (darkCount > 25) {
             const bluishDarkRatio = bluishDarkCount / darkCount;
-            if (bluishDarkRatio >= 0.25) colorScore += 10;
-            else if (bluishDarkRatio >= 0.14) colorScore += 5;
+            if (bluishDarkRatio >= 0.36) colorScore += 8;
+            else if (bluishDarkRatio >= 0.24) colorScore += 4;
         }
 
         return {
             glareScore,
-            colorScore: Math.min(20, colorScore),
+            colorScore: Math.min(16, colorScore),
         };
     }
 
@@ -465,11 +464,11 @@
                         absDiffSum += Math.abs(curFaceLuma[i] - this.prevFaceLuma[i]);
                     }
                     const meanAbsDiff = absDiffSum / curFaceLuma.length;
-                    if (meanAbsDiff < 0.65) {
-                        temporalScore += 16;
+                    if (meanAbsDiff < 0.35) {
+                        temporalScore += 10;
                     }
                 }
-                temporalScore = Math.min(25, temporalScore);
+                temporalScore = Math.min(18, temporalScore);
 
                 this.prevRowMeans = curRowMeans;
                 this.prevFaceLuma = curFaceLuma;
@@ -477,29 +476,37 @@
                 const score = Math.min(100, bezelScore + moireScore + glareScore + colorScore + temporalScore);
 
                 const reasons = [];
-                if (bezelScore >= 12) reasons.push('Terdeteksi bingkai / tepi layar persegi');
-                if (moireScore >= 12) reasons.push('Terdeteksi pola piksel / moire layar digital');
+                if (bezelScore >= 20) reasons.push('Terdeteksi bingkai / tepi layar persegi');
+                if (moireScore >= 18) reasons.push('Terdeteksi pola piksel / moire layar digital');
                 if (glareScore >= 12) reasons.push('Terdeteksi pantulan cahaya kaca layar');
                 if (colorScore >= 12) reasons.push('Spektrum cahaya biru khas layar monitor/HP');
-                if (temporalScore >= 12) reasons.push('Terdeteksi kedipan layar / gambar statis');
+                if (temporalScore >= 14) reasons.push('Terdeteksi kedipan layar / gambar statis');
 
-                if (score >= 52 || bezelScore >= 36) {
+                const strongSignals = [
+                    bezelScore >= 20,
+                    moireScore >= 18,
+                    glareScore >= 12,
+                    colorScore >= 12,
+                    temporalScore >= 14,
+                ].filter(Boolean).length;
+
+                // Wajib minimal 2 sinyal kuat sekaligus agar pantulan cahaya / lampu biasa tidak salah terdeteksi
+                if (score >= 72 && strongSignals >= 2) {
                     this.screenHitStreak++;
                     this.clearStreak = 0;
-                } else if (score < 38) {
+                } else {
                     this.clearStreak++;
-                    if (this.clearStreak >= 2) {
-                        this.screenHitStreak = 0;
-                    }
+                    this.screenHitStreak = 0;
                 }
 
-                const confirmed = this.screenHitStreak >= 2 || score >= 68;
+                const confirmed = (strongSignals >= 2) && (this.screenHitStreak >= 3 || score >= 86);
 
                 this.lastResult = {
                     score,
+                    strongSignals,
                     confirmed,
                     isScreenDetected: confirmed,
-                    suspected: score >= 52,
+                    suspected: strongSignals >= 2 && score >= 72,
                     reasons,
                     metrics: {
                         bezelScore,
@@ -515,6 +522,7 @@
 
             async analyzeCaptureBurst(videoEl, faceBox, frames = 3, intervalMs = 110) {
                 let maxScore = 0;
+                let maxStrongSignals = 0;
                 let totalScore = 0;
                 const reasonSet = new Set();
                 let bestMetrics = this.lastResult.metrics;
@@ -525,6 +533,9 @@
                     }
                     const res = this.analyzeFrame(videoEl, faceBox);
                     totalScore += res.score;
+                    if ((res.strongSignals || 0) > maxStrongSignals) {
+                        maxStrongSignals = res.strongSignals || 0;
+                    }
                     if (res.score >= maxScore) {
                         maxScore = res.score;
                         bestMetrics = res.metrics;
@@ -533,7 +544,7 @@
                 }
 
                 const avgScore = Math.round(totalScore / Math.max(1, frames));
-                const blocked = maxScore >= 64 || avgScore >= 52;
+                const blocked = (maxStrongSignals >= 2) && (maxScore >= 82 || avgScore >= 74);
 
                 return {
                     blocked,
