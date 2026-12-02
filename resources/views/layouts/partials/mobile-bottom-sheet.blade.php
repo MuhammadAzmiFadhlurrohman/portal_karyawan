@@ -71,9 +71,10 @@
             <div class="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#5eead4]/70 to-transparent pointer-events-none"></div>
 
             <!-- Pull Handle Bar -->
-            <div class="pt-3 pb-1.5 cursor-grab active:cursor-grabbing flex flex-col items-center justify-center group relative z-10"
+            <div class="pt-2.5 pb-1 cursor-grab active:cursor-grabbing flex flex-col items-center justify-center group relative z-10"
                  @click="if (!isEditMode && !didSwipeSheet) bottomSheetOpen = false">
-                <div class="w-12 h-1.5 bg-white/35 group-hover:bg-white/60 group-active:bg-[#5eead4] rounded-full transition-colors"></div>
+                <div class="w-11 h-1.5 bg-white/30 group-hover:bg-white/60 group-active:bg-[#5eead4] rounded-full transition-colors"
+                     style="width: 44px; height: 6px; background-color: rgba(255, 255, 255, 0.35); border-radius: 9999px;"></div>
             </div>
 
             <!-- Profile & Header Actions -->
