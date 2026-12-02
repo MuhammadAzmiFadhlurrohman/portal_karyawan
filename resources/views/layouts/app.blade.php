@@ -2271,6 +2271,56 @@
     @endif
     @endauth
 
+    {{-- Mobile PWA Helper Banner when external ?source=pwa link opens in browser instead of standalone PWA --}}
+    <div id="gomsn-open-pwa-banner" class="hidden fixed bottom-20 inset-x-3 z-50 md:hidden">
+        <div class="rounded-2xl bg-slate-900/95 text-white p-3.5 shadow-2xl border border-teal-400/30 flex items-center justify-between gap-3 backdrop-blur-md">
+            <div class="min-w-0 flex-1">
+                <p class="text-xs font-extrabold text-teal-300">Buka di Aplikasi GoMSN</p>
+                <p id="gomsn-open-pwa-desc" class="text-[11px] text-slate-200 leading-snug mt-0.5">
+                    Ketuk ikon menu <strong class="text-white">&#8942;</strong> di kanan atas lalu pilih <strong class="text-white">Buka di GoMSN</strong>.
+                </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="gomsn-install-pwa-btn" class="hidden px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-[11px] font-extrabold cursor-pointer">
+                    Pasang App
+                </button>
+                <button type="button" onclick="document.getElementById('gomsn-open-pwa-banner').classList.add('hidden')" class="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer" aria-label="Tutup">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function() {
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const hasPwaParam = window.location.search.includes('source=pwa');
+            if (!isMobile || isStandalone || !hasPwaParam) return;
+
+            const banner = document.getElementById('gomsn-open-pwa-banner');
+            const installBtn = document.getElementById('gomsn-install-pwa-btn');
+            const descEl = document.getElementById('gomsn-open-pwa-desc');
+            if (banner) banner.classList.remove('hidden');
+
+            let deferredPrompt = null;
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                if (installBtn && descEl) {
+                    descEl.textContent = 'Pasang GoMSN ke layar utama agar link terbuka lebih cepat di aplikasi.';
+                    installBtn.classList.remove('hidden');
+                    installBtn.onclick = async () => {
+                        if (!deferredPrompt) return;
+                        deferredPrompt.prompt();
+                        await deferredPrompt.userChoice;
+                        deferredPrompt = null;
+                        banner.classList.add('hidden');
+                    };
+                }
+            });
+        })();
+    </script>
+
     @stack('scripts')
 </body>
 </html>
