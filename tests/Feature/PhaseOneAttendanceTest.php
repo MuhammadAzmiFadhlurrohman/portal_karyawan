@@ -266,6 +266,130 @@ class PhaseOneAttendanceTest extends TestCase
         ]);
     }
 
+    public function test_clock_in_succeeds_when_unclocked_absent_or_soft_deleted_row_exists_for_today(): void
+    {
+        $user = User::where('username', 'teknisi1')->firstOrFail();
+        $office = OfficeLocation::where('code', 'BDG-HQ')->firstOrFail();
+        $service = app(AttendanceService::class);
+        $descriptor = $this->enroll128dFaceForClockIn($user, $service);
+
+        $todayDate = now('Asia/Jakarta')->toDateString();
+
+        // Simulate placeholder 'absent' row without clock_in_at (e.g. reset by admin or syncDailyAlpa)
+        $placeholder = Attendance::query()->create([
+            'user_id' => $user->id,
+            'date' => $todayDate,
+            'office_location_id' => $office->id,
+            'attendance_type' => 'office',
+            'status' => 'absent',
+            'source' => 'manual',
+            'clock_in_at' => null,
+            'notes' => 'Reset sebelumnya',
+        ]);
+
+        $response = $this->actingAs($user)->post(route('attendance.clock-in'), [
+            'office_location_id' => $office->id,
+            'attendance_type' => 'office',
+            'lat' => $office->lat,
+            'lng' => $office->lng,
+            'gps_accuracy' => 5.0,
+            'primary_image' => base64_encode('FACE_ID:user_'.$user->id.'|SELFIE_RETRY'),
+            'face_descriptor' => json_encode($descriptor),
+        ]);
+        $response->assertSessionHasNoErrors();
+
+        $placeholder->refresh();
+        $this->assertNotNull($placeholder->clock_in_at);
+        $this->assertSame('face', $placeholder->source);
+        $this->assertContains($placeholder->status, ['present', 'late']);
+
+        // Second real clock-in on same day is still rejected
+        $duplicate = $this->actingAs($user)->post(route('attendance.clock-in'), [
+            'office_location_id' => $office->id,
+            'attendance_type' => 'office',
+            'lat' => $office->lat,
+            'lng' => $office->lng,
+            'gps_accuracy' => 5.0,
+            'primary_image' => base64_encode('FACE_ID:user_'.$user->id.'|SELFIE_DUP'),
+            'face_descriptor' => json_encode($descriptor),
+        ]);
+        $duplicate->assertSessionHasErrors(['attendance']);
+
+        // Soft-deleting today's row allows clocking in again without hitting unique constraint
+        $placeholder->delete();
+
+        $afterSoftDelete = $this->actingAs($user)->post(route('attendance.clock-in'), [
+            'office_location_id' => $office->id,
+            'attendance_type' => 'office',
+            'lat' => $office->lat,
+            'lng' => $office->lng,
+            'gps_accuracy' => 5.0,
+            'primary_image' => base64_encode('FACE_ID:user_'.$user->id.'|SELFIE_RESTORE'),
+            'face_descriptor' => json_encode($descriptor),
+        ]);
+        $afterSoftDelete->assertSessionHasNoErrors();
+
+        $restored = Attendance::query()->where('id', $placeholder->id)->first();
+        $this->assertNotNull($restored);
+        $this->assertNull($restored->deleted_at);
+        $this->assertNotNull($restored->clock_in_at);
+    }
+
+    public function test_clock_in_shows_accurate_leave_error_instead_of_already_clocked_in(): void
+    {
+        $user = User::where('username', 'teknisi1')->firstOrFail();
+        $office = OfficeLocation::where('code', 'BDG-HQ')->firstOrFail();
+        $service = app(AttendanceService::class);
+        $descriptor = $this->enroll128dFaceForClockIn($user, $service);
+
+        Attendance::query()->create([
+            'user_id' => $user->id,
+            'date' => now('Asia/Jakarta')->toDateString(),
+            'office_location_id' => $office->id,
+            'attendance_type' => 'office',
+            'status' => 'cuti',
+            'source' => 'manual',
+            'clock_in_at' => null,
+        ]);
+
+        $response = $this->actingAs($user)->post(route('attendance.clock-in'), [
+            'office_location_id' => $office->id,
+            'attendance_type' => 'office',
+            'lat' => $office->lat,
+            'lng' => $office->lng,
+            'gps_accuracy' => 5.0,
+            'primary_image' => base64_encode('FACE_ID:user_'.$user->id.'|SELFIE_LEAVE'),
+            'face_descriptor' => json_encode($descriptor),
+        ]);
+
+        $response->assertSessionHasErrors(['attendance']);
+        $errorMessage = (string) session('errors')->first('attendance');
+        $this->assertStringNotContainsString('sudah melakukan clock-in', $errorMessage);
+        $this->assertStringContainsString('CUTI', $errorMessage);
+    }
+
+    /**
+     * @return array<int, float>
+     */
+    private function enroll128dFaceForClockIn(User $user, AttendanceService $service): array
+    {
+        $descriptor = [];
+        for ($i = 0; $i < 128; $i++) {
+            $descriptor[] = round((($i % 11) - 5) * 0.04, 6);
+        }
+
+        $sample = base64_encode('FACE_ID:user_'.$user->id.'|ENROLL_SAMPLE');
+        $service->enrollUserFace(
+            user: $user,
+            posesBase64: [$sample, $sample, $sample],
+            consentGiven: true,
+            ip: '127.0.0.1',
+            descriptors: $descriptor
+        );
+
+        return $descriptor;
+    }
+
     private function enrollDefaultFace(User $user, AttendanceService $service): FaceTemplate
     {
         return $service->enrollUserFace(

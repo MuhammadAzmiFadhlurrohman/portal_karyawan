@@ -165,15 +165,23 @@ class AttendanceService
         $officeTime = now('Asia/Jakarta');
         $todayDate = $officeTime->toDateString();
 
-        $existing = Attendance::query()
+        $existing = Attendance::withTrashed()
             ->where('user_id', $user->id)
             ->whereDate('date', $todayDate)
             ->first();
 
-        if ($existing) {
-            throw ValidationException::withMessages([
-                'attendance' => 'Anda sudah melakukan clock-in pada tanggal '.$todayDate.'.',
-            ]);
+        if ($existing && ! $existing->trashed()) {
+            if ($existing->clock_in_at !== null) {
+                throw ValidationException::withMessages([
+                    'attendance' => 'Anda sudah melakukan clock-in pada tanggal '.$todayDate.'.',
+                ]);
+            }
+
+            if (in_array((string) $existing->status, ['leave', 'sick', 'cuti', 'special'], true)) {
+                throw ValidationException::withMessages([
+                    'attendance' => 'Status kehadiran Anda pada tanggal '.$todayDate.' tercatat '.strtoupper((string) $existing->status).' (izin/cuti/sakit). Hubungi HRD/Admin jika Anda masuk bekerja.',
+                ]);
+            }
         }
 
         $attendanceType = (string) ($data['attendance_type'] ?? 'office');
@@ -306,7 +314,7 @@ class AttendanceService
         Storage::disk('private')->put($primaryPath, (string) ($data['primary_image'] ?? 'MANUAL'));
         Storage::disk('private')->put($challengePath, (string) ($data['challenge_image'] ?? 'MANUAL'));
 
-        $attendance = Attendance::query()->create([
+        $attendance = $this->persistClockInAttendance($existing, [
             'user_id' => $user->id,
             'date' => $todayDate,
             'shift_id' => $shift?->id,
@@ -315,22 +323,33 @@ class AttendanceService
             'status' => $status,
             'source' => $source,
             'clock_in_at' => now(),
+            'clock_out_at' => null,
             'captured_at' => now(),
             'lat_in' => $lat,
             'lng_in' => $lng,
             'gps_accuracy_in' => $gpsAccuracy,
             'distance_m_in' => $geoResult['distance_m'],
+            'lat_out' => null,
+            'lng_out' => null,
+            'gps_accuracy_out' => null,
             'is_mock_location' => $isMockLocation,
             'face_score' => $faceScore,
             'liveness_score' => $livenessScore,
             'is_flagged' => $geoResult['is_flagged'],
             'flag_reason' => $geoResult['flag_reason'],
             'late_minutes' => $lateMinutes,
+            'work_duration_minutes' => 0,
+            'proposed_overtime_minutes' => 0,
+            'manual_deduction' => null,
             'notes' => $data['notes'] ?? null,
             'ticket_reference' => $data['ticket_reference'] ?? null,
             'photo_in_primary_path' => $primaryPath,
             'photo_in_challenge_path' => $challengePath,
+            'photo_out_path' => null,
             'client_uuid' => $data['client_uuid'] ?? null,
+            'reviewed_by' => null,
+            'reviewed_at' => null,
+            'review_notes' => null,
         ]);
 
         AuditLogger::record(
@@ -427,12 +446,15 @@ class AttendanceService
         $capturedDate = $capturedAt->copy()->timezone('Asia/Jakarta')->toDateString();
 
         // Also check unique (user_id, date)
-        $existingByDate = Attendance::query()
+        $existingByDate = Attendance::withTrashed()
             ->where('user_id', $user->id)
             ->whereDate('date', $capturedDate)
             ->first();
 
-        if ($existingByDate) {
+        if ($existingByDate && ! $existingByDate->trashed() && (
+            $existingByDate->clock_in_at !== null
+            || in_array((string) $existingByDate->status, ['leave', 'sick', 'cuti', 'special'], true)
+        )) {
             return $existingByDate;
         }
 
@@ -479,7 +501,7 @@ class AttendanceService
             $flagReasons[] = 'Selisih waktu captured_at sinkronisasi offline melewati batas wajar 24 jam (§5.1)';
         }
 
-        $attendance = Attendance::query()->create([
+        $attendance = $this->persistClockInAttendance($existingByDate, [
             'user_id' => $user->id,
             'date' => $capturedDate,
             'office_location_id' => $office->id,
@@ -487,6 +509,7 @@ class AttendanceService
             'status' => 'present',
             'source' => 'offline_sync',
             'clock_in_at' => now(),
+            'clock_out_at' => null,
             'captured_at' => $capturedAt,
             'lat_in' => (float) $data['lat'],
             'lng_in' => (float) $data['lng'],
@@ -497,6 +520,8 @@ class AttendanceService
             'liveness_score' => $verifyResult['liveness_score'],
             'is_flagged' => $isFlagged,
             'flag_reason' => count($flagReasons) > 0 ? implode('; ', $flagReasons) : null,
+            'work_duration_minutes' => 0,
+            'manual_deduction' => null,
             'notes' => $data['notes'] ?? null,
             'client_uuid' => $clientUuid,
         ]);
@@ -566,6 +591,26 @@ class AttendanceService
         }
 
         return (int) $shiftStart->diffInMinutes($officeTime);
+    }
+
+    /**
+     * Reuse unclocked/soft-deleted placeholder rows so the (user_id, date) unique index is respected.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function persistClockInAttendance(?Attendance $existing, array $attributes): Attendance
+    {
+        if (! $existing) {
+            return Attendance::query()->create($attributes);
+        }
+
+        if ($existing->trashed()) {
+            $existing->restore();
+        }
+
+        $existing->update($attributes);
+
+        return $existing->fresh();
     }
 
     private function failureCacheKey(int $userId): string

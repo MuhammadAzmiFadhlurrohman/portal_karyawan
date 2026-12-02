@@ -885,12 +885,12 @@
                             Batal
                         </button>
                         <button type="submit" 
-                                :disabled="isVerifying || !clockInVerified"
-                                :class="(!clockInVerified || isVerifying) ? 'opacity-60 cursor-not-allowed' : 'hover:brightness-105 active:scale-[0.99] cursor-pointer'"
+                                :disabled="isVerifying || !clockInVerified || clockInSubmitting"
+                                :class="(!clockInVerified || isVerifying || clockInSubmitting) ? 'opacity-60 cursor-not-allowed' : 'hover:brightness-105 active:scale-[0.99] cursor-pointer'"
                                 style="background: var(--gomsn-active-bg) !important;"
                                 class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-white font-bold text-xs shadow-[0_6px_18px_rgba(21,94,99,0.28)] transition">
                             <svg class="w-4 h-4 text-teal-100" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>Verifikasi Wajah &amp; Absen Masuk</span>
+                            <span x-text="clockInSubmitting ? 'Menyimpan Absen...' : 'Verifikasi Wajah & Absen Masuk'">Verifikasi Wajah &amp; Absen Masuk</span>
                         </button>
                     </div>
                 </form>
@@ -1018,6 +1018,7 @@
                 clockInFaceDetected: false,
                 clockInMultiFace: false,
                 clockInVerified: false,
+                clockInSubmitting: false,
                 clockInMatchPercent: 0,
                 isVerifying: false,
                 clockInScanInterval: null,
@@ -1850,6 +1851,7 @@
                 openClockInModal() {
                     this.showClockInModal = true;
                     this.clockInVerified = false;
+                    this.clockInSubmitting = false;
                     this.clockInMatchPercent = 0;
                     this.clockInPhotoPreview = null;
                     this.clockInPrimaryImage = '';
@@ -1870,6 +1872,7 @@
 
                 closeClockInModal() {
                     this.stopClockInCamera();
+                    this.clockInSubmitting = false;
                     this.showClockInModal = false;
                 },
 
@@ -2244,6 +2247,11 @@
                 },
 
                 handleClockInSubmit(e) {
+                    if (this.clockInSubmitting) {
+                        e.preventDefault();
+                        return false;
+                    }
+
                     if (this.attendanceType === 'office' && !this.isWithinOfficeRadius) {
                         e.preventDefault();
                         this.showAlert({
@@ -2269,6 +2277,7 @@
                         }
                         return false;
                     }
+                    this.clockInSubmitting = true;
                     this.stopClockInCamera();
                 }
             };
