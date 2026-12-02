@@ -123,16 +123,14 @@ class FaceRecognitionClient
     }
 
     /**
-     * 1:1 Face Verification + Passive & Active Liveness (/v1/verify, §5.1, AC-02).
+     * Fast face-presence & anti-spoof verification without 1:1 identity similarity matching.
      *
      * @return array{request_id: string, score: float, match: bool, liveness_score: float}
      */
-    public function verifyOneToOne(
+    public function verifyFacePresence(
         User $user,
-        FaceTemplate $template,
         string $primaryImageBase64,
-        string $challengeImageBase64,
-        ?string $faceDescriptorJson = null,
+        string $challengeImageBase64 = '',
         ?string $antiSpoofMetaJson = null
     ): array {
         $rawPrimary = $this->decodeAndValidateImage($primaryImageBase64, $user);
@@ -155,110 +153,33 @@ class FaceRecognitionClient
             }
         }
 
-        $probeDescriptor = null;
-        if (! empty($faceDescriptorJson)) {
-            $decodedDesc = json_decode($faceDescriptorJson, true);
-            if (is_array($decodedDesc) && count($decodedDesc) === 128) {
-                $probeDescriptor = array_map(static fn ($v): float => (float) $v, $decodedDesc);
-            }
-        }
-
-        $storedVec = $template->encrypted_embedding;
-
-        // Path A: Both template and probe have 128-D descriptors from face-api (dlib ResNet-34)
-        if ($probeDescriptor !== null && is_array($storedVec) && count($storedVec) === 128) {
-            $distSq = 0.0;
-            for ($i = 0; $i < 128; $i++) {
-                $diff = (float) $storedVec[$i] - (float) $probeDescriptor[$i];
-                $distSq += $diff * $diff;
-            }
-            $euclidean = sqrt($distSq);
-            $cosine = $this->cosineSimilarity($storedVec, $probeDescriptor);
-
-            // Calibrated ResNet-34 similarity score (0.0 - 1.0):
-            // 0.00 -> 1.00 | 0.35 -> 0.92 | 0.60 -> 0.72 | >0.60 drops steeply
-            if ($euclidean <= 0.35) {
-                $rawScore = 0.92 + ((0.35 - $euclidean) / 0.35) * 0.08;
-            } elseif ($euclidean <= 0.60) {
-                $rawScore = 0.72 + ((0.60 - $euclidean) / 0.25) * 0.20;
-            } else {
-                $rawScore = max(0.0, 0.72 - (($euclidean - 0.60) * 2.2));
-            }
-            $score = round(max(0.0, min(1.0, $rawScore)), 4);
-
-            // Official face-api.js / dlib ResNet-34 threshold (LFW 99.38%):
-            // Euclidean <= 0.60 & Cosine >= 0.55 prevents false rejects across lighting changes while rejecting impostors (> 0.68)
-            $maxEuclidean = 0.60;
-            $minCosine = 0.55;
-            $isMatch = ($euclidean <= $maxEuclidean) && ($cosine >= $minCosine);
-
-            if (! $isMatch) {
-                AuditLogger::record(
-                    action: 'attendance.face_verify_failed.mismatch',
-                    auditable: $user,
-                    newValues: [
-                        'euclidean_distance' => round($euclidean, 4),
-                        'cosine_similarity' => round($cosine, 4),
-                        'threshold_euclidean' => $maxEuclidean,
-                        'threshold_cosine' => $minCosine,
-                        'score' => $score,
-                    ],
-                    reason: 'Wajah tidak cocok dengan data biometrik yang didaftarkan (Jarak Euclidean: '.round($euclidean, 2).', Cosine: '.round($cosine, 2).').',
-                    actorId: $user->id
-                );
-
-                return [
-                    'request_id' => (string) Str::uuid(),
-                    'score' => $score,
-                    'match' => false,
-                    'liveness_score' => 0.90,
-                ];
-            }
-
-            return [
-                'request_id' => (string) Str::uuid(),
-                'score' => $score,
-                'match' => true,
-                'liveness_score' => round(max(0.85, 1.0 - ($screenScore / 200.0)), 4),
-            ];
-        }
-
-        // Path B: Probe descriptor available, but stored template is legacy (512-D)
-        if ($probeDescriptor !== null && is_array($storedVec) && count($storedVec) !== 128) {
-            $isMatch = $this->compareImageWithReference($user, $template, $rawPrimary);
-            if ($isMatch) {
-                // Seamlessly upgrade legacy template to 128-D descriptor
-                $template->update([
-                    'encrypted_embedding' => $probeDescriptor,
-                    'model_version' => 'face-api-resnet128',
-                ]);
-
-                return [
-                    'request_id' => (string) Str::uuid(),
-                    'score' => 0.92,
-                    'match' => true,
-                    'liveness_score' => 0.95,
-                ];
-            }
-
-            return [
-                'request_id' => (string) Str::uuid(),
-                'score' => 0.35,
-                'match' => false,
-                'liveness_score' => 0.88,
-            ];
-        }
-
-        // Path C: Fallback to perceptual image comparison with enrolled reference photo
-        $isMatch = $this->compareImageWithReference($user, $template, $rawPrimary);
-        $score = $isMatch ? 0.88 : 0.30;
-
         return [
             'request_id' => (string) Str::uuid(),
-            'score' => $score,
-            'match' => $isMatch,
-            'liveness_score' => 0.92,
+            'score' => 1.0,
+            'match' => true,
+            'liveness_score' => round(max(0.85, 1.0 - ($screenScore / 200.0)), 4),
         ];
+    }
+
+    /**
+     * Backwards-compatible wrapper delegating to presence-only face verification.
+     *
+     * @return array{request_id: string, score: float, match: bool, liveness_score: float}
+     */
+    public function verifyOneToOne(
+        User $user,
+        ?FaceTemplate $template,
+        string $primaryImageBase64,
+        string $challengeImageBase64,
+        ?string $faceDescriptorJson = null,
+        ?string $antiSpoofMetaJson = null
+    ): array {
+        return $this->verifyFacePresence(
+            user: $user,
+            primaryImageBase64: $primaryImageBase64,
+            challengeImageBase64: $challengeImageBase64,
+            antiSpoofMetaJson: $antiSpoofMetaJson
+        );
     }
 
     /**

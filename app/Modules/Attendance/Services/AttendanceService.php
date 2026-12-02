@@ -249,45 +249,33 @@ class AttendanceService
 
             $attemptToken->update(['used_at' => now()]);
 
-            $template = FaceTemplate::query()->where('user_id', $user->id)->first();
-            if (! $template) {
-                throw ValidationException::withMessages([
-                    'face' => 'Anda belum mendaftarkan biometrik wajah. Silakan lakukan Pendaftaran Wajah 3 Pose terlebih dahulu (§5.1).',
-                ]);
-            }
-
-            $verifyResult = $this->faceClient->verifyOneToOne(
-                user: $user,
-                template: $template,
-                primaryImageBase64: (string) $data['primary_image'],
-                challengeImageBase64: (string) ($data['challenge_image'] ?? ''),
-                faceDescriptorJson: ! empty($data['face_descriptor']) ? (string) $data['face_descriptor'] : null,
-                antiSpoofMetaJson: ! empty($data['anti_spoof_meta']) ? (string) $data['anti_spoof_meta'] : null
-            );
-
-            if (! $verifyResult['match']) {
-                $currentFailures++;
-                Cache::put($this->failureCacheKey($user->id), $currentFailures, now()->addHours(6));
-
-                AuditLogger::record(
-                    action: 'attendance.face_verify_failed',
-                    auditable: $user,
-                    newValues: [
-                        'score' => $verifyResult['score'],
-                        'consecutive_failures' => $currentFailures,
-                    ],
-                    actorId: $user->id
+            try {
+                $verifyResult = $this->faceClient->verifyFacePresence(
+                    user: $user,
+                    primaryImageBase64: (string) $data['primary_image'],
+                    challengeImageBase64: (string) ($data['challenge_image'] ?? ''),
+                    antiSpoofMetaJson: ! empty($data['anti_spoof_meta']) ? (string) $data['anti_spoof_meta'] : null
                 );
+            } catch (ValidationException $e) {
+                $imageErrors = $e->errors()['image'] ?? [];
+                $firstMsg = (string) ($imageErrors[0] ?? '');
+                $isSpoofBlock = str_contains(strtolower($firstMsg), 'anti-spoofing') || str_contains(strtolower($firstMsg), 'layar');
 
-                if ($currentFailures >= $maxFailedAttempts) {
-                    throw ValidationException::withMessages([
-                        'face' => "Verifikasi wajah gagal {$currentFailures}x berturut-turut (skor {$verifyResult['score']}). Anda kini diarahkan ke Jalur Manual (status pending_review HRD) (§5.1).",
-                    ]);
+                if (! $isSpoofBlock && ! empty($imageErrors)) {
+                    $currentFailures++;
+                    Cache::put($this->failureCacheKey($user->id), $currentFailures, now()->addHours(6));
+                    AuditLogger::record(
+                        action: 'attendance.face_verify_failed',
+                        auditable: $user,
+                        newValues: [
+                            'reason' => $firstMsg,
+                            'consecutive_failures' => $currentFailures,
+                        ],
+                        actorId: $user->id
+                    );
                 }
 
-                throw ValidationException::withMessages([
-                    'face' => "Verifikasi wajah 1:1 tidak cocok (skor {$verifyResult['score']}). Percobaan gagal ke-{$currentFailures} dari {$maxFailedAttempts}.",
-                ]);
+                throw $e;
             }
 
             Cache::forget($this->failureCacheKey($user->id));
@@ -458,25 +446,11 @@ class AttendanceService
             return $existingByDate;
         }
 
-        $template = FaceTemplate::query()->where('user_id', $user->id)->first();
-        if (! $template) {
-            throw ValidationException::withMessages([
-                'face' => 'Template biometrik pengguna belum terdaftar saat sinkronisasi offline.',
-            ]);
-        }
-
-        $verifyResult = $this->faceClient->verifyOneToOne(
+        $verifyResult = $this->faceClient->verifyFacePresence(
             user: $user,
-            template: $template,
             primaryImageBase64: (string) $data['primary_image'],
-            challengeImageBase64: (string) $data['challenge_image']
+            challengeImageBase64: (string) ($data['challenge_image'] ?? '')
         );
-
-        if (! $verifyResult['match']) {
-            throw ValidationException::withMessages([
-                'face' => 'Verifikasi wajah server gagal pada data sinkronisasi offline.',
-            ]);
-        }
 
         $office = isset($data['office_location_id'])
             ? OfficeLocation::query()->where('is_active', true)->findOrFail($data['office_location_id'])

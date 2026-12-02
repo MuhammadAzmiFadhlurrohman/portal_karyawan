@@ -65,7 +65,7 @@ class AttendanceController extends Controller
             'recentAttendances' => $recentAttendances,
             'offices' => $offices,
             'faceTemplate' => $faceTemplate,
-            'faceEmbedding' => $faceTemplate?->encrypted_embedding,
+            'faceEmbedding' => null,
             'consecutiveFailures' => $consecutiveFailures,
             'faceServiceHealth' => $faceClient->health(),
         ]);
@@ -431,7 +431,7 @@ class AttendanceController extends Controller
 
         if (empty($validated['primary_image']) && ! ($validated['use_manual_fallback'] ?? false)) {
             throw ValidationException::withMessages([
-                'primary_image' => 'Foto wajah wajib diambil untuk verifikasi kesesuaian dengan pendaftaran biometrik Anda.',
+                'primary_image' => 'Foto selfie wajah wajib diambil terlebih dahulu sebelum absen masuk.',
             ]);
         }
 
@@ -448,7 +448,7 @@ class AttendanceController extends Controller
 
         return back()->with(
             'status',
-            'Clock-In berhasil diverifikasi wajah & dicatat (Status: '.strtoupper($attendance->status).", Jarak: {$attendance->distance_m_in}m, Terlambat: {$attendance->late_minutes} menit)."
+            'Absen Masuk berhasil dicatat (Status: '.strtoupper($attendance->status).", Jarak: {$attendance->distance_m_in}m, Terlambat: {$attendance->late_minutes} menit)."
         );
     }
 

@@ -90,7 +90,7 @@ class PhaseOneAttendanceTest extends TestCase
             'Spoof attempt must be recorded in audit_logs (AC-02).'
         );
 
-        // 2. Three consecutive 1:1 face mismatches unlock manual review fallback (§5.1)
+        // 2. Three consecutive camera quality failures (no readable face) unlock manual review fallback (§5.1)
         for ($i = 1; $i <= 3; $i++) {
             $t = $service->issueAttemptToken($user, base64_encode('FACE_ID:user_'.$user->id.'|SAMPLE_'.$i));
             try {
@@ -101,8 +101,8 @@ class PhaseOneAttendanceTest extends TestCase
                     'lng' => $office->lng,
                     'gps_accuracy' => 5.0,
                     'attempt_token' => $t->token,
-                    'primary_image' => base64_encode('FACE_ID:impostor_999|POSE_'.$i),
-                    'challenge_image' => base64_encode('FACE_ID:impostor_999|CHALLENGE_'.$i),
+                    'primary_image' => base64_encode('LOW_QUALITY_BLURRED_FRAME_'.$i),
+                    'challenge_image' => base64_encode('FACE_ID:user_'.$user->id.'|CHALLENGE_'.$i),
                 ]);
             } catch (ValidationException) {
                 // Expected failure
@@ -255,6 +255,36 @@ class PhaseOneAttendanceTest extends TestCase
             'lng' => $office->lng,
             'gps_accuracy' => 5.0,
             'primary_image' => base64_encode('FACE_ID:user_'.$user->id.'|SELFIE_CLOCK_IN'),
+        ]);
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect();
+
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $user->id,
+            'office_location_id' => $office->id,
+            'source' => 'face',
+        ]);
+    }
+
+    public function test_employee_can_clock_in_immediately_without_prior_face_enrollment(): void
+    {
+        $user = User::where('username', 'teknisi1')->firstOrFail();
+        $office = OfficeLocation::where('code', 'BDG-HQ')->firstOrFail();
+
+        $this->assertDatabaseMissing('face_templates', ['user_id' => $user->id]);
+
+        $page = $this->actingAs($user)->get(route('attendance.index'));
+        $page->assertOk();
+        $page->assertDontSee('Daftarkan Wajah Sekarang');
+        $page->assertSee('Absen Masuk Sekarang');
+
+        $response = $this->actingAs($user)->post(route('attendance.clock-in'), [
+            'office_location_id' => $office->id,
+            'attendance_type' => 'office',
+            'lat' => $office->lat,
+            'lng' => $office->lng,
+            'gps_accuracy' => 5.0,
+            'primary_image' => base64_encode('FACE_ID:user_'.$user->id.'|SELFIE_NO_ENROLL'),
         ]);
         $response->assertSessionHasNoErrors();
         $response->assertRedirect();
