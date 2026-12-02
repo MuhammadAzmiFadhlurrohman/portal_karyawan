@@ -7784,35 +7784,76 @@ function renderIncomingLiveMessage(data) {
              data-lng="${data.longitude || ''}"
              data-photo="${data.photo_url || ''}"
              data-category="${escapeChatHtml(data.category || 'LAIN')}"
-             style="${data.is_self ? 'background-color: #EAF4FE; border: 1px solid #CFE4FC;' : 'background-color: #FFFFFF; border: 1px solid #E2E8F0;'} box-shadow: 0 1px 2px rgba(0,0,0,0.05); max-width: min(80%, 380px); min-width: 140px;"
-             class="rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs space-y-1 ${data.is_self ? 'rounded-tr-xs' : 'rounded-tl-xs'} relative ${highlightClass}">
-            
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="font-bold text-[11px] ${data.is_self ? 'text-teal-950' : 'text-slate-800'} truncate">
-                        ${escapeChatHtml(data.sender_name)}
-                    </span>
-                    <span style="background-color: ${liveBadgeStyle.bg}; color: ${liveBadgeStyle.text}; border: 1px solid ${liveBadgeStyle.border};"
-                          class="px-1.5 py-0.5 rounded-full text-[8.5px] font-bold tracking-wide shrink-0 leading-none shadow-2xs">
-                        ${escapeChatHtml(data.sender_badge || 'Petugas')}
-                    </span>
-                </div>
-
-                <div class="relative shrink-0">
-                    <button type="button"
-                            onclick="toggleMessageMenu(${data.id}, event)"
-                            class="w-6 h-6 rounded-md text-slate-500 hover:text-slate-800 hover:bg-black/5 flex items-center justify-center transition cursor-pointer active:scale-95"
-                            title="Pilihan pesan">
-                        <svg class="w-4 h-4 text-slate-600 hover:text-slate-900" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/>
-                        </svg>
-                    </button>
-                    <div id="msg-dropdown-${data.id}"
-                         style="bottom: calc(100% + 6px); top: auto; right: 0;"
-                         class="msg-action-dropdown hidden absolute right-0 w-52 sm:w-56 rounded-2xl bg-white backdrop-blur-md shadow-[0_12px_36px_rgba(15,23,42,0.16)] p-1.5 z-50 select-none divide-y divide-slate-100 border-0">
-                        <div class="space-y-0.5">
-                            <button type="button" onclick="copyMessageText(${data.id})" class="group/item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-semibold text-slate-700 hover:bg-teal-50/70 hover:text-teal-900 transition-all duration-150 cursor-pointer text-left">
-                                <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
                                 </span>
-... [truncated for diff preview]
+                                <span>Salin</span>
+                            </button>
+                            <button type="button" onclick="openMessageInfo(${data.id})" class="group/item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-semibold text-slate-700 hover:bg-teal-50/70 hover:text-teal-900 transition-all duration-150 cursor-pointer text-left">
+                                <span class="w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 16v-4m0-4h.01"/></svg>
+                                </span>
+                                <span>Info Pesan</span>
+                            </button>
+                            <button type="button" onclick="saveToDocumentation(${data.id})" class="group/item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-semibold text-slate-700 hover:bg-teal-50/70 hover:text-teal-900 transition-all duration-150 cursor-pointer text-left">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                                </span>
+                                <span class="truncate">Simpan Dokumentasi</span>
+                            </button>
+                            <button type="button" onclick="replyToMessage(${data.id})" class="group/item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-semibold text-slate-700 hover:bg-teal-50/70 hover:text-teal-900 transition-all duration-150 cursor-pointer text-left">
+                                <span class="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2m-15-7l4-4m-4 4l4 4"/></svg>
+                                </span>
+                                <span>Balas</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            ${replyBox}
+            ${resolvedCleanMessage ? `<p id="chron-text-${data.id}" class="text-slate-800 leading-snug whitespace-pre-line text-[11.5px] font-normal">${formatChatMessageHtml(resolvedCleanMessage)}</p>` : ''}
+            ${photoBox}
+            ${videoBox}
+            ${locBox}
+
+            <div class="flex justify-end items-center gap-1 text-[9.5px] text-slate-400 font-mono pt-0.5 select-none leading-none">
+                <span>${escapeChatHtml(data.time_str || '')}</span>
+                ${data.is_self ? `
+                    <span title="${data.is_read ? 'Dibaca' : 'Terkirim'}"
+                          class="status-indicator inline-flex items-center ${data.is_read ? 'text-[#53bdeb]' : 'text-slate-400'} ml-0.5"
+                          data-status="${data.is_read ? 'read' : 'sent'}">
+                        <svg class="w-3.5 h-3 ${data.is_read ? 'text-[#53bdeb]' : 'text-slate-400'}" viewBox="0 0 16 11" fill="none">
+                            <path d="M11 1.5L4.5 8L1.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M14.5 1.5L8 8L6.5 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                ` : ''}
+            </div>
+        </div>
+    `;
+
+    row.innerHTML = data.is_self ? (bubbleBox + avatarBox) : (avatarBox + bubbleBox);
+
+    const wasNearBottom = isChatNearBottom(scrollBox, 80);
+    ensureChatDateDivider(data.created_at || null);
+    stream.appendChild(row);
+
+    // Auto scroll down smoothly when user is already near bottom or sent the message themselves
+    if (scrollBox) {
+        if (wasNearBottom || data.is_self) {
+            scrollBox.scrollTop = scrollBox.scrollHeight;
+        } else {
+            const btn = document.getElementById('btn-scroll-to-bottom');
+            const newBadge = document.getElementById('new-msg-badge');
+            if (btn) {
+                btn.style.display = 'inline-flex';
+            }
+            if (newBadge) {
+                newBadge.classList.remove('hidden');
+            }
+        }
+    }
+}
+</script>
+@endpush
+@endsection
