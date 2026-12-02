@@ -60,11 +60,6 @@ class OvertimeService
             throw new Exception('Batas lembur per hari maksimal adalah 12 jam (720 menit).');
         }
 
-        // Retroactive limit: max 3 days in the past
-        if (Carbon::parse($date)->lessThan(Carbon::now()->subDays(3)->startOfDay())) {
-            throw new Exception('Pengajuan lembur retroaktif dibatasi maksimal 3 hari ke belakang.');
-        }
-
         // Overlapping check (§8.2)
         $hasOverlap = Lembur::query()
             ->where('user_id', $user->id)
