@@ -1016,27 +1016,27 @@
                             return { status: 'ok', box: b };
                         };
 
-                        let res = evalList(await faceapi.detectAllFaces(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.24 })));
+                        let res = evalList(await faceapi.detectAllFaces(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 256, scoreThreshold: 0.18 })));
                         if (res) return res;
 
                         const meanLum = this.estimateFrameLuminance(source);
-                        if (meanLum < 105) {
+                        if (meanLum < 115) {
                             const boosted = this.createLowLightCanvas(source, meanLum);
                             if (boosted) {
-                                res = evalList(await faceapi.detectAllFaces(boosted, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.16 })));
+                                res = evalList(await faceapi.detectAllFaces(boosted, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.12 })));
                                 if (res) return res;
 
-                                res = evalList(await faceapi.detectAllFaces(boosted, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.13 })));
+                                res = evalList(await faceapi.detectAllFaces(boosted, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.10 })));
                                 if (res) return res;
                             }
                         }
 
-                        res = evalList(await faceapi.detectAllFaces(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.18 })));
+                        res = evalList(await faceapi.detectAllFaces(source, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.13 })));
                         if (res) return res;
 
                         const softBoost = this.createLowLightCanvas(source, Math.min(72, meanLum));
                         if (softBoost) {
-                            res = evalList(await faceapi.detectAllFaces(softBoost, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.13 })));
+                            res = evalList(await faceapi.detectAllFaces(softBoost, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.10 })));
                             if (res) return res;
                         }
 
@@ -1147,8 +1147,8 @@
 
                     const meanLum = this.estimateFrameLuminance(video);
                     const isLowLight = meanLum < 88;
-                    const baseThresh = meanLum < 95 ? 0.20 : 0.26;
-                    const baseOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 192, scoreThreshold: baseThresh });
+                    const baseThresh = meanLum < 100 ? 0.14 : 0.18;
+                    const baseOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: baseThresh });
 
                     let rawDetections = allowMulti
                         ? await faceapi.detectAllFaces(video, baseOpts)
@@ -1159,31 +1159,29 @@
                         return { detections: rawDetections, meanLum, isLowLight };
                     }
 
-                    // Jika gelap/redup atau kamera kurang jelas, jalankan ulang di frame hasil pencerahan gamma
-                    if (meanLum < 110) {
-                        const scanCanvas = this.createLowLightCanvas(video, Math.min(meanLum, 80), 320, true);
-                        if (scanCanvas) {
-                            const boostOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.16 });
-                            let boosted = allowMulti
-                                ? await faceapi.detectAllFaces(scanCanvas, boostOpts)
-                                : await faceapi.detectSingleFace(scanCanvas, boostOpts);
-                            boosted = allowMulti ? (boosted || []) : (boosted ? [boosted] : []);
+                    // Jika belum terdeteksi (gelap, redup, atau backlight), jalankan ulang di frame hasil pencerahan gamma
+                    const scanCanvas = this.createLowLightCanvas(video, Math.min(meanLum, 78), 320, true);
+                    if (scanCanvas) {
+                        const boostOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 256, scoreThreshold: 0.12 });
+                        let boosted = allowMulti
+                            ? await faceapi.detectAllFaces(scanCanvas, boostOpts)
+                            : await faceapi.detectSingleFace(scanCanvas, boostOpts);
+                        boosted = allowMulti ? (boosted || []) : (boosted ? [boosted] : []);
 
-                            if (boosted.length > 0) {
-                                const scaleX = vw / scanCanvas.width;
-                                const scaleY = vh / scanCanvas.height;
-                                const rescaled = boosted.map((item) => {
-                                    const b = item.detection ? item.detection.box : item.box;
-                                    const box = new faceapi.Box({
-                                        x: b.x * scaleX,
-                                        y: b.y * scaleY,
-                                        width: b.width * scaleX,
-                                        height: b.height * scaleY,
-                                    });
-                                    return { box, detection: { box } };
+                        if (boosted.length > 0) {
+                            const scaleX = vw / scanCanvas.width;
+                            const scaleY = vh / scanCanvas.height;
+                            const rescaled = boosted.map((item) => {
+                                const b = item.detection ? item.detection.box : item.box;
+                                const box = new faceapi.Box({
+                                    x: b.x * scaleX,
+                                    y: b.y * scaleY,
+                                    width: b.width * scaleX,
+                                    height: b.height * scaleY,
                                 });
-                                return { detections: rescaled, meanLum, isLowLight };
-                            }
+                                return { box, detection: { box } };
+                            });
+                            return { detections: rescaled, meanLum, isLowLight };
                         }
                     }
 
