@@ -482,6 +482,61 @@
         </div>
     </div>
 
+    @php
+        $multiCustomers = ($tiket->kategori_tiket === 'BROADBAND' && is_array($tiket->customer_snapshot ?? null) && !empty($tiket->customer_snapshot['multi_customers']))
+            ? $tiket->customer_snapshot['multi_customers']
+            : [];
+    @endphp
+    @if(count($multiCustomers) > 1)
+    <!-- ========================================================================= -->
+    <!-- 2B. DAFTAR PELANGGAN BROADBAND TERDAMPAK -->
+    <!-- ========================================================================= -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50/90 via-teal-50/20 to-slate-50/90 border-b border-slate-100">
+            <div class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded-lg bg-teal-500/10 text-[#0D9488] flex items-center justify-center shrink-0 border border-teal-500/20">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </div>
+                <h3 class="text-xs font-heading font-extrabold text-slate-800 uppercase tracking-wider">
+                    Daftar Pelanggan Terdampak ({{ count($multiCustomers) }} Pelanggan)
+                </h3>
+            </div>
+        </div>
+        <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+            @foreach($multiCustomers as $mcIdx => $mc)
+            <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-5 h-5 rounded-md bg-[#0D9488] text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">{{ $mcIdx + 1 }}</span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-800 truncate">{{ $mc['customer_name'] ?? '-' }}</span>
+                    </div>
+                    @if(!empty($mc['customer_id']))
+                    <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-teal-50 text-[#0D9488] border border-teal-200/70 shrink-0">
+                        {{ $mc['customer_id'] }}
+                    </span>
+                    @endif
+                </div>
+                <div class="text-[11px] text-slate-600 space-y-0.5">
+                    @if(!empty($mc['customer_phone']))
+                    <p><span class="text-slate-400 font-semibold">WA/Telp:</span> {{ $mc['customer_phone'] }}</p>
+                    @endif
+                    @if(!empty($mc['customer_odp']) || !empty($mc['customer_olt']))
+                    <p>
+                        @if(!empty($mc['customer_odp']))<span class="text-slate-400 font-semibold">ODP:</span> {{ $mc['customer_odp'] }}@endif
+                        @if(!empty($mc['customer_odp']) && !empty($mc['customer_olt'])) &bull; @endif
+                        @if(!empty($mc['customer_olt']))<span class="text-slate-400 font-semibold">OLT:</span> {{ $mc['customer_olt'] }}@endif
+                    </p>
+                    @endif
+                    @if(!empty($mc['customer_address']))
+                    <p><span class="text-slate-400 font-semibold">Alamat:</span> {{ $mc['customer_address'] }}</p>
+                    @endif
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
     <!-- ========================================================================= -->
     <!-- 3. DESKRIPSI GANGGUAN & CATATAN AWAL -->
     <!-- ========================================================================= -->

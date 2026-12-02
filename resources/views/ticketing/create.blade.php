@@ -235,134 +235,173 @@
                 <!-- SECTION: FIELDS FOR MAINTENANCE BROADBAND -->
                 <!-- ========================================================= -->
                 <div x-show="category === 'broadband'" class="space-y-4" style="display: none;">
-                    <!-- IMS Live Search Field -->
-                    <div class="p-4 rounded-2xl bg-teal-50/60 border border-teal-200/80 space-y-2 relative">
-                        <div class="flex items-center justify-between">
-                            <label class="text-xs font-extrabold text-[#0D9488] uppercase tracking-wider flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-[#0D9488]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                                <span>Pencarian Data Pelanggan IMS (Otomatis)</span>
-                            </label>
-                            <span class="text-[10px] text-teal-700 font-semibold bg-teal-100/80 px-2 py-0.5 rounded-full">Auto-fill No. Internet / WhatsApp / ODP</span>
-                        </div>
-                        <div class="relative">
-                            <input type="text"
-                                   x-model="imsSearchQuery"
-                                   @input.debounce.350ms="searchIms()"
-                                   placeholder="Ketik Nomor Internet (contoh: 1010222), Nama Pelanggan, atau No WhatsApp..."
-                                   class="w-full text-xs sm:text-sm rounded-xl border border-teal-300 bg-white focus:border-[#0D9488] focus:ring-[#0D9488] px-3.5 py-2.5 text-slate-800 transition pr-10 shadow-xs">
-                            <div class="absolute right-3 top-3 text-slate-400" x-show="isSearchingIms">
-                                <svg class="animate-spin w-4 h-4 text-teal-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <!-- Hidden primary fields for backward compatibility -->
+                    <input type="hidden" name="customer_id" :value="customers[0]?.cid || ''">
+                    <input type="hidden" name="customer_name" :value="customers[0]?.name || ''">
+                    <input type="hidden" name="customer_phone" :value="customers[0]?.phone || ''">
+                    <input type="hidden" name="customer_odp" :value="customers[0]?.odp || ''">
+                    <input type="hidden" name="customer_olt" :value="customers[0]?.olt || ''">
+                    <input type="hidden" name="customer_address" :value="customers[0]?.address || ''">
+
+                    <datalist id="available-odp-list">
+                        @foreach($availableOdps ?? [] as $odpItem)
+                            <option value="{{ $odpItem }}"></option>
+                        @endforeach
+                    </datalist>
+                    <datalist id="available-olt-list">
+                        @foreach($availableOlts ?? [] as $oltItem)
+                            <option value="{{ $oltItem }}"></option>
+                        @endforeach
+                    </datalist>
+
+                    <template x-for="(cust, idx) in customers" :key="idx">
+                        <div class="p-4 rounded-2xl border border-slate-200/90 bg-slate-50/40 space-y-4 relative">
+                            <!-- Card Header when > 1 customer or always clean -->
+                            <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-lg bg-[#0D9488] text-white text-xs font-extrabold flex items-center justify-center" x-text="idx + 1"></span>
+                                    <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wider" x-text="'Pelanggan #' + (idx + 1)"></span>
+                                    <span x-show="idx === 0 && customers.length > 1" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">Utama</span>
+                                </div>
+                                <button type="button"
+                                        x-show="customers.length > 1"
+                                        @click="removeCustomer(idx)"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    <span>Hapus</span>
+                                </button>
+                            </div>
+
+                            <!-- IMS Live Search Field -->
+                            <div class="p-3.5 rounded-2xl bg-teal-50/60 border border-teal-200/80 space-y-2 relative">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <label class="text-xs font-extrabold text-[#0D9488] uppercase tracking-wider flex items-center gap-1.5">
+                                        <svg class="w-4 h-4 text-[#0D9488]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                        <span>Pencarian Data Pelanggan IMS (Otomatis)</span>
+                                    </label>
+                                    <span class="text-[10px] text-teal-700 font-semibold bg-teal-100/80 px-2 py-0.5 rounded-full">Auto-fill No. Internet / WhatsApp / ODP</span>
+                                </div>
+                                <div class="relative">
+                                    <input type="text"
+                                           x-model="cust.imsQuery"
+                                           @input.debounce.350ms="searchIms(idx)"
+                                           placeholder="Ketik Nomor Internet (contoh: 1010222), Nama Pelanggan, atau No WhatsApp..."
+                                           class="w-full text-xs sm:text-sm rounded-xl border border-teal-300 bg-white focus:border-[#0D9488] focus:ring-[#0D9488] px-3.5 py-2.5 text-slate-800 transition pr-10 shadow-xs">
+                                    <div class="absolute right-3 top-3 text-slate-400" x-show="cust.isSearching">
+                                        <svg class="animate-spin w-4 h-4 text-teal-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    </div>
+                                </div>
+
+                                <!-- Dropdown Search Results -->
+                                <div x-show="cust.imsResults.length > 0"
+                                     @click.outside="cust.imsResults = []"
+                                     class="absolute left-0 right-0 top-full mt-1 bg-white rounded-2xl border border-slate-200 shadow-xl z-30 max-h-56 overflow-y-auto divide-y divide-slate-100">
+                                    <template x-for="item in cust.imsResults" :key="item.nomor_internet || item.cid || item.id">
+                                        <button type="button"
+                                                @click="selectCustomer(idx, item)"
+                                                class="w-full px-4 py-2.5 text-left hover:bg-teal-50/80 transition flex items-center justify-between group">
+                                            <div>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="font-bold text-xs sm:text-sm text-slate-800" x-text="item.name"></span>
+                                                    <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 group-hover:bg-teal-100 group-hover:text-teal-800" x-text="'No. Internet: ' + (item.nomor_internet || item.cid)"></span>
+                                                </div>
+                                                <p class="text-[11px] text-slate-400 mt-0.5" x-text="(item.phone ? 'WA: ' + item.phone : '') + (item.odp ? ' • ODP: ' + item.odp : '') + (item.olt ? ' • OLT: ' + item.olt : '') + (item.address ? ' • ' + item.address : '')"></p>
+                                            </div>
+                                            <span class="text-xs font-bold text-teal-600 opacity-0 group-hover:opacity-100 transition">Pilih &rarr;</span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- Nomor Internet & Nama Pelanggan -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                        Nomor Internet
+                                    </label>
+                                    <input type="text"
+                                           :name="'customers[' + idx + '][customer_id]'"
+                                           x-model="cust.cid"
+                                           placeholder="Contoh: 1010222 (Nomor Internet Pelanggan)"
+                                           class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                        Nama Pelanggan
+                                    </label>
+                                    <input type="text"
+                                           :name="'customers[' + idx + '][customer_name]'"
+                                           x-model="cust.name"
+                                           :required="category === 'broadband'"
+                                           placeholder="Nama lengkap pelanggan"
+                                           class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
+                                </div>
+                            </div>
+
+                            <!-- No WhatsApp & ODP -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                        No WhatsApp / Telepon
+                                    </label>
+                                    <input type="text"
+                                           :name="'customers[' + idx + '][customer_phone]'"
+                                           x-model="cust.phone"
+                                           :required="category === 'broadband'"
+                                           placeholder="08123456789"
+                                           class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                        ODP / Lokasi FAT
+                                    </label>
+                                    <input type="text"
+                                           :name="'customers[' + idx + '][customer_odp]'"
+                                           x-model="cust.odp"
+                                           list="available-odp-list"
+                                           placeholder="Contoh: ODP-SRE-04/12"
+                                           class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
+                                </div>
+                            </div>
+
+                            <!-- POP / OLT & Alamat Pelanggan -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                        POP / OLT / Hub
+                                    </label>
+                                    <input type="text"
+                                           :name="'customers[' + idx + '][customer_olt]'"
+                                           x-model="cust.olt"
+                                           list="available-olt-list"
+                                           placeholder="Contoh: OLT-ZTE-SOREANG-01"
+                                           class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                        Alamat Pelanggan
+                                    </label>
+                                    <input type="text"
+                                           :name="'customers[' + idx + '][customer_address]'"
+                                           x-model="cust.address"
+                                           placeholder="Jalan, No Rumah, RT/RW, Kelurahan"
+                                           class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
+                                </div>
                             </div>
                         </div>
+                    </template>
 
-                        <!-- Dropdown Search Results -->
-                        <div x-show="imsResults.length > 0"
-                             @click.outside="imsResults = []"
-                             class="absolute left-0 right-0 top-full mt-1 bg-white rounded-2xl border border-slate-200 shadow-xl z-30 max-h-56 overflow-y-auto divide-y divide-slate-100">
-                            <template x-for="item in imsResults" :key="item.nomor_internet || item.cid || item.id">
-                                <button type="button"
-                                        @click="selectCustomer(item)"
-                                        class="w-full px-4 py-2.5 text-left hover:bg-teal-50/80 transition flex items-center justify-between group">
-                                    <div>
-                                        <div class="flex items-center gap-2">
-                                            <span class="font-bold text-xs sm:text-sm text-slate-800" x-text="item.name"></span>
-                                            <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 group-hover:bg-teal-100 group-hover:text-teal-800" x-text="'No. Internet: ' + (item.nomor_internet || item.cid)"></span>
-                                        </div>
-                                        <p class="text-[11px] text-slate-400 mt-0.5" x-text="(item.phone ? 'WA: ' + item.phone : '') + (item.odp ? ' • ODP: ' + item.odp : '') + (item.olt ? ' • OLT: ' + item.olt : '') + (item.address ? ' • ' + item.address : '')"></p>
-                                    </div>
-                                    <span class="text-xs font-bold text-teal-600 opacity-0 group-hover:opacity-100 transition">Pilih &rarr;</span>
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-
-                    <!-- Nomor Internet & Nama Pelanggan -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                Nomor Internet
-                            </label>
-                            <input type="text"
-                                   name="customer_id"
-                                   x-model="customerCid"
-                                   placeholder="Contoh: 1010222 (Nomor Internet Pelanggan)"
-                                   class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                Nama Pelanggan
-                            </label>
-                            <input type="text"
-                                   name="customer_name"
-                                   x-model="customerName"
-                                   :required="category === 'broadband'"
-                                   placeholder="Nama lengkap pelanggan"
-                                   class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
-                        </div>
-                    </div>
-
-                    <!-- No WhatsApp & ODP -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                No WhatsApp / Telepon
-                            </label>
-                            <input type="text"
-                                   name="customer_phone"
-                                   x-model="customerPhone"
-                                   :required="category === 'broadband'"
-                                   placeholder="08123456789"
-                                   class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                ODP / Lokasi FAT
-                            </label>
-                            <input type="text"
-                                   name="customer_odp"
-                                   x-model="customerOdp"
-                                   list="available-odp-list"
-                                   placeholder="Contoh: ODP-SRE-04/12"
-                                   class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
-                            <datalist id="available-odp-list">
-                                @foreach($availableOdps ?? [] as $odpItem)
-                                    <option value="{{ $odpItem }}"></option>
-                                @endforeach
-                            </datalist>
-                        </div>
-                    </div>
-
-                    <!-- POP / OLT & Alamat Pelanggan -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                POP / OLT / Hub
-                            </label>
-                            <input type="text"
-                                   name="customer_olt"
-                                   x-model="customerOlt"
-                                   list="available-olt-list"
-                                   placeholder="Contoh: OLT-ZTE-SOREANG-01"
-                                   class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
-                            <datalist id="available-olt-list">
-                                @foreach($availableOlts ?? [] as $oltItem)
-                                    <option value="{{ $oltItem }}"></option>
-                                @endforeach
-                            </datalist>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                Alamat Pelanggan
-                            </label>
-                            <input type="text"
-                                   name="customer_address"
-                                   x-model="customerAddress"
-                                   placeholder="Jalan, No Rumah, RT/RW, Kelurahan"
-                                   class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
-                        </div>
+                    <!-- Tombol Tambah Pelanggan -->
+                    <div class="flex justify-end">
+                        <button type="button"
+                                @click="addCustomer()"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-[#0D9488] bg-teal-50 hover:bg-teal-100 border border-teal-300/80 shadow-2xs transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            <span>Tambah Pelanggan</span>
+                        </button>
                     </div>
                 </div>
 
@@ -803,7 +842,7 @@
                         <div class="flex items-center justify-between border-b border-white/5 pb-2">
                             <span class="text-slate-400 font-medium">Segment / Target:</span>
                             <span class="font-semibold text-[#5eead4] truncate max-w-[160px] text-right"
-                                  x-text="category === 'backbone' ? (segment || '-') : (customerName || '-')">
+                                  x-text="category === 'backbone' ? (segment || '-') : broadbandTargetPreview">
                             </span>
                         </div>
                         <div class="flex items-center justify-between">
@@ -928,18 +967,26 @@ function openTicketForm(config) {
         tanggalOpen: localWibStr,
         notes: '',
 
-        // Broadband specific
-        customerCid: '',
-        customerName: '',
-        customerPhone: '',
-        customerOdp: '',
-        customerOlt: '',
-        customerAddress: '',
+        // Broadband specific (multi-pelanggan)
+        customers: [
+            { cid: '', name: '', phone: '', odp: '', olt: '', address: '', imsQuery: '', imsResults: [], isSearching: false }
+        ],
 
-        // IMS search
-        imsSearchQuery: '',
-        imsResults: [],
-        isSearchingIms: false,
+        get broadbandTargetPreview() {
+            const first = (this.customers[0]?.name || '').trim();
+            if (!first) return '-';
+            return this.customers.length > 1 ? `${first} (+${this.customers.length - 1} lainnya)` : first;
+        },
+
+        addCustomer() {
+            this.customers.push({ cid: '', name: '', phone: '', odp: '', olt: '', address: '', imsQuery: '', imsResults: [], isSearching: false });
+        },
+
+        removeCustomer(idx) {
+            if (this.customers.length > 1) {
+                this.customers.splice(idx, 1);
+            }
+        },
 
         // File uploads
         isDragging: false,
@@ -1021,38 +1068,42 @@ function openTicketForm(config) {
             }
         },
 
-        async searchIms() {
-            const q = this.imsSearchQuery.trim();
+        async searchIms(idx = 0) {
+            const cust = this.customers[idx];
+            if (!cust) return;
+            const q = (cust.imsQuery || '').trim();
             if (q.length < 2) {
-                this.imsResults = [];
+                cust.imsResults = [];
                 return;
             }
-            this.isSearchingIms = true;
+            cust.isSearching = true;
             try {
                 const res = await fetch(`${this.imsSearchUrl}?q=${encodeURIComponent(q)}`);
                 const data = await res.json();
                 if (data && data.customers) {
-                    this.imsResults = data.customers;
+                    cust.imsResults = data.customers;
                 } else {
-                    this.imsResults = [];
+                    cust.imsResults = [];
                 }
             } catch (err) {
                 console.warn('IMS search error:', err);
-                this.imsResults = [];
+                cust.imsResults = [];
             } finally {
-                this.isSearchingIms = false;
+                cust.isSearching = false;
             }
         },
 
-        selectCustomer(item) {
-            this.customerCid = item.nomor_internet || item.cid || '';
-            this.customerName = item.name || '';
-            this.customerPhone = item.phone || '';
-            this.customerOdp = item.odp || '';
-            this.customerOlt = item.olt || '';
-            this.customerAddress = item.address || '';
-            this.imsResults = [];
-            this.imsSearchQuery = item.name ? `${item.name} (${item.nomor_internet || item.cid || ''})` : (item.nomor_internet || item.cid || '');
+        selectCustomer(idx, item) {
+            const cust = this.customers[idx];
+            if (!cust) return;
+            cust.cid = item.nomor_internet || item.cid || '';
+            cust.name = item.name || '';
+            cust.phone = item.phone || '';
+            cust.odp = item.odp || '';
+            cust.olt = item.olt || '';
+            cust.address = item.address || '';
+            cust.imsResults = [];
+            cust.imsQuery = item.name ? `${item.name} (${item.nomor_internet || item.cid || ''})` : (item.nomor_internet || item.cid || '');
         },
 
         handleFileSelect(e) {

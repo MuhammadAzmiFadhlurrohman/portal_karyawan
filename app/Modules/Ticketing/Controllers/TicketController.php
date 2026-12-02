@@ -428,9 +428,16 @@ class TicketController extends Controller
         }
 
         $validated = $request->validate([
+            'customers' => ['nullable', 'array', 'min:1'],
+            'customers.*.customer_id' => ['nullable', 'string', 'max:50'],
+            'customers.*.customer_name' => ['required_with:customers', 'string', 'max:150'],
+            'customers.*.customer_phone' => ['required_with:customers', 'string', 'max:30'],
+            'customers.*.customer_address' => ['nullable', 'string'],
+            'customers.*.customer_odp' => ['nullable', 'string', 'max:100'],
+            'customers.*.customer_olt' => ['nullable', 'string', 'max:100'],
             'customer_id' => ['nullable', 'string', 'max:50'],
-            'customer_name' => ['required', 'string', 'max:150'],
-            'customer_phone' => ['required', 'string', 'max:30'],
+            'customer_name' => ['required_without:customers', 'nullable', 'string', 'max:150'],
+            'customer_phone' => ['required_without:customers', 'nullable', 'string', 'max:30'],
             'customer_address' => ['nullable', 'string'],
             'customer_odp' => ['nullable', 'string', 'max:100'],
             'customer_olt' => ['nullable', 'string', 'max:100'],
@@ -453,24 +460,66 @@ class TicketController extends Controller
             return back()->withInput()->withErrors(['lead_id' => 'Pilih Leader Teknisi (PIC) terlebih dahulu karena Anda memilih penugasan langsung oleh NOC.']);
         }
 
-        $priority = $validated['priority'] ?? 'P2';
-        $cid = $validated['customer_id'] ?? null;
-        $snapshot = null;
-        $isValidated = true;
+        $rawCustomers = ! empty($validated['customers']) && is_array($validated['customers'])
+            ? array_values($validated['customers'])
+            : [[
+                'customer_id' => $validated['customer_id'] ?? null,
+                'customer_name' => $validated['customer_name'] ?? '',
+                'customer_phone' => $validated['customer_phone'] ?? '',
+                'customer_address' => $validated['customer_address'] ?? null,
+                'customer_odp' => $validated['customer_odp'] ?? null,
+                'customer_olt' => $validated['customer_olt'] ?? null,
+            ]];
 
-        if ($cid) {
-            $imsResult = $this->imsService->getCustomerByCid($cid);
-            if ($imsResult['available'] && $imsResult['customer']) {
-                $snapshot = $imsResult['customer'];
-                $isValidated = true;
-            } else {
-                // IMS service unavailable or customer not found -> Fallback (AC-11)
-                $isValidated = false;
+        $customersData = [];
+        $primarySnapshot = null;
+        $isValidated = false;
+
+        foreach ($rawCustomers as $idx => $cItem) {
+            $cCid = isset($cItem['customer_id']) ? trim((string) $cItem['customer_id']) : null;
+            if ($cCid === '') {
+                $cCid = null;
             }
-        } else {
-            // Manual entry without IMS CID
-            $isValidated = false;
+            $cSnapshot = null;
+            $cValidated = false;
+            if ($cCid) {
+                $imsResult = $this->imsService->getCustomerByCid($cCid);
+                if ($imsResult['available'] && $imsResult['customer']) {
+                    $cSnapshot = $imsResult['customer'];
+                    $cValidated = true;
+                }
+            }
+            if ($idx === 0) {
+                $primarySnapshot = $cSnapshot;
+                $isValidated = $cValidated;
+            }
+            $customersData[] = [
+                'customer_id' => $cCid,
+                'customer_name' => trim((string) ($cItem['customer_name'] ?? '')),
+                'customer_phone' => trim((string) ($cItem['customer_phone'] ?? '')),
+                'customer_address' => isset($cItem['customer_address']) ? trim((string) $cItem['customer_address']) : null,
+                'customer_odp' => isset($cItem['customer_odp']) ? trim((string) $cItem['customer_odp']) : null,
+                'customer_olt' => isset($cItem['customer_olt']) ? trim((string) $cItem['customer_olt']) : null,
+                'is_ims_validated' => $cValidated,
+                'snapshot' => $cSnapshot,
+            ];
         }
+
+        $primaryCustomer = $customersData[0];
+        $cid = $primaryCustomer['customer_id'];
+        $extraCount = count($customersData) - 1;
+        $displayCustomerName = $extraCount > 0
+            ? mb_substr($primaryCustomer['customer_name'], 0, 130) . " (+{$extraCount} lainnya)"
+            : $primaryCustomer['customer_name'];
+
+        $snapshot = $extraCount > 0
+            ? [
+                'multi_customers' => $customersData,
+                'primary' => $primarySnapshot,
+            ]
+            : $primarySnapshot;
+
+        $priority = $validated['priority'] ?? 'P2';
 
         // Duplicate active check (§7.1)
         $existingActive = null;
@@ -505,11 +554,11 @@ class TicketController extends Controller
             'status' => 'OPEN',
             'sla_target_minutes' => $slaMinutes,
             'customer_id' => $cid,
-            'customer_name' => $validated['customer_name'],
-            'customer_phone' => $validated['customer_phone'],
-            'customer_address' => $validated['customer_address'] ?? null,
-            'customer_odp' => $validated['customer_odp'] ?? null,
-            'customer_olt' => $validated['customer_olt'] ?? null,
+            'customer_name' => $displayCustomerName,
+            'customer_phone' => $primaryCustomer['customer_phone'],
+            'customer_address' => $primaryCustomer['customer_address'],
+            'customer_odp' => $primaryCustomer['customer_odp'],
+            'customer_olt' => $primaryCustomer['customer_olt'],
             'customer_snapshot' => $snapshot,
             'is_ims_validated' => $isValidated,
             'problem_temuan' => $validated['notes'] ?? null,
@@ -561,7 +610,7 @@ class TicketController extends Controller
                     userIds: $assignedUserIds,
                     eventType: 'tiket',
                     title: 'Penugasan Tiket Baru',
-                    body: "Tiket [{$noTiket}] {$validated['customer_name']} telah ditugaskan kepada Anda oleh {$user->name}.",
+                    body: "Tiket [{$noTiket}] {$displayCustomerName} telah ditugaskan kepada Anda oleh {$user->name}.",
                     deepLink: route('tickets.show', $tiket->id),
                     extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-dispatch-' . $tiket->id]
                 );
@@ -581,7 +630,7 @@ class TicketController extends Controller
                         userIds: $dispatcherIds,
                         eventType: 'tiket',
                         title: "Tiket Broadband Baru [{$noTiket}]",
-                        body: "{$user->name} membuka tiket Broadband ({$priority}): {$validated['customer_name']}. Silakan tugaskan teknisi lapangan.",
+                        body: "{$user->name} membuka tiket Broadband ({$priority}): {$displayCustomerName}. Silakan tugaskan teknisi lapangan.",
                         deepLink: route('tickets.show', $tiket->id),
                         extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-new-' . $tiket->id]
                     );
