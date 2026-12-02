@@ -323,7 +323,7 @@ class PortalHubController extends Controller
                 $actionItems[] = [
                     'key' => 'approve_pengajuan',
                     'title' => 'Persetujuan Pengajuan',
-                    'desc' => "{$cnt} pengajuan kasbon / pembelian menunggu persetujuan Anda.",
+                    'desc' => "{$cnt} pengajuan dana / barang menunggu persetujuan Anda.",
                     'count' => $cnt,
                     'url' => route('gomsn.pengajuan.approvals', $pengajuanParams) . $pengajuanHash,
                     'cta' => 'Tinjau & Setujui',

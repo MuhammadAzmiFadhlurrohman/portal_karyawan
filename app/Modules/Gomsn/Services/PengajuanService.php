@@ -525,7 +525,7 @@ class PengajuanService
                     userIds: $pengajuan->user_id,
                     eventType: 'pengajuan',
                     title: 'Pengajuan Anda Disetujui Atasan',
-                    body: "Pengajuan {$pengajuan->nomor_pengajuan} disetujui oleh {$approver->name} dan diteruskan ke Finance.",
+                    body: "Pengajuan {$pengajuan->jenis} ({$pengajuan->keperluan}) {$pengajuan->nomor_pengajuan} disetujui oleh {$approver->name} dan diteruskan ke Finance.",
                     deepLink: route('gomsn.pengajuan.show', $pengajuan->id),
                     extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-atasan-approved-' . $pengajuan->id]
                 );
@@ -599,7 +599,7 @@ class PengajuanService
                     userIds: $pengajuan->user_id,
                     eventType: 'pengajuan',
                     title: 'Pengajuan Disetujui Direksi',
-                    body: "Pengajuan {$pengajuan->nomor_pengajuan} telah disetujui Direksi ({$approver->name}) dan siap dicairkan.",
+                    body: "Pengajuan {$pengajuan->jenis} ({$pengajuan->keperluan}) {$pengajuan->nomor_pengajuan} telah disetujui Direksi ({$approver->name}) dan siap dicairkan.",
                     deepLink: route('gomsn.pengajuan.show', $pengajuan->id),
                     extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-exec-approved-' . $pengajuan->id]
                 );
@@ -747,7 +747,7 @@ class PengajuanService
                     userIds: $pengajuan->user_id,
                     eventType: 'pengajuan',
                     title: 'Dana Pengajuan Telah Dicairkan',
-                    body: "Pengajuan {$pengajuan->nomor_pengajuan} senilai Rp " . number_format($pengajuan->nominal_total, 0, ',', '.') . " telah dicairkan oleh Finance.",
+                    body: "Pengajuan {$pengajuan->jenis} ({$pengajuan->keperluan}) {$pengajuan->nomor_pengajuan} senilai Rp " . number_format($pengajuan->nominal_total, 0, ',', '.') . " telah dicairkan oleh Finance.",
                     deepLink: route('gomsn.pengajuan.show', $pengajuan->id),
                     extraData: ['reference_id' => $pengajuan->id, 'tag' => 'pengajuan-disbursed-' . $pengajuan->id]
                 );
