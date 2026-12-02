@@ -121,8 +121,9 @@
                     <button type="button" 
                             @click.stop="bottomSheetOpen = false" 
                             aria-label="Tutup Menu"
-                            class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/90 hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer shadow-2xs">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                            style="width: 40px; height: 40px;"
+                            class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/90 hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer shadow-2xs shrink-0">
+                        <svg class="w-5 h-5" style="width: 20px; height: 20px;" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
                     </button>
