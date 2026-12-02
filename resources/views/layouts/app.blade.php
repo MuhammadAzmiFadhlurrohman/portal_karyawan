@@ -1731,7 +1731,7 @@
                 <svg class="w-[22px] h-[22px] transition-colors" 
                      :class="isActive('presensi') ? 'text-[#0f766e]' : 'text-[#115e59] group-hover:text-[#042f2e]'"
                      fill="none" stroke="currentColor" :stroke-width="isActive('presensi') ? '2.2' : '1.9'" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M4 16v2a2 2 0 002 2h2M16 20h2a2 2 0 002-2v-2M9 9.5v1.5M15 9.5v1.5M9.5 14.5a3.5 3.5 0 005 0"/>
                 </svg>
                 <span class="text-[11px] tracking-tight mt-0.5 leading-none transition-colors"
                       :class="isActive('presensi') ? 'font-black text-[#0f766e]' : 'font-semibold text-slate-700 group-hover:text-slate-900'">
