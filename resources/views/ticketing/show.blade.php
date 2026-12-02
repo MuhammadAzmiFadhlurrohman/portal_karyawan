@@ -3325,23 +3325,34 @@ function dispatchTeamModal() {
             </button>
         </div>
 
-        <form method="POST" action="{{ route('tickets.stop-clock.store', $tiket) }}" class="p-6 space-y-4 text-xs">
+        <form method="POST" action="{{ route('tickets.stop-clock.store', $tiket) }}" enctype="multipart/form-data" class="p-6 space-y-4 text-xs"
+              x-data="{ scReason: 'IZIN_AKSES', get needsEvidence() { return ['IZIN_AKSES', 'PIHAK_KETIGA_PLN', 'PERMINTAAN_PELANGGAN'].includes(this.scReason); } }">
             @csrf
             <div>
                 <label class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wider text-[10px]">Alasan Stop Clock *</label>
-                <select name="reason" required class="w-full text-xs rounded-xl border border-slate-300 p-2.5">
-                    <option value="PERIZINAN">Terkendala Perizinan Kawasan / Site</option>
-                    <option value="AKSES_SITE">Akses Site Terkunci / Menunggu Kunci</option>
-                    <option value="PLN_PADAM">PLN Padam / Menunggu Genset</option>
-                    <option value="CUACA_BURUK">Cuaca Buruk / Hujan Deras Petir</option>
+                <select name="reason" x-model="scReason" required class="w-full text-xs rounded-xl border border-slate-300 p-2.5">
+                    <option value="IZIN_AKSES">Terkendala Izin Akses / Site</option>
+                    <option value="PIHAK_KETIGA_PLN">Pihak Ketiga / PLN Padam</option>
+                    <option value="CUACA_EKSTRIM">Cuaca Ekstrim / Hujan Deras Petir</option>
+                    <option value="MENUNGGU_MATERIAL">Menunggu Material / Perangkat</option>
+                    <option value="PERMINTAAN_PELANGGAN">Permintaan Pelanggan (Reschedule)</option>
                     <option value="FORCE_MAJEURE">Force Majeure (Bencana Alam / Insiden)</option>
-                    <option value="LAINNYA">Lainnya</option>
                 </select>
             </div>
 
             <div>
-                <label class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wider text-[10px]">Keterangan Tambahan</label>
-                <textarea name="notes" rows="2" placeholder="Detail kondisi di lapangan..." class="w-full text-xs rounded-xl border border-slate-300 p-2.5"></textarea>
+                <label class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wider text-[10px]">Keterangan Detail *</label>
+                <textarea name="reason_detail" rows="2" required placeholder="Detail kondisi di lapangan..." class="w-full text-xs rounded-xl border border-slate-300 p-2.5"></textarea>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wider text-[10px]">
+                    Lampiran Bukti (Foto / Surat / Dokumen)
+                    <span x-show="needsEvidence" class="text-rose-600">* Wajib</span>
+                    <span x-show="!needsEvidence" class="text-slate-400 font-normal">(Opsional)</span>
+                </label>
+                <input type="file" name="evidence" accept=".jpg,.jpeg,.png,.pdf" :required="needsEvidence"
+                       class="w-full text-xs rounded-xl border border-slate-300 p-2 bg-slate-50 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100">
             </div>
 
             <div class="flex justify-end gap-2 pt-2 border-t">
