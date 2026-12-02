@@ -282,7 +282,7 @@ class TicketController extends Controller
             'notes' => ['nullable', 'string'],
             'parent_ticket_id' => ['nullable', 'exists:tiket,id'],
             'photos' => ['nullable', 'array'],
-            'photos.*' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:12288'],
+            'photos.*' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf,mp4,mov,webm,avi,mkv,3gp', 'max:51200'],
             'dispatch_mode' => ['nullable', 'string', 'in:atasan,noc'],
             'lead_id' => ['nullable', 'exists:users,id'],
             'member_ids' => ['nullable', 'array'],
@@ -345,16 +345,19 @@ class TicketController extends Controller
             'created_at' => $now,
         ]);
 
-        // Store photos into ticket chronologies if uploaded
+        // Store photos/videos into ticket chronologies if uploaded
         if ($request->hasFile('photos')) {
             foreach ($request->file('photos') as $photo) {
                 if ($photo && $photo->isValid()) {
-                    $path = $photo->store('tickets/evidence', 'private');
+                    $isVideo = str_starts_with((string) $photo->getMimeType(), 'video/')
+                        || in_array(strtolower($photo->getClientOriginalExtension()), ['mp4', 'mov', 'webm', 'avi', 'mkv', '3gp'], true);
+                    $path = $photo->store($isVideo ? 'tickets/videos' : 'tickets/evidence', 'private');
                     $tiket->chronologies()->create([
                         'user_id' => $user->id,
                         'category' => 'INVESTIGASI',
-                        'message' => 'Foto bukti awal open tiket: ' . ($validated['notes'] ?? 'Kondisi gangguan awal'),
-                        'photo_path' => $path,
+                        'message' => ($isVideo ? 'Video bukti awal open tiket: ' : 'Foto bukti awal open tiket: ') . ($validated['notes'] ?? 'Kondisi gangguan awal'),
+                        'photo_path' => $isVideo ? null : $path,
+                        'video_path' => $isVideo ? $path : null,
                         'created_at' => $now,
                     ]);
                 }
@@ -449,7 +452,7 @@ class TicketController extends Controller
             'parent_ticket_id' => ['nullable', 'exists:tiket,id'],
             'is_manual_fallback' => ['nullable', 'boolean'],
             'photos' => ['nullable', 'array'],
-            'photos.*' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:12288'],
+            'photos.*' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf,mp4,mov,webm,avi,mkv,3gp', 'max:51200'],
             'dispatch_mode' => ['nullable', 'string', 'in:atasan,noc'],
             'lead_id' => ['nullable', 'exists:users,id'],
             'member_ids' => ['nullable', 'array'],
@@ -575,16 +578,19 @@ class TicketController extends Controller
             'created_at' => $now,
         ]);
 
-        // Store photos into ticket chronologies if uploaded
+        // Store photos/videos into ticket chronologies if uploaded
         if ($request->hasFile('photos')) {
             foreach ($request->file('photos') as $photo) {
                 if ($photo && $photo->isValid()) {
-                    $path = $photo->store('tickets/evidence', 'private');
+                    $isVideo = str_starts_with((string) $photo->getMimeType(), 'video/')
+                        || in_array(strtolower($photo->getClientOriginalExtension()), ['mp4', 'mov', 'webm', 'avi', 'mkv', '3gp'], true);
+                    $path = $photo->store($isVideo ? 'tickets/videos' : 'tickets/evidence', 'private');
                     $tiket->chronologies()->create([
                         'user_id' => $user->id,
                         'category' => 'INVESTIGASI',
-                        'message' => 'Foto bukti awal open tiket: ' . ($validated['notes'] ?? 'Kondisi gangguan pelanggan'),
-                        'photo_path' => $path,
+                        'message' => ($isVideo ? 'Video bukti awal open tiket: ' : 'Foto bukti awal open tiket: ') . ($validated['notes'] ?? 'Kondisi gangguan pelanggan'),
+                        'photo_path' => $isVideo ? null : $path,
+                        'video_path' => $isVideo ? $path : null,
                         'created_at' => $now,
                     ]);
                 }

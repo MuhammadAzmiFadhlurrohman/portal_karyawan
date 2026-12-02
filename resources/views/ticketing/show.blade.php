@@ -2832,17 +2832,31 @@
             </div>
 
             @php
-                $photos = $tiket->chronologies->whereNotNull('photo_path');
+                $photos = $tiket->chronologies->filter(fn ($c) => !empty($c->photo_path) || !empty($c->video_path));
             @endphp
 
             @if($photos->isNotEmpty())
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                     @foreach($photos as $p)
                         @php
-                            $isPdf = str_ends_with(strtolower($p->photo_path), '.pdf');
-                            $fileUrl = $p->photo_url ?? asset('storage/' . $p->photo_path);
+                            $isVideoItem = !empty($p->video_path) && empty($p->photo_path);
+                            $isPdf = !$isVideoItem && str_ends_with(strtolower((string) $p->photo_path), '.pdf');
+                            $fileUrl = $isVideoItem
+                                ? ($p->video_url ?? asset('storage/' . $p->video_path))
+                                : ($p->photo_url ?? asset('storage/' . $p->photo_path));
                         @endphp
-                        @if($isPdf)
+                        @if($isVideoItem)
+                            <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 flex flex-col justify-between">
+                                <video controls class="w-full h-44 object-cover bg-black">
+                                    <source src="{{ $fileUrl }}">
+                                    Browser Anda tidak mendukung pemutaran video.
+                                </video>
+                                <div class="p-2.5 bg-white border-t border-slate-100">
+                                    <span class="font-bold text-[11px] text-slate-800 block truncate">{{ $p->user->name ?? 'User' }}</span>
+                                    <span class="text-[10px] text-slate-400 block">{{ $p->created_at->format('d M, H:i') }} &bull; Video</span>
+                                </div>
+                            </div>
+                        @elseif($isPdf)
                             <div class="rounded-2xl border border-rose-200 bg-rose-50/40 p-4 flex flex-col justify-between hover:shadow-md transition">
                                 <div class="flex items-center gap-3">
                                     <div class="w-12 h-12 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-xs">
