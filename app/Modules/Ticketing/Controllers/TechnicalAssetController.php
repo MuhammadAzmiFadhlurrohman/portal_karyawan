@@ -8,7 +8,10 @@ use App\Models\CoreManeuver;
 use App\Models\JointClosure;
 use App\Models\RepairPoint;
 use App\Models\Tiket;
+use App\Models\User;
+use App\Modules\Ticketing\Services\RepairPointProximityService;
 use App\Modules\Ticketing\Services\TechnicalAssetService;
+use App\Services\FcmService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +22,7 @@ class TechnicalAssetController extends Controller
 {
     public function __construct(
         protected TechnicalAssetService $assetService,
+        protected RepairPointProximityService $proximityService,
     ) {}
 
     /**
@@ -85,11 +89,23 @@ class TechnicalAssetController extends Controller
             'jenis_kerusakan' => $validated['jenis_kerusakan'] ?? null,
         ]);
 
-        if ($request->wantsJson()) {
-            return response()->json(['success' => true, 'message' => 'Titik perbaikan berhasil dicatat.', 'repair_point' => $point]);
+        $nearbyAlerts = $this->checkAndNotifyNearbyRepairPoint($tiket, $point, $request->user());
+        $msg = 'Titik perbaikan berhasil dicatat.';
+        if (! empty($nearbyAlerts)) {
+            $nearest = $nearbyAlerts[0];
+            $msg .= " Peringatan: Terdeteksi " . count($nearbyAlerts) . " riwayat gangguan sebelumnya di sekitar titik ini (terdekat: {$nearest['no_tiket']}, jarak ±{$nearest['distance_meters']}m).";
         }
 
-        return redirect()->route('tickets.show', $tiket)->with('success', 'Titik perbaikan berhasil dicatat.');
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'repair_point' => $point,
+                'nearby_alerts' => $nearbyAlerts,
+            ]);
+        }
+
+        return redirect()->route('tickets.show', $tiket)->with('success', $msg);
     }
 
     /**
@@ -146,6 +162,7 @@ class TechnicalAssetController extends Controller
                 'jenis_kerusakan' => 'Joint Closure (' . ($validated['penempatan_fisik'] ?? 'POLE') . ')',
             ]);
             $repairPointId = $point->id;
+            $this->checkAndNotifyNearbyRepairPoint($tiket, $point, $request->user());
         }
 
         $closure = JointClosure::query()->create([
@@ -349,5 +366,62 @@ class TechnicalAssetController extends Controller
         }
 
         return redirect()->route('tickets.show', $tiket)->with('success', 'Manuver core berhasil dicatat (' . count($createdManeuvers) . ' sambungan).');
+    }
+
+    /**
+     * Check nearby historical repair points and notify technicians & supervisors if found.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function checkAndNotifyNearbyRepairPoint(Tiket $tiket, RepairPoint $point, User $actor): array
+    {
+        if ($point->latitude === null || $point->longitude === null) {
+            return [];
+        }
+
+        $nearby = $this->proximityService->findNearbyHistoricalPoints(
+            (float) $point->latitude,
+            (float) $point->longitude,
+            (int) $tiket->id
+        );
+
+        if ($nearby->isEmpty()) {
+            return [];
+        }
+
+        $nearest = $nearby->first();
+        $count = $nearby->count();
+        $pointName = $point->nama_titik ?: 'Titik Perbaikan';
+
+        try {
+            $tiket->chronologies()->create([
+                'user_id' => $actor->id,
+                'category' => 'INVESTIGASI',
+                'message' => "Peringatan Titik Rawan: Di sekitar '{$pointName}' (radius <= " . RepairPointProximityService::DEFAULT_RADIUS_METERS . "m) pernah terjadi {$count} gangguan sebelumnya. Terdekat: {$nearest['no_tiket']} ({$nearest['tanggal']}, jarak ±{$nearest['distance_meters']}m).",
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable) {}
+
+        try {
+            $assigneeIds = $tiket->assignees()->pluck('users.id')->toArray();
+            $supervisorIds = User::role(['atasan_teknik', 'atasan_umum', 'manager_teknisi'])->pluck('id')->toArray();
+            $notifyIds = array_values(array_unique(array_merge($assigneeIds, $supervisorIds)));
+
+            if (! empty($notifyIds)) {
+                app(FcmService::class)->sendToUsers(
+                    userIds: $notifyIds,
+                    eventType: 'tiket',
+                    title: "Titik Gangguan Berulang [{$tiket->no_tiket}]",
+                    body: "Lokasi '{$pointName}' berjarak ±{$nearest['distance_meters']}m dari titik gangguan sebelumnya ({$nearest['no_tiket']} - {$nearest['tanggal']}).",
+                    deepLink: route('tickets.show', $tiket->id),
+                    extraData: [
+                        'reference_id' => $tiket->id,
+                        'tag' => 'tiket-hotspot-' . $tiket->id . '-' . $point->id,
+                    ]
+                );
+            }
+        } catch (\Throwable) {}
+
+        return $nearby->all();
     }
 }

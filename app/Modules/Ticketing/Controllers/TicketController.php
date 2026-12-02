@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\FcmService;
 use App\Modules\Ticketing\Services\ChronologyService;
 use App\Modules\Ticketing\Services\ImsIntegrationService;
+use App\Modules\Ticketing\Services\RepairPointProximityService;
 use App\Modules\Ticketing\Services\TicketDispatchService;
 use App\Modules\Ticketing\Services\TicketSequenceService;
 use App\Modules\Ticketing\Services\TicketStateMachine;
@@ -36,6 +37,7 @@ class TicketController extends Controller
         protected TicketDispatchService $dispatchService,
         protected ChronologyService $chronologyService,
         protected TechnicalAssetService $assetService,
+        protected RepairPointProximityService $proximityService,
     ) {}
 
     /**
@@ -208,6 +210,7 @@ class TicketController extends Controller
         $technicians = $this->getActiveTechnicians();
         $materials = MasterMaterial::query()->where('is_active', true)->get();
         $prerequisites = $this->assetService->checkClosingPrerequisites($tiket);
+        $nearbyRepairAlerts = $this->proximityService->findNearbyForTicket($tiket);
 
         $segments = [
             'BDG-SRE-01 (Soreang - Banjaran)',
@@ -223,7 +226,7 @@ class TicketController extends Controller
             'SW Core Dayeuhkolot - SW Distribusi',
         ];
 
-        return view('ticketing.show', compact('tiket', 'intervalStatus', 'technicians', 'materials', 'prerequisites', 'segments'));
+        return view('ticketing.show', compact('tiket', 'intervalStatus', 'technicians', 'materials', 'prerequisites', 'segments', 'nearbyRepairAlerts'));
     }
 
     /**
