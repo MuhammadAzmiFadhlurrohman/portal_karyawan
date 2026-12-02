@@ -836,7 +836,7 @@
                     $navCanApproveKoreksi = $navUser && ! $navIsHrdOnly && ! $navIsCeo && ($navUser->can('attendance.correction.approve') || $navUser->hasRole(['atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi', 'super_admin', 'admin']));
                     $navIsAtasan = $navUser && ! $navIsCeo && ($navCanApprovePengajuan || $navUser->can('gomsn.lembur.approve'));
                     $navIsFinance = $navUser && ($navUser->hasRole(['finance', 'admin', 'super_admin']) || $navUser->can('gomsn.pengajuan.approve_finance'));
-                    $navCachedData = \Illuminate\Support\Facades\Cache::remember('nav_summary_user_' . ($navUser?->id ?? 0), 20, function () use ($navUser, $navCanApprovePengajuan, $navIsAtasan, $navCanApproveKoreksi, $isHrdRole, $navIsFinance) {
+                    $navCachedData = \Illuminate\Support\Facades\Cache::remember('nav_summary_v2_user_' . ($navUser?->id ?? 0), 20, function () use ($navUser, $navCanApprovePengajuan, $navIsAtasan, $navCanApproveKoreksi, $isHrdRole, $navIsFinance) {
                         $pendingAtasan = 0;
                         if ($navCanApprovePengajuan) {
                             $navQ = \App\Models\Pengajuan::where('status', 'menunggu_atasan')->where('user_id', '!=', $navUser->id);
@@ -848,7 +848,11 @@
 
                         $pendingFinance = 0;
                         if ($navIsFinance) {
-                            $pendingFinance = \App\Models\Pengajuan::where('status', 'disetujui_atasan')->count();
+                            $pendingFinance = \App\Models\Pengajuan::where('status', 'menunggu_finance')
+                                ->whereDoesntHave('approvals', function ($qa) {
+                                    $qa->where('stage', 'atasan')->where('action', 'rejected');
+                                })
+                                ->count();
                         }
 
                         $pendingLembur = 0;
@@ -1003,7 +1007,11 @@
                                 <span>{{ $navIsCeo ? 'Monitoring Pengajuan' : ($navCanApprovePengajuan ? 'Pengajuan Saya' : 'Pengajuan') }}</span>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                @if (request()->routeIs('gomsn.pengajuan.index') || request()->routeIs('gomsn.pengajuan.create'))
+                                @if ($navIsFinance && ! $navCanApprovePengajuan && $navPendingFinanceCount > 0)
+                                <span id="nav-badge-finance-pengajuan" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400 text-slate-900 shadow-xs">
+                                    {{ $navPendingFinanceCount }}
+                                </span>
+                                @elseif (request()->routeIs('gomsn.pengajuan.index') || request()->routeIs('gomsn.pengajuan.create'))
                                 <span class="w-2 h-2 rounded-full bg-white shadow-xs"></span>
                                 @endif
                             </div>
@@ -1689,7 +1697,7 @@
         }
 
         $mobilePengajuanUrl = $navIsCeo ? route('gomsn.pengajuan.index', ['tab' => 'all']) : ($navCanApprovePengajuan ? route('gomsn.pengajuan.approvals') : route('gomsn.pengajuan.index'));
-        $mobilePengajuanBadge = $navIsCeo ? 0 : ($navCanApprovePengajuan ? ($navPendingAtasanCount ?? 0) : 0);
+        $mobilePengajuanBadge = $navIsCeo ? 0 : ($navCanApprovePengajuan ? ($navPendingAtasanCount ?? 0) : ($navIsFinance ? ($navPendingFinanceCount ?? 0) : 0));
     @endphp
 
     <div class="md:hidden fixed bottom-3 inset-x-3 sm:inset-x-6 max-w-md mx-auto z-40 pointer-events-none pt-4"

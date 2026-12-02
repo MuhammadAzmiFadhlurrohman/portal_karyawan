@@ -335,14 +335,22 @@ class PortalHubController extends Controller
 
         $isFinance = $user->hasRole(['finance', 'admin', 'super_admin']) || $user->can('gomsn.pengajuan.approve_finance');
         if ($isFinance) {
-            $pendingFinanceIds = \App\Models\Pengajuan::where('status', 'disetujui_atasan')->latest('id')->pluck('id');
+            $pendingFinanceIds = \App\Models\Pengajuan::where('status', 'menunggu_finance')
+                ->whereDoesntHave('approvals', function ($qa) {
+                    $qa->where('stage', 'atasan')->where('action', 'rejected');
+                })
+                ->latest('id')
+                ->pluck('id');
             $cntFinance = $pendingFinanceIds->count();
             if ($cntFinance > 0) {
                 $financeParams = [
-                    'status' => 'disetujui_atasan',
+                    'status' => 'menunggu_finance',
                     'month' => 'all',
                     'year' => 'all',
                 ];
+                if ($user->hasRole(['super_admin', 'admin'])) {
+                    $financeParams['tab'] = 'all';
+                }
                 $financeHash = '';
                 if ($cntFinance === 1) {
                     $firstId = $pendingFinanceIds->first();
