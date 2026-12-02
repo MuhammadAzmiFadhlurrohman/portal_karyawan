@@ -561,8 +561,12 @@ class OvertimeController extends Controller
                 }
             } catch (\Throwable) {}
 
-            return redirect()->route('gomsn.overtime.index')
-                ->with('success', "Pengajuan lembur {$lembur->nomor_lembur} berhasil diajukan.");
+            $successMsg = $lembur->status === 'approved_atasan'
+                ? "Pengajuan lembur {$lembur->nomor_lembur} berhasil diajukan dan otomatis diteruskan ke Finance."
+                : "Pengajuan lembur {$lembur->nomor_lembur} berhasil diajukan.";
+
+            return redirect()->route('gomsn.overtime.index', $user->hasRole('hrd') ? ['view_mode' => 'saya'] : [])
+                ->with('success', $successMsg);
         } catch (Exception $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

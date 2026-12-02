@@ -7,6 +7,8 @@ use App\Models\AttendanceCorrection;
 use App\Models\Leave;
 use App\Models\LeaveBalance;
 use App\Models\Lembur;
+use App\Models\Pengajuan;
+use App\Models\PengajuanApproval;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -282,5 +284,103 @@ class AdminSubmissionManagementTest extends TestCase
         $this->assertSame(12, $balance->remaining_days);
         $this->assertSame(0, Attendance::where('user_id', $karyawan->id)->where('status', 'cuti')->count());
         $this->assertSoftDeleted('leaves', ['id' => $leave->id]);
+    }
+
+    public function test_hrd_pengajuan_and_lembur_bypass_atasan_directly_to_finance(): void
+    {
+        $hrd = User::factory()->create(['division' => 'HRD']);
+        $hrd->assignRole('hrd');
+
+        $finance = User::factory()->create(['division' => 'Finance']);
+        $finance->assignRole('finance');
+
+        $atasan = User::factory()->create(['division' => 'Teknik']);
+        $atasan->assignRole('atasan');
+
+        $karyawan = User::factory()->create(['division' => 'Teknik']);
+        $karyawan->assignRole('karyawan');
+
+        // 1. HRD create page hides Atasan dropdown and shows direct-to-Finance banner
+        $createPage = $this->actingAs($hrd)->get(route('gomsn.pengajuan.create'));
+        $createPage->assertOk();
+        $createPage->assertSee('Langsung Diteruskan ke Finance');
+        $createPage->assertDontSee('Pilih Atasan Penyetuju');
+
+        // 2. HRD submits Pengajuan -> automatically status 'menunggu_finance' without atasan_id
+        $storeResp = $this->actingAs($hrd)->post(route('gomsn.pengajuan.store'), [
+            'jenis' => 'DANA',
+            'keterangan' => 'Pembelian perlengkapan onboarding karyawan baru',
+            'items' => [
+                [
+                    'keperluan_dana' => 'Lainnya',
+                    'keperluan_lainnya' => 'ATK Onboarding',
+                    'jumlah' => 2,
+                    'harga_satuan' => 150000,
+                ],
+            ],
+        ]);
+        $storeResp->assertSessionHasNoErrors();
+        $storeResp->assertRedirect(route('gomsn.pengajuan.index'));
+
+        $hrdPengajuan = Pengajuan::query()->where('user_id', $hrd->id)->latest('id')->firstOrFail();
+        $this->assertSame('menunggu_finance', $hrdPengajuan->status);
+        $this->assertSame('finance', $hrdPengajuan->current_approver_stage);
+        $this->assertTrue(
+            PengajuanApproval::query()
+                ->where('pengajuan_id', $hrdPengajuan->id)
+                ->where('stage', 'atasan')
+                ->where('action', 'approved')
+                ->exists()
+        );
+
+        // Finance immediately sees HRD's submission in their queue
+        $financeList = $this->actingAs($finance)->get(route('gomsn.pengajuan.index'));
+        $financeList->assertOk();
+        $financeList->assertSee($hrdPengajuan->nomor_pengajuan);
+
+        // Regular employee still routes to Atasan first
+        $empStore = $this->actingAs($karyawan)->post(route('gomsn.pengajuan.store'), [
+            'jenis' => 'DANA',
+            'keterangan' => 'BBM Operasional Lapangan',
+            'atasan_id' => $atasan->id,
+            'items' => [
+                [
+                    'keperluan_dana' => 'Bensin Motor',
+                    'jumlah' => 1,
+                    'harga_satuan' => 50000,
+                ],
+            ],
+        ]);
+        $empStore->assertSessionHasNoErrors();
+        $empPengajuan = Pengajuan::query()->where('user_id', $karyawan->id)->latest('id')->firstOrFail();
+        $this->assertSame('menunggu_atasan', $empPengajuan->status);
+
+        // 3. HRD submits Overtime -> automatically status 'approved_atasan' for Finance payment
+        $today = Carbon::now('Asia/Jakarta')->toDateString();
+        Attendance::query()->create([
+            'user_id' => $hrd->id,
+            'date' => $today,
+            'status' => 'present',
+            'source' => 'face',
+            'clock_in_at' => Carbon::now('Asia/Jakarta')->setTime(8, 0),
+        ]);
+
+        $lemburResp = $this->actingAs($hrd)->post(route('gomsn.overtime.store'), [
+            'tanggal' => $today,
+            'jenis_lembur' => 'Lembur Hari Kerja',
+            'jam_mulai' => '17:30',
+            'jam_selesai' => '19:30',
+            'alasan' => 'Rekap payroll akhir bulan',
+        ]);
+        $lemburResp->assertSessionHasNoErrors();
+
+        $hrdLembur = Lembur::query()->where('user_id', $hrd->id)->latest('id')->firstOrFail();
+        $this->assertSame('approved_atasan', $hrdLembur->status);
+        $this->assertNull($hrdLembur->atasan_id);
+        $this->assertSame($hrd->id, $hrdLembur->approver_id);
+
+        $financeLembur = $this->actingAs($finance)->get(route('gomsn.overtime.index'));
+        $financeLembur->assertOk();
+        $financeLembur->assertSee($hrdLembur->nomor_lembur);
     }
 }

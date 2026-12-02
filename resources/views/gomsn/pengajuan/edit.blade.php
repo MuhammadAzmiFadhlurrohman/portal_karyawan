@@ -496,16 +496,16 @@
                                       class="w-full text-sm rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white py-3 px-3.5 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 text-slate-800 placeholder-slate-400 transition">{{ old('keterangan', $pengajuan->keperluan) }}</textarea>
                         </div>
 
-                        <!-- Pilih Atasan / Info Pengajuan Mandiri -->
-                        @if (! empty($isAtasan))
+                        <!-- Pilih Atasan / Info Pengajuan Langsung ke Finance -->
+                        @if (! empty($directToFinance) || ! empty($isAtasan))
                         <div class="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/80 flex items-start gap-3">
                             <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             </div>
                             <div>
-                                <span class="text-sm font-bold text-teal-950 block">Pengajuan Mandiri Atasan</span>
+                                <span class="text-sm font-bold text-teal-950 block">Langsung Diteruskan ke Finance</span>
                                 <p class="text-xs text-teal-800 mt-0.5 leading-relaxed">
-                                    Sebagai Atasan, permohonan ini otomatis langsung diteruskan ke <strong>Bagian Finance</strong> tanpa melalui persetujuan atasan lain.
+                                    Sebagai {{ ! empty($isAtasan) ? 'Atasan' : 'HRD' }}, permohonan ini otomatis langsung diteruskan ke <strong>Bagian Finance</strong> tanpa melalui persetujuan atasan lain.
                                 </p>
                             </div>
                         </div>

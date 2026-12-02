@@ -41,6 +41,21 @@ class PengajuanController extends Controller
     }
 
     /**
+     * Check if requester skips Atasan approval and forwards directly to Finance.
+     * Includes Atasan/Managers and HRD.
+     */
+    public function shouldSubmitDirectToFinance(?\App\Models\User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $this->isAtasanUser($user)
+            || $user->hasRole('hrd')
+            || str_contains(strtolower((string) ($user->division ?? '')), 'hrd');
+    }
+
+    /**
      * Check if user has Finance privileges.
      */
     public function isFinanceUser(?\App\Models\User $user): bool
@@ -485,6 +500,7 @@ class PengajuanController extends Controller
         }
 
         $isAtasan = $this->isAtasanUser($user);
+        $directToFinance = $this->shouldSubmitDirectToFinance($user);
         $hasOverdue = $this->pengajuanService->hasOverdueRealization($user);
         $materials = MasterMaterial::where('is_active', true)->orderBy('nama')->get();
         
@@ -506,7 +522,7 @@ class PengajuanController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('gomsn.pengajuan.create', compact('hasOverdue', 'materials', 'atasans', 'employees', 'isAtasan'));
+        return view('gomsn.pengajuan.create', compact('hasOverdue', 'materials', 'atasans', 'employees', 'isAtasan', 'directToFinance'));
     }
 
     /**
@@ -561,8 +577,8 @@ class PengajuanController extends Controller
             ->first();
 
         if ($recentDuplicate) {
-            $isAtasan = $this->isAtasanUser($user);
-            $dupMsg = $isAtasan
+            $directToFinance = $this->shouldSubmitDirectToFinance($user);
+            $dupMsg = $directToFinance
                 ? "Pengajuan {$recentDuplicate->nomor_pengajuan} ({$recentDuplicate->jenis}) berhasil dibuat dan otomatis langsung diteruskan ke Finance."
                 : "Pengajuan {$recentDuplicate->nomor_pengajuan} ({$recentDuplicate->jenis}) berhasil diajukan ke Atasan.";
 
@@ -584,11 +600,11 @@ class PengajuanController extends Controller
                 items: $normalizedItems
             );
 
-            // If user is Atasan, automatically submitted directly to Finance (tidak ke atasan lain)
-            $isAtasan = $this->isAtasanUser($request->user());
+            // If user is Atasan or HRD, automatically submitted directly to Finance (tidak ke atasan lain)
+            $directToFinance = $this->shouldSubmitDirectToFinance($request->user());
             try {
-                $this->pengajuanService->submitPengajuan($pengajuan, $request->user(), directToFinance: $isAtasan);
-                $successMsg = $isAtasan
+                $this->pengajuanService->submitPengajuan($pengajuan, $request->user(), directToFinance: $directToFinance);
+                $successMsg = $directToFinance
                     ? "Pengajuan {$pengajuan->nomor_pengajuan} ({$pengajuan->jenis}) berhasil dibuat dan otomatis langsung diteruskan ke Finance."
                     : "Pengajuan {$pengajuan->nomor_pengajuan} ({$pengajuan->jenis}) berhasil diajukan ke Atasan.";
                 return redirect()->route('gomsn.pengajuan.index')->with('success', $successMsg);
@@ -665,6 +681,9 @@ class PengajuanController extends Controller
         $isAtasan = $pengajuanOwner && $pengajuanOwner->id !== $user->id
             ? $this->isAtasanUser($pengajuanOwner)
             : (! $isAdminActor && $this->isAtasanUser($user));
+        $directToFinance = $pengajuanOwner && $pengajuanOwner->id !== $user->id
+            ? $this->shouldSubmitDirectToFinance($pengajuanOwner)
+            : (! $isAdminActor && $this->shouldSubmitDirectToFinance($user));
         $hasOverdue = $this->pengajuanService->hasOverdueRealization($user);
         $materials = MasterMaterial::where('is_active', true)->orderBy('nama')->get();
 
@@ -746,6 +765,7 @@ class PengajuanController extends Controller
             'atasans',
             'employees',
             'isAtasan',
+            'directToFinance',
             'isAdminActor',
             'stageStates',
             'initialItems'
@@ -958,11 +978,11 @@ class PengajuanController extends Controller
     public function submit(Request $request, Pengajuan $pengajuan): RedirectResponse
     {
         try {
-            $isAtasan = $this->isAtasanUser($request->user());
-            $this->pengajuanService->submitPengajuan($pengajuan, $request->user(), directToFinance: $isAtasan);
+            $directToFinance = $this->shouldSubmitDirectToFinance($request->user());
+            $this->pengajuanService->submitPengajuan($pengajuan, $request->user(), directToFinance: $directToFinance);
 
-            $msg = $isAtasan
-                ? 'Pengajuan mandiri Anda berhasil diteruskan langsung ke Finance.'
+            $msg = $directToFinance
+                ? 'Pengajuan Anda berhasil diteruskan langsung ke Finance.'
                 : 'Pengajuan berhasil diajukan ke Atasan.';
 
             return redirect()->route('gomsn.pengajuan.show', $pengajuan)->with('success', $msg);

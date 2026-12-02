@@ -85,7 +85,8 @@ class OvertimeService
 
         $nomor = 'LBR-'.Carbon::now()->format('Ymd').'-'.strtoupper(bin2hex(random_bytes(2)));
 
-        $targetAtasan = $this->resolveSupervisorForUser($user);
+        $isHrdRequester = $user->hasRole('hrd') || str_contains(strtolower((string) ($user->division ?? '')), 'hrd');
+        $targetAtasan = $isHrdRequester ? null : $this->resolveSupervisorForUser($user);
 
         $lembur = Lembur::query()->create([
             'nomor_lembur' => $nomor,
@@ -97,20 +98,42 @@ class OvertimeService
             'jam_selesai' => $end,
             'durasi_menit' => $durasiMenit,
             'alasan' => $alasan,
-            'status' => 'pending',
+            'status' => $isHrdRequester ? 'approved_atasan' : 'pending',
+            'approver_id' => $isHrdRequester ? $user->id : null,
+            'approved_at' => $isHrdRequester ? Carbon::now() : null,
         ]);
 
         AuditLogger::record(
             action: 'lembur.create',
             auditable: $lembur,
-            newValues: ['nomor' => $nomor, 'durasi_menit' => $durasiMenit, 'atasan_id' => $targetAtasan?->id],
-            reason: "Pengajuan lembur dibuat oleh {$user->name} untuk atasan " . ($targetAtasan?->name ?? 'Divisi'),
+            newValues: ['nomor' => $nomor, 'durasi_menit' => $durasiMenit, 'atasan_id' => $targetAtasan?->id, 'status' => $lembur->status],
+            reason: $isHrdRequester
+                ? "Pengajuan lembur HRD dibuat oleh {$user->name} dan otomatis diteruskan ke Finance"
+                : "Pengajuan lembur dibuat oleh {$user->name} untuk atasan " . ($targetAtasan?->name ?? 'Divisi'),
             actorId: $user->id
         );
 
         try {
-            if ($targetAtasan?->id) {
-                $tanggalFmt = $lembur->tanggal ? Carbon::parse($lembur->tanggal)->translatedFormat('d F Y') : date('d/m/Y');
+            $tanggalFmt = $lembur->tanggal ? Carbon::parse($lembur->tanggal)->translatedFormat('d F Y') : date('d/m/Y');
+            if ($isHrdRequester) {
+                $financeIds = User::query()
+                    ->where('is_active', true)
+                    ->where('id', '!=', $user->id)
+                    ->whereHas('roles', fn ($q) => $q->whereIn('name', ['finance', 'super_admin']))
+                    ->pluck('id')
+                    ->toArray();
+
+                if (! empty($financeIds)) {
+                    app(\App\Services\FcmService::class)->sendToUsers(
+                        userIds: $financeIds,
+                        eventType: 'lembur',
+                        title: 'Lembur HRD Siap Diproses Finance',
+                        body: "{$user->name} mengajukan lembur ({$lembur->nomor_lembur}) untuk tanggal {$tanggalFmt} dan langsung diteruskan ke Finance.",
+                        deepLink: route('gomsn.overtime.index', ['user_id' => $user->id]),
+                        extraData: ['reference_id' => $lembur->id, 'tag' => 'lembur-hrd-finance-' . $lembur->id]
+                    );
+                }
+            } elseif ($targetAtasan?->id) {
                 app(\App\Services\FcmService::class)->sendToUsers(
                     userIds: $targetAtasan->id,
                     eventType: 'lembur',

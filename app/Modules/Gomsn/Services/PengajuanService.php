@@ -404,6 +404,10 @@ class PengajuanService
         }
 
         if ($directToFinance) {
+            $roleLabel = ($user->hasRole('hrd') || str_contains(strtolower((string) ($user->division ?? '')), 'hrd'))
+                ? 'HRD'
+                : 'Atasan';
+
             if ($pengajuan->requires_executive_approval) {
                 $pengajuan->status = 'menunggu_executive';
                 $pengajuan->current_approver_stage = 'executive';
@@ -418,7 +422,7 @@ class PengajuanService
                 'stage' => 'atasan',
                 'approver_id' => $user->id,
                 'action' => 'approved',
-                'notes' => 'Pengajuan mandiri atasan (otomatis langsung ke Finance)',
+                'notes' => "Pengajuan mandiri {$roleLabel} (otomatis langsung ke Finance)",
                 'created_at' => Carbon::now(),
             ]);
 
@@ -426,7 +430,7 @@ class PengajuanService
                 action: 'pengajuan.submit.direct_finance',
                 auditable: $pengajuan,
                 newValues: ['status' => $pengajuan->status],
-                reason: 'Pengajuan mandiri atasan otomatis diteruskan langsung ke Finance',
+                reason: "Pengajuan mandiri {$roleLabel} otomatis diteruskan langsung ke Finance",
                 actorId: $user->id
             );
 
