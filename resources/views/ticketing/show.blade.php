@@ -30,33 +30,51 @@
 
         // WA Maintenance Message Template
         $tglTiket = $tiket->tanggal_open ?? $tiket->created_at;
-        $waDate = $tglTiket ? \Carbon\Carbon::parse($tglTiket)->translatedFormat('d M Y') : date('d M Y');
+        $waDate = $tglTiket ? \Carbon\Carbon::parse($tglTiket)->translatedFormat('d M Y, H:i') . ' WIB' : date('d M Y, H:i') . ' WIB';
 
         if ($tiket->kategori_tiket === 'BACKBONE') {
-            $waStatusLabel = 'Status Segment Backbone :';
-            $waStatusValue = $tiket->backbone_segment ?: ($tiket->status_link_impact ?: '-');
+            $waTargetBlock = "*Segment Backbone :*\n" . ($tiket->backbone_segment ?: ($tiket->status_link_impact ?: '-'));
         } else {
-            $waStatusLabel = 'Status Customer Retail :';
-            $hasCid = !empty($tiket->customer_id) && !in_array(strtoupper(trim((string)$tiket->customer_id)), ['NON-CID', 'NON CID', '-']);
-            $cid = $hasCid ? ' ' . trim((string)$tiket->customer_id) : '';
-            $addr = !empty($tiket->customer_address) ? '/' . trim((string)$tiket->customer_address) : '';
-            $waStatusValue = trim(($tiket->customer_name ?? 'Pelanggan') . $cid . $addr);
-            if (empty($waStatusValue)) {
-                $waStatusValue = '-';
+            $waMulti = (is_array($tiket->customer_snapshot ?? null) && !empty($tiket->customer_snapshot['multi_customers']))
+                ? $tiket->customer_snapshot['multi_customers']
+                : [];
+            if (count($waMulti) > 1) {
+                $lines = ["*Customer Retail (" . count($waMulti) . " Pelanggan) :*"];
+                foreach ($waMulti as $wIdx => $wc) {
+                    $wName = trim((string) ($wc['customer_name'] ?? 'Pelanggan'));
+                    $wCidRaw = trim((string) ($wc['customer_id'] ?? ''));
+                    $wHasCid = $wCidRaw !== '' && !in_array(strtoupper($wCidRaw), ['NON-CID', 'NON CID', '-'], true);
+                    $wAddr = trim((string) ($wc['customer_address'] ?? ''));
+                    $line = ($wIdx + 1) . ". {$wName}" . ($wHasCid ? " ({$wCidRaw})" : '');
+                    if ($wAddr !== '') {
+                        $line .= "\n   Alamat: {$wAddr}";
+                    }
+                    $lines[] = $line;
+                }
+                $waTargetBlock = implode("\n", $lines);
+            } else {
+                $hasCid = !empty($tiket->customer_id) && !in_array(strtoupper(trim((string)$tiket->customer_id)), ['NON-CID', 'NON CID', '-']);
+                $cidText = $hasCid ? trim((string)$tiket->customer_id) : '-';
+                $addrText = !empty($tiket->customer_address) ? trim((string)$tiket->customer_address) : '-';
+                $odpText = !empty($tiket->customer_odp) ? trim((string)$tiket->customer_odp) : null;
+                $waTargetBlock = "*Customer Retail :*\n"
+                    . "• Nama : " . ($tiket->customer_name ?? 'Pelanggan') . "\n"
+                    . "• No. Internet : " . $cidText . "\n"
+                    . ($odpText ? "• ODP : " . $odpText . "\n" : '')
+                    . "• Alamat : " . $addrText;
             }
         }
 
         $waProblem = $tiket->problem_temuan ?: ($tiket->deskripsi_gangguan ?: '-');
         $waProblemClean = preg_replace('/^indikasi\s*[:\-]?\s*/i', '', trim((string)$waProblem));
-        $waIndikasi = 'Indikasi : ' . ($waProblemClean ?: '-');
+        $waIndikasi = "*Indikasi :* " . ($waProblemClean ?: '-');
 
-        $waFormatText = "-Open Tiket Maintenance-\n"
-            . "No Tiket: " . $tiket->no_tiket . "\n\n"
-            . $waStatusLabel . "\n"
-            . $waStatusValue . "\n\n"
+        $waFormatText = "*-Open Tiket Maintenance-*\n"
+            . "No Tiket : *" . $tiket->no_tiket . "*\n"
+            . "Tanggal : " . $waDate . "\n\n"
+            . $waTargetBlock . "\n\n"
             . $waIndikasi . "\n\n"
-            . $waDate . "\n"
-            . "Link Tiket: ";
+            . "*Link Tiket :*\n";
     @endphp
 
     <!-- ========================================================================= -->
@@ -5294,7 +5312,7 @@ function coreManeuverModal() {
 // Copy WA Ticket Format to Clipboard
 function copyWaTicketFormat() {
     const rawTemplate = @json($waFormatText);
-    const currentUrl = window.location.href.split('?')[0].split('#')[0];
+    const currentUrl = window.location.href.split('?')[0].split('#')[0] + '?source=pwa';
     const textToCopy = rawTemplate + currentUrl;
 
     const notifySuccess = () => {

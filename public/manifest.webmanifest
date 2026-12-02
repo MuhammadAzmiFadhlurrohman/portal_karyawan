@@ -6,6 +6,11 @@
     "start_url": "/?source=pwa",
     "scope": "/",
     "display": "standalone",
+    "handle_links": "preferred",
+    "capture_links": "existing-client-navigate",
+    "launch_handler": {
+        "client_mode": ["navigate-existing", "auto"]
+    },
     "background_color": "#ffffff",
     "theme_color": "#ffffff",
     "orientation": "portrait-primary",
