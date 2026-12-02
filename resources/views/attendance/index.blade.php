@@ -654,7 +654,8 @@
                                     x-show="clockInCameraActive"
                                     :disabled="isVerifying || clockInScreenDetected || clockInMultiFace"
                                     class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-md shadow-emerald-700/20 active:scale-[0.98] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-                                <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                                <svg x-show="!isVerifying" class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                                <svg x-show="isVerifying" x-cloak class="w-4.5 h-4.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
                                 <span x-text="isVerifying ? 'Mendeteksi...' : 'Ambil Foto Wajah'"></span>
                             </button>
                         </div>
@@ -1793,9 +1794,12 @@
                         return;
                     }
 
+                    this.isVerifying = true;
+
                     // 1. BEKUKAN FRAME SEKARANG JUGA (foto langsung "terambil")
                     const rawCanvas = this.snapshotCanvasFromVideo(video);
                     if (!rawCanvas) {
+                        this.isVerifying = false;
                         this.showAlert({
                             icon: 'warning',
                             title: 'Kamera Belum Siap',
@@ -1806,7 +1810,6 @@
                     }
                     const dataUrl = this.mirroredDataUrl(rawCanvas, 0.85);
                     this.clockInPhotoPreview = dataUrl;
-                    this.isVerifying = true;
 
                     const failAndResume = (cfg) => {
                         this.clockInPhotoPreview = null;
@@ -1889,9 +1892,8 @@
                     this.clockInAntiSpoofMeta = JSON.stringify(antiSpoofPayload);
                     this.clockInVerified = true;
                     this.clockInMatchPercent = 100;
-                    this.isVerifying = false;
-
                     this.stopClockInCamera();
+                    this.isVerifying = false;
                     if (typeof window.playSuccessDingSound === 'function') {
                         window.playSuccessDingSound();
                     }
