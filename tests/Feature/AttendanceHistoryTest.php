@@ -162,4 +162,64 @@ class AttendanceHistoryTest extends TestCase
         $response->assertSee('Laporan Absensi Karyawan');
         $response->assertSee(route('attendance.reports'), false);
     }
+
+    public function test_admin_attendance_report_supports_ajax_in_place_edit_and_quick_status(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Report AJAX',
+            'username' => 'admin_report_ajax',
+            'email' => 'admin.report@gomsn.net',
+            'employee_code' => 'ADM98',
+            'phone' => '08123456798',
+            'division' => 'Teknik',
+            'password' => Hash::make('secret123'),
+            'is_active' => true,
+        ]);
+        \Spatie\Permission\Models\Role::findOrCreate('admin');
+        $admin->assignRole('admin');
+
+        $employee = User::create([
+            'name' => 'Karyawan Report',
+            'username' => 'karyawan_report_ajax',
+            'email' => 'karyawan.report@gomsn.net',
+            'employee_code' => 'EMP98',
+            'phone' => '08123456797',
+            'division' => 'Teknik',
+            'password' => Hash::make('secret123'),
+            'is_active' => true,
+        ]);
+
+        $date = '2026-12-02';
+
+        $page = $this->actingAs($admin)->get(route('attendance.reports', ['date' => $date]));
+        $page->assertOk();
+        $page->assertSee('id="attendance-report-body"', false);
+        $page->assertSee('submitEditForm', false);
+        $page->assertSee("data-report-user-id=\"{$employee->id}\"", false);
+
+        $quickRes = $this->actingAs($admin)->postJson(route('attendance.reports.quick-status'), [
+            'user_id' => $employee->id,
+            'date' => $date,
+            'status' => 'present',
+        ]);
+        $quickRes->assertOk()->assertJson(['success' => true]);
+
+        $editRes = $this->actingAs($admin)->postJson(route('attendance.reports.update'), [
+            'user_id' => $employee->id,
+            'date' => $date,
+            'status' => 'late',
+            'clock_in' => '08:45:00',
+            'clock_out' => '17:00:00',
+            'notes' => 'Edit tanpa refresh halaman',
+        ]);
+        $editRes->assertOk()->assertJson(['success' => true]);
+
+        $att = \App\Models\Attendance::query()
+            ->where('user_id', $employee->id)
+            ->whereDate('date', $date)
+            ->firstOrFail();
+
+        $this->assertSame('late', $att->status);
+        $this->assertSame('Edit tanpa refresh halaman', $att->notes);
+    }
 }

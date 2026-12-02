@@ -8,6 +8,12 @@
             activePhotoName: '',
             updatingUserId: null,
             submittingEdit: false,
+            editError: '',
+            lastEditedUserId: null,
+            toastMessage: '',
+            toastType: 'success',
+            _toastTimer: null,
+            _highlightTimer: null,
             editData: {
                 user_id: '',
                 employee_name: '',
@@ -52,6 +58,8 @@
                 });
             },
             openEditModal(row) {
+                this.editError = '';
+                this.submittingEdit = false;
                 this.editData = {
                     user_id: row.user.id,
                     employee_name: row.user.name,
@@ -81,6 +89,56 @@
                 this.activePhotoName = name;
                 this.photoModalOpen = true;
             },
+            showToastNotification(message, type = 'success') {
+                this.toastMessage = message;
+                this.toastType = type;
+                if (this._toastTimer) clearTimeout(this._toastTimer);
+                this._toastTimer = setTimeout(() => {
+                    this.toastMessage = '';
+                }, 3500);
+            },
+            currentReportUrl() {
+                const targetUrl = new URL('{{ route('attendance.reports') }}', window.location.origin);
+                targetUrl.searchParams.set('date', '{{ $targetDate }}');
+                if (this.search && this.search.trim() !== '') {
+                    targetUrl.searchParams.set('q', this.search.trim());
+                }
+                return targetUrl;
+            },
+            async refreshReportBody(targetUserId = null) {
+                const savedScrollY = window.scrollY || window.pageYOffset || 0;
+                const res = await fetch(this.currentReportUrl().toString(), {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) {
+                    throw new Error('Gagal memuat ulang data laporan.');
+                }
+
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const freshBody = doc.getElementById('attendance-report-body');
+                const currentBody = document.getElementById('attendance-report-body');
+                if (freshBody && currentBody) {
+                    currentBody.innerHTML = freshBody.innerHTML;
+                }
+
+                if (targetUserId !== null) {
+                    this.lastEditedUserId = Number(targetUserId);
+                    if (this._highlightTimer) clearTimeout(this._highlightTimer);
+                    this._highlightTimer = setTimeout(() => {
+                        this.lastEditedUserId = null;
+                    }, 2200);
+                }
+
+                this.$nextTick(() => {
+                    requestAnimationFrame(() => {
+                        window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+                    });
+                });
+            },
             async quickUpdateStatus(userId, status) {
                 if (this.updatingUserId) return;
                 this.updatingUserId = userId;
@@ -91,30 +149,65 @@
                         headers: {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
                             'X-CSRF-TOKEN': token
                         },
+                        credentials: 'same-origin',
                         body: JSON.stringify({
                             user_id: userId,
                             date: '{{ $targetDate }}',
                             status: status
                         })
                     });
-                    const data = await res.json();
-                    if (data.success) {
-                        // Pertahankan tanggal dan search query saat reload
-                        const targetUrl = new URL('{{ route('attendance.reports') }}', window.location.origin);
-                        targetUrl.searchParams.set('date', '{{ $targetDate }}');
-                        if (this.search && this.search.trim() !== '') {
-                            targetUrl.searchParams.set('q', this.search.trim());
-                        }
-                        window.location.href = targetUrl.toString();
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.success) {
+                        await this.refreshReportBody(userId);
+                        this.showToastNotification(data.message || 'Status absensi berhasil diperbarui.', 'success');
                     } else {
-                        alert(data.message || 'Gagal mengubah status.');
-                        this.updatingUserId = null;
+                        await this.refreshReportBody(userId).catch(() => {});
+                        this.showToastNotification(data.message || 'Gagal mengubah status.', 'error');
                     }
                 } catch (e) {
-                    alert('Terjadi kesalahan koneksi saat mengubah status.');
+                    this.showToastNotification('Terjadi kesalahan koneksi saat mengubah status.', 'error');
+                } finally {
                     this.updatingUserId = null;
+                }
+            },
+            async submitEditForm(event) {
+                if (this.submittingEdit) return;
+                this.submittingEdit = true;
+                this.editError = '';
+
+                try {
+                    const form = event.target;
+                    const token = document.querySelector('meta[name=\'csrf-token\']').getAttribute('content');
+                    const formData = new FormData(form);
+                    const editedUserId = this.editData.user_id;
+
+                    const res = await fetch(form.action, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': token
+                        },
+                        credentials: 'same-origin',
+                        body: formData
+                    });
+
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.success) {
+                        this.editModalOpen = false;
+                        await this.refreshReportBody(editedUserId);
+                        this.showToastNotification(data.message || 'Data absensi karyawan berhasil diperbarui.', 'success');
+                    } else {
+                        const firstError = data.errors ? Object.values(data.errors).flat()[0] : null;
+                        this.editError = firstError || data.message || 'Gagal menyimpan perubahan data absensi.';
+                    }
+                } catch (e) {
+                    this.editError = 'Terjadi kesalahan koneksi saat menyimpan perubahan.';
+                } finally {
+                    this.submittingEdit = false;
                 }
             }
          }">
@@ -259,6 +352,7 @@
                 </div>
             </div>
 
+            <div id="attendance-report-body">
             <!-- 1. MOBILE VIEW: Attendance Report Cards (sm:hidden) -->
             <div class="sm:hidden divide-y divide-slate-100">
                 @forelse ($rows as $idx => $row)
@@ -267,7 +361,9 @@
                         $att = $row['attendance'];
                         $isAbsent = ($row['status'] === 'absent');
                     @endphp
-                    <div class="p-4 space-y-3 bg-white"
+                    <div class="p-4 space-y-3 transition-colors duration-500"
+                         data-report-user-id="{{ $user->id }}"
+                         :class="lastEditedUserId === {{ $user->id }} ? 'bg-teal-50/80' : 'bg-white'"
                          x-show="!search || '{{ strtolower(addslashes($user->name . ' ' . $user->employee_code . ' ' . ($user->division ?? ''))) }}'.includes(search.toLowerCase())">
                         
                         <!-- Top Row: Avatar + Name + Status Dropdown -->
@@ -444,7 +540,9 @@
                             $att = $row['attendance'];
                             $isAbsent = ($row['status'] === 'absent');
                         @endphp
-                        <tr class="hover:bg-teal-50/20 transition-colors"
+                        <tr class="hover:bg-teal-50/20 transition-colors duration-500"
+                            data-report-user-id="{{ $user->id }}"
+                            :class="lastEditedUserId === {{ $user->id }} ? 'bg-teal-50/80' : 'bg-white'"
                             x-show="!search || '{{ strtolower(addslashes($user->name . ' ' . $user->employee_code . ' ' . ($user->division ?? ''))) }}'.includes(search.toLowerCase())">
                             
                             <!-- NO -->
@@ -665,6 +763,7 @@
                     </tbody>
                 </table>
             </div>
+            </div>
         </div>
 
         <!-- ============================================================== -->
@@ -698,7 +797,7 @@
                 </div>
 
                 <!-- Modal Body Form -->
-                <form method="POST" action="{{ route('attendance.reports.update') }}" @submit="submittingEdit = true" class="p-6 space-y-4">
+                <form method="POST" action="{{ route('attendance.reports.update') }}" @submit.prevent="submitEditForm($event)" class="p-6 space-y-4">
                     @csrf
                     <input type="hidden" name="user_id" :value="editData.user_id">
                     <input type="hidden" name="date" :value="editData.date">
@@ -807,6 +906,9 @@
                                   class="w-full text-xs rounded-xl border-slate-300 p-3 bg-white text-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 shadow-2xs"></textarea>
                     </div>
 
+                    <!-- Validation / Connection Error inside Modal -->
+                    <div x-show="editError" x-cloak class="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2.5 text-xs font-semibold text-rose-700" x-text="editError"></div>
+
                     <!-- Submit Buttons -->
                     <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
                         <button type="button" @click="editModalOpen = false" :disabled="submittingEdit" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition cursor-pointer disabled:opacity-50">
@@ -845,6 +947,22 @@
                     </a>
                 </div>
             </div>
+        </div>
+
+        <!-- Floating Non-Blocking Toast (Zero Page Reload / Zero Scroll Jump) -->
+        <div x-show="toastMessage"
+             x-cloak
+             x-transition.opacity.duration.200ms
+             class="fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2.5"
+             :class="toastType === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'">
+            <svg x-show="toastType !== 'error'" class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <svg x-show="toastType === 'error'" class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span x-text="toastMessage" class="flex-1"></span>
+            <button type="button" @click="toastMessage = ''" class="text-slate-400 hover:text-slate-600 font-bold text-base leading-none cursor-pointer">&times;</button>
         </div>
     </div>
 </x-layouts.app>
