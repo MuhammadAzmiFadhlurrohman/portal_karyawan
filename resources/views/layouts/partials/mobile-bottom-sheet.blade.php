@@ -22,10 +22,12 @@
 <!-- ============================================================== -->
 <div x-show="bottomSheetOpen" 
      x-cloak 
+     style="overscroll-behavior: contain;"
      class="fixed inset-0 z-50 flex items-end justify-center md:hidden"
      x-data="mobileMenuCustomizer({{ $userId }})"
      @touchmove="if (isDragging) onDrag($event)"
      @touchend="if (isDragging) endDrag()"
+     @touchcancel="if (isDragging) endDrag()"
      @mousemove.window="if (isDragging) onDrag($event)"
      @mouseup.window="if (isDragging) endDrag()">
     
@@ -37,7 +39,9 @@
          x-transition:leave="transition-opacity ease-in duration-200"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
+         @touchmove.prevent
          @click="if (!isEditMode) bottomSheetOpen = false"
+         style="touch-action: none; overscroll-behavior: contain;"
          class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
 
     <!-- Sliding Sheet Panel -->
@@ -57,18 +61,19 @@
 
         <!-- Sheet Header Bar (Ocean Teal Gradient / Mengikuti Warna Tema Aplikasi) -->
         <div class="gomsn-sheet-header relative z-10 shrink-0 select-none overflow-hidden" 
-             style="background: var(--gomsn-header-bg) !important;">
+             @touchstart="startDrag($event)"
+             @touchmove="onDrag($event)"
+             @touchend="endDrag()"
+             @touchcancel="endDrag()"
+             @mousedown="startDrag($event)"
+             style="background: var(--gomsn-header-bg) !important; touch-action: none; overscroll-behavior: contain;">
             
             <div class="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#5eead4]/70 to-transparent pointer-events-none"></div>
 
             <!-- Pull Handle Bar -->
-            <div class="pt-2.5 pb-1 cursor-grab active:cursor-grabbing flex flex-col items-center justify-center group relative z-10"
-                 @touchstart.passive="startDrag($event)"
-                 @touchmove="onDrag($event)"
-                 @touchend="endDrag()"
-                 @mousedown="startDrag($event)"
-                 @click="if (!isEditMode) bottomSheetOpen = false">
-                <div class="w-11 h-1.5 bg-white/30 group-hover:bg-white/60 group-active:bg-[#5eead4] rounded-full transition-colors"></div>
+            <div class="pt-3 pb-1.5 cursor-grab active:cursor-grabbing flex flex-col items-center justify-center group relative z-10"
+                 @click="if (!isEditMode && !didSwipeSheet) bottomSheetOpen = false">
+                <div class="w-12 h-1.5 bg-white/35 group-hover:bg-white/60 group-active:bg-[#5eead4] rounded-full transition-colors"></div>
             </div>
 
             <!-- Profile & Header Actions -->
@@ -160,7 +165,13 @@
         </div>
 
         <!-- Scrollable Content of Menus -->
-        <div x-ref="sheetScrollArea" class="p-4 sm:p-5 overflow-y-auto space-y-5 flex-1 max-h-[calc(88vh-140px)] relative z-10">
+        <div x-ref="sheetScrollArea"
+             @touchstart="startScrollAreaDrag($event)"
+             @touchmove="onScrollAreaDrag($event)"
+             @touchend="endDrag()"
+             @touchcancel="endDrag()"
+             style="overscroll-behavior-y: contain;"
+             class="p-4 sm:p-5 overflow-y-auto space-y-5 flex-1 max-h-[calc(88vh-140px)] relative z-10">
             
             <!-- Loop Per Kategori Menu -->
             <template x-for="(cat, catIndex) in categories" :key="cat.key">
@@ -546,6 +557,8 @@ function mobileMenuCustomizer(userId) {
         isDragging: false,
         dragStartY: 0,
         sheetTranslateY: 0,
+        scrollDragCandidate: false,
+        didSwipeSheet: false,
         isEditMode: false,
         editingItem: null,
         editingCategory: null,
@@ -978,10 +991,18 @@ function mobileMenuCustomizer(userId) {
             window.addEventListener('pointerup', () => this.endItemDrag());
             window.addEventListener('pointercancel', () => this.endItemDrag());
             window.addEventListener('touchmove', (e) => {
-                if (this.draggingItem) {
-                    e.preventDefault();
+                if (this.draggingItem || (this.isDragging && this.sheetTranslateY >= 0)) {
+                    if (e.cancelable) e.preventDefault();
                 }
             }, { passive: false });
+
+            this.$watch('bottomSheetOpen', (open) => {
+                const val = open ? 'contain' : '';
+                document.documentElement.style.overscrollBehaviorY = val;
+                if (document.body) {
+                    document.body.style.overscrollBehaviorY = val;
+                }
+            });
         },
 
         getAllItemsMap() {
@@ -1502,21 +1523,62 @@ function mobileMenuCustomizer(userId) {
 
         startDrag(e) {
             if (this.isEditMode) return;
+            if (e.target && e.target.closest('button, input, select, textarea, a')) return;
             this.isDragging = true;
+            this.scrollDragCandidate = false;
+            this.didSwipeSheet = false;
             this.dragStartY = e.touches ? e.touches[0].clientY : e.clientY;
             this.sheetTranslateY = 0;
+        },
+        startScrollAreaDrag(e) {
+            if (this.isEditMode || !e.touches) return;
+            const scrollEl = this.$refs.sheetScrollArea;
+            if (scrollEl && scrollEl.scrollTop <= 0) {
+                this.scrollDragCandidate = true;
+                this.didSwipeSheet = false;
+                this.dragStartY = e.touches[0].clientY;
+            } else {
+                this.scrollDragCandidate = false;
+            }
+        },
+        onScrollAreaDrag(e) {
+            if (this.isDragging) {
+                this.onDrag(e);
+                return;
+            }
+            if (!this.scrollDragCandidate || this.isEditMode || !e.touches) return;
+            const scrollEl = this.$refs.sheetScrollArea;
+            if (!scrollEl || scrollEl.scrollTop > 0) {
+                this.scrollDragCandidate = false;
+                return;
+            }
+            const clientY = e.touches[0].clientY;
+            const deltaY = clientY - this.dragStartY;
+            if (deltaY > 8) {
+                this.isDragging = true;
+                this.scrollDragCandidate = false;
+                this.onDrag(e);
+            } else if (deltaY < -6) {
+                this.scrollDragCandidate = false;
+            }
         },
         onDrag(e) {
             if (!this.isDragging || this.isEditMode) return;
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
             const deltaY = clientY - this.dragStartY;
-            if (deltaY > 0) {
+            if (deltaY > 4) {
+                this.didSwipeSheet = true;
+                if (e.cancelable) e.preventDefault();
+                this.sheetTranslateY = deltaY;
+            } else if (deltaY > 0) {
+                if (e.cancelable) e.preventDefault();
                 this.sheetTranslateY = deltaY;
             } else {
                 this.sheetTranslateY = deltaY * 0.15;
             }
         },
         endDrag() {
+            this.scrollDragCandidate = false;
             if (!this.isDragging || this.isEditMode) return;
             const threshold = 55;
             if (this.sheetTranslateY > threshold) {
@@ -1527,6 +1589,7 @@ function mobileMenuCustomizer(userId) {
                 this.isDragging = false;
                 this.sheetTranslateY = 0;
             }
+            setTimeout(() => { this.didSwipeSheet = false; }, 100);
         }
     };
 }
