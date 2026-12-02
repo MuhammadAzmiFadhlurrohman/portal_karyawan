@@ -620,9 +620,6 @@
                                             <span class="w-2 h-2 rounded-full animate-pulse" :class="clockInFaceHint ? 'bg-amber-500' : 'bg-emerald-500'"></span>
                                             <span x-text="clockInFaceHint || '✓ Wajah Siap — Klik Ambil Foto Sekarang'"></span>
                                         </span>
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 text-[#155E63] border border-teal-200/90 shadow-2xs">
-                                            <span>🛡️ Anti-Layar Aman</span>
-                                        </span>
                                         <span x-show="clockInLowLightActive" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
                                             <span>🌙 Mode Cahaya Rendah</span>
                                         </span>
