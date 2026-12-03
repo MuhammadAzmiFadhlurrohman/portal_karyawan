@@ -8204,6 +8204,36 @@ function renderIncomingLiveMessage(data) {
              data-lng="${data.longitude || ''}"
              data-photo="${data.photo_url || ''}"
              data-category="${escapeChatHtml(data.category || 'LAIN')}"
+             style="${data.is_self ? 'background-color: #EAF4FE; border: 1px solid #CFE4FC;' : 'background-color: #FFFFFF; border: 1px solid #E2E8F0;'} box-shadow: 0 1px 2px rgba(0,0,0,0.05); max-width: min(80%, 380px); min-width: 140px;"
+             class="rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs space-y-1 ${data.is_self ? 'rounded-tr-xs' : 'rounded-tl-xs'} relative ${highlightClass}">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="font-bold text-[11px] ${data.is_self ? 'text-teal-950' : 'text-slate-800'} truncate">
+                        ${escapeChatHtml(data.sender_name || 'User')}
+                    </span>
+                    <span style="background-color: ${liveBadgeStyle.bg}; color: ${liveBadgeStyle.text}; border: 1px solid ${liveBadgeStyle.border};"
+                          class="px-1.5 py-0.5 rounded-full text-[8.5px] font-bold tracking-wide shrink-0 leading-none shadow-2xs">
+                        ${escapeChatHtml((data.sender_badge || 'Petugas').replace(/_/g, ' '))}
+                    </span>
+                </div>
+
+                <div class="relative shrink-0">
+                    <button type="button"
+                            onclick="toggleMessageMenu(${data.id}, event)"
+                            class="w-6 h-6 rounded-md text-slate-500 hover:text-slate-800 hover:bg-black/5 flex items-center justify-center transition cursor-pointer active:scale-95"
+                            title="Pilihan pesan">
+                        <svg class="w-4 h-4 text-slate-600 hover:text-slate-900" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/>
+                        </svg>
+                    </button>
+
+                    <div id="msg-dropdown-${data.id}"
+                         style="bottom: calc(100% + 6px); top: auto; right: 0;"
+                         class="msg-action-dropdown hidden absolute right-0 w-52 sm:w-56 rounded-2xl bg-white backdrop-blur-md shadow-[0_12px_36px_rgba(15,23,42,0.16)] p-1.5 z-50 select-none divide-y divide-slate-100 border-0">
+                        <div class="space-y-0.5 pb-1">
+                            <button type="button" onclick="copyMessageText(${data.id})" class="group/item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-semibold text-slate-700 hover:bg-teal-50/70 hover:text-teal-900 transition-all duration-150 cursor-pointer text-left">
+                                <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
                                 </span>
                                 <span>Salin</span>
                             </button>
