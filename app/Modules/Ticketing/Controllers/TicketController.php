@@ -219,14 +219,18 @@ class TicketController extends Controller
         $prerequisites = $this->assetService->checkClosingPrerequisites($tiket);
         $nearbyRepairAlerts = $this->proximityService->findNearbyForTicket($tiket);
         $assignedIds = $tiket->assignees->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $involvedRoleUserIds = User::role([
-            'noc',
-            'atasan_noc',
-            'helpdesk',
-            'atasan_teknik',
-            'manager_teknisi',
-            'atasan_umum',
-        ])->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $involvedRoleUserIds = User::query()
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', [
+                'noc',
+                'atasan_noc',
+                'helpdesk',
+                'atasan_teknik',
+                'manager_teknisi',
+                'atasan_umum',
+            ]))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
         $allowedMentionIds = array_values(array_unique(array_merge(
             $assignedIds,
             $involvedRoleUserIds,
@@ -1064,14 +1068,17 @@ class TicketController extends Controller
     private function collectClosingNotificationRecipients(Tiket $tiket, int $actorId): array
     {
         $assigneeIds = $tiket->assignees()->pluck('users.id')->toArray();
-        $roleIds = User::role([
-            'atasan_teknik',
-            'manager_teknisi',
-            'atasan_umum',
-            'noc',
-            'helpdesk',
-            'atasan_noc',
-        ])->pluck('id')->toArray();
+        $roleIds = User::query()
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', [
+                'atasan_teknik',
+                'manager_teknisi',
+                'atasan_umum',
+                'noc',
+                'helpdesk',
+                'atasan_noc',
+            ]))
+            ->pluck('id')
+            ->toArray();
 
         $all = array_merge($assigneeIds, $roleIds);
         if ($tiket->created_by) {
