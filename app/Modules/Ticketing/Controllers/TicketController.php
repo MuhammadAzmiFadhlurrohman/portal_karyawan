@@ -796,14 +796,21 @@ class TicketController extends Controller
                 $recipientIds = $this->collectClosingNotificationRecipients($tiket, (int) $request->user()->id);
                 if (! empty($recipientIds)) {
                     $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
-                    app(FcmService::class)->sendToUsers(
-                        userIds: $recipientIds,
-                        eventType: 'tiket',
-                        title: "Closing Awal Tiket [{$noTiket}]",
-                        body: "{$request->user()->name} mengajukan Closing Awal untuk tiket {$noTiket} (menunggu verifikasi).",
-                        deepLink: route('tickets.show', $tiket->id),
-                        extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-closing-' . $tiket->id]
-                    );
+                    $actorName = $request->user()->name;
+                    $tiketId = $tiket->id;
+                    $deepLink = route('tickets.show', $tiketId);
+                    dispatch(function () use ($recipientIds, $noTiket, $actorName, $tiketId, $deepLink): void {
+                        try {
+                            app(FcmService::class)->sendToUsers(
+                                userIds: $recipientIds,
+                                eventType: 'tiket',
+                                title: "Closing Awal Selesai [{$noTiket}] — Perlu Closing Akhir",
+                                body: "{$actorName} telah menyelesaikan Closing Awal tiket {$noTiket}. Silakan lakukan verifikasi & Closing Akhir.",
+                                deepLink: $deepLink,
+                                extraData: ['reference_id' => $tiketId, 'tag' => 'tiket-closing-' . $tiketId]
+                            );
+                        } catch (\Throwable) {}
+                    })->afterResponse();
                 }
             } catch (\Throwable) {}
 
@@ -1069,14 +1076,18 @@ class TicketController extends Controller
     {
         $assigneeIds = $tiket->assignees()->pluck('users.id')->toArray();
         $roleIds = User::query()
-            ->whereHas('roles', fn ($q) => $q->whereIn('name', [
-                'atasan_teknik',
-                'manager_teknisi',
-                'atasan_umum',
-                'noc',
-                'helpdesk',
-                'atasan_noc',
-            ]))
+            ->where(function ($query) {
+                $query->whereHas('roles', fn ($q) => $q->whereIn('name', [
+                    'atasan_teknik',
+                    'manager_teknisi',
+                    'atasan_umum',
+                    'noc',
+                    'karyawan_noc',
+                    'helpdesk',
+                    'atasan_noc',
+                ]))
+                ->orWhere('division', 'like', '%NOC%');
+            })
             ->pluck('id')
             ->toArray();
 
