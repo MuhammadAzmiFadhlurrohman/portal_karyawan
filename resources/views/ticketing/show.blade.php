@@ -7646,6 +7646,80 @@ function openJcModal() {
 }
 function closeJcModal() { document.getElementById('modal-jc').classList.add('hidden'); }
 function openManeuverModal() { document.getElementById('modal-maneuver').classList.remove('hidden'); }
+function closeManeuverModal() { document.getElementById('modal-maneuver').classList.add('hidden'); }
+function openVerifyCloseModal() { document.getElementById('modal-verify-close').classList.remove('hidden'); }
+function closeVerifyCloseModal() { document.getElementById('modal-verify-close').classList.add('hidden'); }
+function openCancelModal() { document.getElementById('modal-cancel')?.classList.remove('hidden'); }
+function closeCancelModal() { document.getElementById('modal-cancel')?.classList.add('hidden'); }
+function openEditTicketModal() { document.getElementById('modal-edit-ticket')?.classList.remove('hidden'); }
+function closeEditTicketModal() { document.getElementById('modal-edit-ticket')?.classList.add('hidden'); }
+function openReopenModal() { document.getElementById('modal-reopen')?.classList.remove('hidden'); }
+function closeReopenModal() { document.getElementById('modal-reopen')?.classList.add('hidden'); }
+
+// Live HTML5 Geolocation helper
+function getLiveGpsCoordinates() {
+    const label = document.getElementById('gps_label');
+    const preview = document.getElementById('gps-attached-preview');
+    const previewText = document.getElementById('gps-preview-text');
+    if (label) label.innerText = 'Mencari...';
+
+    const applyLiveCoords = (lat, lng, acc, src) => {
+        const accVal = Math.min(9999, Math.max(0, Math.round(acc * 100) / 100));
+        const latInput = document.getElementById('chron_lat');
+        const lngInput = document.getElementById('chron_lng');
+        const accInput = document.getElementById('chron_acc');
+        if (latInput) latInput.value = lat;
+        if (lngInput) lngInput.value = lng;
+        if (accInput) accInput.value = accVal;
+        if (label) label.innerText = `✓ ${Number(lat).toFixed(3)}, ${Number(lng).toFixed(3)}`;
+        if (previewText) previewText.innerText = `GPS: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)} (${src})`;
+        if (preview) preview.classList.remove('hidden');
+        const btn = document.getElementById('gps_action_btn');
+        if (btn) {
+            btn.classList.add('bg-emerald-500/30', 'text-emerald-200', 'border-emerald-400/40');
+        }
+    };
+
+    const fallbackIp = () => {
+        fetch('https://ipwho.is/').then(r=>r.json()).then(d => {
+            if (d && d.success && d.latitude) {
+                applyLiveCoords(d.latitude, d.longitude, 1000, 'IP');
+            } else {
+                alert('Gagal mendeteksi lokasi GPS atau Jaringan.');
+                if (label) label.innerText = 'GPS';
+            }
+        }).catch(() => {
+            alert('Gagal mendeteksi lokasi.');
+            if (label) label.innerText = 'GPS';
+        });
+    };
+
+    if (!navigator.geolocation) {
+        fallbackIp();
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        (pos) => applyLiveCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy || 10, 'GPS Satelit'),
+        () => {
+            navigator.geolocation.getCurrentPosition(
+                (fallbackPos) => applyLiveCoords(fallbackPos.coords.latitude, fallbackPos.coords.longitude, fallbackPos.coords.accuracy || 50, 'Jaringan/Wi-Fi'),
+                () => fallbackIp(),
+                { enableHighAccuracy: false, timeout: 8000 }
+            );
+        },
+        { enableHighAccuracy: true, timeout: 5000 }
+    );
+}
+
+// Toggle Chat Fullscreen Mode (Zoom Full Size) with Smooth In-Place Transition
+let isChatFullscreenTransitioning = false;
+let savedChatScrollY = null;
+
+function toggleChatFullscreen() {
+    if (isChatFullscreenTransitioning) return;
+
+    const chatCard = document.getElementById('ticket-chat-container') || document.querySelector('.ticket-chat-card');
     if (!chatCard) return;
 
     const expandIcon = document.getElementById('icon-fs-expand');
