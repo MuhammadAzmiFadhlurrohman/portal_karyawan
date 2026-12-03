@@ -878,14 +878,14 @@
                 </div>
                 <div>
                     <h3 class="font-heading font-extrabold text-xs sm:text-sm text-slate-800">
-                        Kesiapan Closing Tiket {{ ucfirst(strtolower($tiket->kategori_tiket)) }} ({{ $fulfilledCount }}/4 Terpenuhi ({{ $percentage }}%))
+                        Kesiapan Closing Tiket {{ ucfirst(strtolower($tiket->kategori_tiket)) }} ({{ $fulfilledCount }}/3 Terpenuhi ({{ $percentage }}%))
                     </h3>
-                    <p class="hidden sm:block text-[11px] text-slate-400">4 syarat mandatori yang wajib dilengkapi teknisi sebelum closing awal dapat diajukan</p>
+                    <p class="hidden sm:block text-[11px] text-slate-400">3 syarat mandatori yang wajib dilengkapi teknisi sebelum closing awal dapat diajukan (Penanganan Core &amp; JC opsional)</p>
                 </div>
             </div>
 
             <div>
-                @if($fulfilledCount === 4)
+                @if($fulfilledCount >= 3)
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         <span>✓ Siap Closing Awal</span>
                     </span>
