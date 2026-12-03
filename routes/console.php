@@ -6,6 +6,7 @@ use App\Models\Tiket;
 use App\Modules\Attendance\Services\AttendanceService;
 use App\Modules\Attendance\Services\LeaveService;
 use App\Modules\Attendance\Services\ScheduleService;
+use App\Modules\Ticketing\Services\ChronologyService;
 use App\Modules\Ticketing\Services\HandoverService;
 use App\Services\AuditLogger;
 use Carbon\Carbon;
@@ -84,11 +85,17 @@ Artisan::command('ticket:handover-escalate', function (HandoverService $handover
     $this->info("Escalated {$escalated} pending handover(s).");
 })->purpose('Escalate handovers unacknowledged after 15 minutes (§7.5)');
 
+Artisan::command('ticket:chronology-reminders', function (ChronologyService $chronologyService): void {
+    $result = $chronologyService->sendStaleChronologyReminders();
+    $this->info("Chronology reminder check: {$result['checked']} ticket(s) checked, {$result['notified']} ticket(s) notified.");
+})->purpose('Notify assigned technicians every 30 minutes if no chronology update');
+
 Schedule::command('attendance:auto-close')->dailyAt('23:55')->timezone('Asia/Jakarta');
 Schedule::command('leave:sync')->dailyAt('01:15')->timezone('Asia/Jakarta');
 Schedule::command('attendance:shift-reminders')->everyFiveMinutes()->timezone('Asia/Jakarta');
 Schedule::command('ticket:escalate-unassigned')->everyFiveMinutes()->timezone('Asia/Jakarta');
 Schedule::command('ticket:handover-escalate')->everyFiveMinutes()->timezone('Asia/Jakarta');
+Schedule::command('ticket:chronology-reminders')->everyFiveMinutes()->timezone('Asia/Jakarta')->withoutOverlapping();
 use App\Services\LegacyDataMigrationService;
 use Illuminate\Support\Facades\File;
 

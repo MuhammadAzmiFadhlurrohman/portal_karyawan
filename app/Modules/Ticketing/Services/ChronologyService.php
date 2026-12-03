@@ -7,6 +7,7 @@ use App\Models\TicketChronology;
 use App\Models\Tiket;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\FcmService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -138,6 +139,8 @@ class ChronologyService
                 actorId: $user->id
             );
 
+            Cache::forget("tiket_chronology_reminder_{$tiket->id}");
+
             return $chronology;
         });
     }
@@ -192,5 +195,98 @@ class ChronologyService
             // Default mock/local format; when connecting to Nominatim in production, uses whitelist SSRF
             return "Lokasi ({$latRound}, {$lngRound})";
         });
+    }
+
+    /**
+     * Notify assigned technicians every 30 minutes when an active ticket has no chronology update.
+     *
+     * @return array{checked: int, notified: int, details: array<int, array<string, mixed>>}
+     */
+    public function sendStaleChronologyReminders(?Carbon $now = null): array
+    {
+        $currentTime = $now ?? Carbon::now('Asia/Jakarta');
+
+        $tickets = Tiket::query()
+            ->with(['assignees:id,name'])
+            ->whereIn('status', ['OPEN', 'PROSES'])
+            ->whereHas('assignees')
+            ->whereDoesntHave('activeStopClock')
+            ->get();
+
+        $notifiedCount = 0;
+        $details = [];
+
+        foreach ($tickets as $tiket) {
+            $lastChronology = $tiket->chronologies()
+                ->where('category', '!=', 'SYSTEM')
+                ->reorder()
+                ->latest('id')
+                ->first();
+
+            $referenceTime = $lastChronology?->created_at
+                ?? $tiket->first_response_at
+                ?? $tiket->tanggal_open
+                ?? $tiket->created_at;
+
+            if (! $referenceTime) {
+                continue;
+            }
+
+            $elapsedMinutes = (int) $referenceTime->diffInMinutes($currentTime, false);
+            if ($elapsedMinutes < 30) {
+                continue;
+            }
+
+            // Send at most once every 30 minutes until a new chronology is added
+            $cooldownKey = "tiket_chronology_reminder_{$tiket->id}";
+            if (! Cache::add($cooldownKey, $currentTime->timestamp, now()->addMinutes(29))) {
+                continue;
+            }
+
+            $assigneeIds = $tiket->assignees
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->filter(fn ($id) => $id > 0)
+                ->unique()
+                ->values()
+                ->all();
+
+            if (empty($assigneeIds)) {
+                continue;
+            }
+
+            $targetLabel = $tiket->kategori_tiket === 'BACKBONE'
+                ? ($tiket->backbone_segment ?: 'Backbone')
+                : ($tiket->customer_name ?: 'Broadband');
+
+            try {
+                app(FcmService::class)->sendToUsers(
+                    userIds: $assigneeIds,
+                    eventType: 'tiket',
+                    title: "Pengingat Update Kronologis [{$tiket->no_tiket}]",
+                    body: "Sudah {$elapsedMinutes} menit belum ada update kronologis untuk tiket {$tiket->no_tiket} ({$targetLabel}). Ketuk untuk membuka detail tiket.",
+                    deepLink: route('tickets.show', $tiket->id),
+                    extraData: [
+                        'reference_id' => $tiket->id,
+                        'tag' => 'tiket-chronology-reminder-' . $tiket->id,
+                    ]
+                );
+                $notifiedCount++;
+                $details[] = [
+                    'tiket_id' => $tiket->id,
+                    'no_tiket' => $tiket->no_tiket,
+                    'elapsed_minutes' => $elapsedMinutes,
+                    'user_ids' => $assigneeIds,
+                ];
+            } catch (\Throwable) {
+                Cache::forget($cooldownKey);
+            }
+        }
+
+        return [
+            'checked' => $tickets->count(),
+            'notified' => $notifiedCount,
+            'details' => $details,
+        ];
     }
 }
