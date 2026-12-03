@@ -310,6 +310,32 @@
         </form>
     </div>
 
+    <!-- Quick Filter Buttons Above Cards: Semua / Belum Selesai / Sudah Selesai -->
+    @php
+        $currentQuickStatus = strtoupper((string) request('status', ''));
+        $activeTicketCount = ($stats['open'] ?? 0) + ($stats['proses'] ?? 0);
+        $closedTicketCount = ($stats['close'] ?? 0);
+    @endphp
+    <div class="flex flex-wrap items-center gap-2">
+        <a href="{{ route('tickets.index', request()->except(['status', 'page'])) }}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold border transition shadow-2xs {{ $currentQuickStatus === '' ? 'bg-[#0D9488] text-white border-[#0D9488]' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+            <span>Semua Tiket</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $currentQuickStatus === '' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $stats['total'] ?? 0 }}</span>
+        </a>
+        <a href="{{ route('tickets.index', array_merge(request()->except('page'), ['status' => 'ACTIVE'])) }}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold border transition shadow-2xs {{ $currentQuickStatus === 'ACTIVE' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50' }}">
+            <span class="w-2 h-2 rounded-full {{ $currentQuickStatus === 'ACTIVE' ? 'bg-white animate-pulse' : 'bg-amber-500 animate-pulse' }}"></span>
+            <span>Belum Selesai</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $currentQuickStatus === 'ACTIVE' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900' }}">{{ $activeTicketCount }}</span>
+        </a>
+        <a href="{{ route('tickets.index', array_merge(request()->except('page'), ['status' => 'CLOSE'])) }}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold border transition shadow-2xs {{ $currentQuickStatus === 'CLOSE' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50' }}">
+            <span class="w-2 h-2 rounded-full {{ $currentQuickStatus === 'CLOSE' ? 'bg-white' : 'bg-emerald-500' }}"></span>
+            <span>Sudah Selesai</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $currentQuickStatus === 'CLOSE' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800' }}">{{ $closedTicketCount }}</span>
+        </a>
+    </div>
+
     <!-- Ticket Cards Grid with Status-Colored Border & Compact Layout -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
         @forelse($tickets as $ticket)
