@@ -682,8 +682,10 @@
             </div>
         </div>
 
-        <!-- Card 2: Data Pelanggan / Segment & Link Maps (Collapsible dropdown on mobile, default closed) -->
-        <div x-data="{ openCustomerCard: false }" class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
+        <!-- Card 2: Data Pelanggan / Segment & Link Maps (Collapsible dropdown on mobile, always open on desktop) -->
+        <div x-data="{ openCustomerCard: window.innerWidth >= 1024 }"
+             @resize.window="if (window.innerWidth >= 1024) openCustomerCard = true"
+             class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
             <div @click="if (window.innerWidth < 1024) openCustomerCard = !openCustomerCard"
                  class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50/90 via-teal-50/20 to-slate-50/90 border-b border-slate-100 cursor-pointer lg:cursor-default select-none">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -705,7 +707,7 @@
                 @endif
             </div>
 
-            <div x-show="openCustomerCard" x-cloak class="p-4 sm:p-5 flex-1 lg:!block">
+            <div x-show="openCustomerCard" class="p-4 sm:p-5 flex-1">
                 <div class="rounded-xl bg-slate-50/70 border border-slate-100/90 p-3.5 sm:p-4 text-xs sm:text-sm space-y-2 h-full">
                     @if($tiket->kategori_tiket === 'BACKBONE')
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
