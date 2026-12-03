@@ -366,7 +366,7 @@
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-teal-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
                             @foreach($allOdps ?? [] as $odpOpt)
                                 <option value="{{ $odpOpt->id }}">
-                                    {{ $odpOpt->nama_odp }} ({{ $odpOpt->pon?->olt?->nama_olt ?? '-' }} / {{ $odpOpt->pon?->nama_pon ?? '-' }}) &bull; {{ $odpOpt->port_terpakai }}/{{ $odpOpt->port_max }}
+                                    {{ $odpOpt->nama_odp }} ({{ $odpOpt->pon?->nama_pon ?? '-' }}) &bull; {{ $odpOpt->port_terpakai }}/{{ $odpOpt->port_max }}
                                 </option>
                             @endforeach
                         </select>

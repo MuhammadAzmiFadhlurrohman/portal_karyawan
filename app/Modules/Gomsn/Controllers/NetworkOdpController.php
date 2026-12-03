@@ -292,6 +292,7 @@ class NetworkOdpController extends Controller
 
         $histories = $odp->histories()->take(40)->get();
         $allOdps = Odp::with('pon.olt:id,nama_olt')
+            ->where('pon_id', $pon->id)
             ->orderBy('nama_odp')
             ->get(['id', 'pon_id', 'nama_odp', 'port_terpakai', 'port_max']);
         $canManage = $this->canManageNetwork();
