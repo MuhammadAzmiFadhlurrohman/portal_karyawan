@@ -194,7 +194,9 @@
 
     <!-- Filter & Search Toolbar (Collapsible Accordion / Dropdown) -->
     @php
-        $hasActiveFilter = request()->hasAny(['kategori', 'status', 'priority', 'assigned']);
+        $isQuickStatusFilter = in_array(strtoupper((string) request('status', '')), ['ACTIVE', 'CLOSE'], true);
+        $hasActiveFilter = request()->hasAny(['kategori', 'priority', 'assigned'])
+            || (request()->filled('status') && ! $isQuickStatusFilter);
     @endphp
     <div x-data="{ openFilter: {{ $hasActiveFilter ? 'true' : 'false' }} }" class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-xs space-y-3">
         <!-- Search Input Bar & Filter Toggle Button -->
