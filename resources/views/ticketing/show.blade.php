@@ -24,9 +24,9 @@
         $hasRepairOrJc = $tiket->repairPoints->isNotEmpty() || $tiket->jointClosures->isNotEmpty();
         $hasJcOrManeuver = $tiket->jointClosures->isNotEmpty() || $tiket->coreManeuvers->isNotEmpty();
 
-        $fulfilledCount = ($hasResume ? 1 : 0) + ($hasPhoto ? 1 : 0) + ($hasRepairOrJc ? 1 : 0) + ($hasJcOrManeuver ? 1 : 0);
-        $percentage = $fulfilledCount * 25;
-        $remainingCount = 4 - $fulfilledCount;
+        $fulfilledCount = ($hasResume ? 1 : 0) + ($hasPhoto ? 1 : 0) + ($hasRepairOrJc ? 1 : 0);
+        $percentage = (int) round(($fulfilledCount / 3) * 100);
+        $remainingCount = 3 - $fulfilledCount;
 
         // WA Maintenance Message Template
         $tglTiket = $tiket->tanggal_open ?? $tiket->created_at;
@@ -931,7 +931,7 @@
                 <span class="hidden sm:block text-slate-400 group-hover:text-teal-600 transition text-sm ml-1">&rsaquo;</span>
             </button>
 
-            <!-- 4. Penanganan Core & JC -->
+            <!-- 4. Penanganan Core & JC (Opsional) -->
             <button type="button" onclick="switchTab('tab-penanganan')"
                     class="p-2.5 sm:p-4 rounded-2xl border transition text-left cursor-pointer flex items-center justify-between group
                     {{ $hasJcOrManeuver ? 'border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50' : 'border-slate-200 bg-slate-50/50 hover:bg-white hover:border-slate-300' }}">
@@ -943,7 +943,7 @@
                     <div class="min-w-0 flex-1">
                         <h4 class="font-heading font-extrabold text-[11px] sm:text-xs text-slate-800 truncate">4. Penanganan</h4>
                         <p class="text-[10px] sm:text-[11px] mt-0.5 truncate {{ $hasJcOrManeuver ? 'text-emerald-700 font-semibold' : 'text-slate-400' }}">
-                            {{ $hasJcOrManeuver ? ($tiket->jointClosures->count() + $tiket->coreManeuvers->count()) . ' Data' : 'Wajib JC / Manuver' }}
+                            {{ $hasJcOrManeuver ? ($tiket->jointClosures->count() + $tiket->coreManeuvers->count()) . ' Data' : 'Opsional (Core / JC)' }}
                         </p>
                     </div>
                 </div>

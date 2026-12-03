@@ -205,11 +205,7 @@ class TechnicalAssetService
                 $missing[] = 'Wajib mencatat minimal 1 Titik Perbaikan atau 1 Joint Closure.';
             }
 
-            // 3. Minimum 1 Joint Closure or Manuver Core (AC-06)
-            $hasManeuver = $tiket->coreManeuvers()->exists();
-            if (! $hasJointClosure && ! $hasManeuver) {
-                $missing[] = 'Wajib mencatat minimal 1 Joint Closure atau 1 Manuver Core (AC-06).';
-            }
+            // 3. Penanganan Core & JC bersifat opsional
 
             // 4. Link restoration confirmed
             if (! $tiket->has_link_up) {
