@@ -75,6 +75,32 @@
             . $waTargetBlock . "\n\n"
             . $waIndikasi . "\n\n"
             . "*Link Tiket :*\n";
+
+        $waTeamNames = $tiket->assignees->pluck('name')->filter()->implode(', ');
+        if (empty($waTeamNames) && !empty($tiket->team_members) && is_array($tiket->team_members)) {
+            $waTeamNames = implode(', ', $tiket->team_members);
+        }
+        $waCloseTime = ($tiket->tanggal_close ?? $tiket->closing_awal_at ?? now('Asia/Jakarta'))
+            ->timezone('Asia/Jakarta')
+            ->translatedFormat('d M Y, H:i') . ' WIB';
+        $waActionTaken = trim((string) ($tiket->action_taken ?: '-'));
+        $waRedamanInfo = '';
+        if ($tiket->kategori_tiket === 'BROADBAND' && ($tiket->redaman_sebelum !== null || $tiket->redaman_sesudah !== null)) {
+            $waRedamanInfo = "\n• Redaman : "
+                . ($tiket->redaman_sebelum !== null ? $tiket->redaman_sebelum . ' dBm' : '-')
+                . " -> "
+                . ($tiket->redaman_sesudah !== null ? $tiket->redaman_sesudah . ' dBm' : '-');
+        }
+        $waClosingText = "*-Closing Tiket Maintenance-*\n"
+            . "No Tiket : *" . $tiket->no_tiket . "*\n"
+            . "Status : *" . str_replace('_', ' ', $tiket->status) . "*\n"
+            . "Waktu Selesai : " . $waCloseTime . "\n\n"
+            . $waTargetBlock . "\n\n"
+            . "*Problem :* " . ($waProblemClean ?: '-') . "\n"
+            . "*Tindakan :* " . $waActionTaken
+            . $waRedamanInfo
+            . ($waTeamNames !== '' ? "\n*Tim Teknisi :* " . $waTeamNames : '')
+            . "\n\n*Link Tiket :*\n";
     @endphp
 
     <!-- ========================================================================= -->
@@ -259,6 +285,13 @@
                                 </svg>
                                 <span>Salin ke WA</span>
                             </button>
+                            @if(in_array($tiket->status, ['PENDING_VERIFIKASI', 'CLOSE'], true) || !empty($tiket->action_taken))
+                                <button type="button" @click="open = false; copyWaClosingFormat()"
+                                        class="w-full text-left px-3.5 py-2 text-xs font-semibold text-teal-700 hover:bg-teal-50 hover:text-teal-900 transition flex items-center gap-2.5 group">
+                                    <svg class="w-4 h-4 text-teal-600 group-hover:scale-110 transition-transform shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span>Salin Closing ke WA</span>
+                                </button>
+                            @endif
                             @can('dispatch', $tiket)
                                 <button type="button" @click="open = false; openDispatchModal()"
                                         class="w-full text-left px-3.5 py-2 text-xs font-semibold hover:bg-teal-50 hover:text-teal-900 transition flex items-center gap-2.5">
@@ -5371,24 +5404,20 @@ function coreManeuverModal() {
 @push('scripts')
 <script>
 // Copy WA Ticket Format to Clipboard
-function copyWaTicketFormat() {
-    const rawTemplate = @json($waFormatText);
-    const currentUrl = window.location.href.split('?')[0].split('#')[0] + '?source=pwa';
-    const textToCopy = rawTemplate + currentUrl;
-
+function copyTextToClipboard(textToCopy, toastTitle, toastText) {
     const notifySuccess = () => {
         if (window.Swal) {
             Swal.fire({
                 icon: 'success',
-                title: 'Format WA Disalin!',
-                text: 'Format laporan open tiket berhasil disalin ke clipboard.',
+                title: toastTitle,
+                text: toastText,
                 timer: 2500,
                 showConfirmButton: false,
                 toast: true,
                 position: 'top-end'
             });
         } else {
-            alert('Format laporan WA berhasil disalin ke clipboard!');
+            alert(toastText);
         }
     };
 
@@ -5399,6 +5428,18 @@ function copyWaTicketFormat() {
     } else {
         fallbackCopyWa(textToCopy, notifySuccess);
     }
+}
+
+function copyWaTicketFormat() {
+    const rawTemplate = @json($waFormatText);
+    const currentUrl = window.location.href.split('?')[0].split('#')[0] + '?source=pwa';
+    copyTextToClipboard(rawTemplate + currentUrl, 'Format WA Disalin!', 'Format laporan open tiket berhasil disalin ke clipboard.');
+}
+
+function copyWaClosingFormat() {
+    const rawTemplate = @json($waClosingText);
+    const currentUrl = window.location.href.split('?')[0].split('#')[0] + '?source=pwa';
+    copyTextToClipboard(rawTemplate + currentUrl, 'Format Closing WA Disalin!', 'Format laporan closing tiket berhasil disalin untuk dikirim ke grup WA.');
 }
 
 function fallbackCopyWa(text, callback) {
