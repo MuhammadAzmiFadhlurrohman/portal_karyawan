@@ -5,6 +5,7 @@ namespace App\Modules\Ticketing\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\TicketChronology;
 use App\Models\Tiket;
+use App\Models\User;
 use App\Modules\Ticketing\Services\ChronologyService;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -42,6 +43,7 @@ class ChronologyController extends Controller
         $validated = $request->validate([
             'category' => ['nullable', 'string'],
             'message' => ['nullable', 'string'],
+            'mentioned_user_ids' => ['nullable', 'string'],
             'reply_to_id' => ['nullable', 'integer'],
             'latitude' => ['nullable', 'numeric'],
             'longitude' => ['nullable', 'numeric'],
@@ -110,28 +112,58 @@ class ChronologyController extends Controller
             );
 
             try {
+                $rawMentioned = (string) ($request->input('mentioned_user_ids') ?? '');
+                $mentionedIds = array_values(array_unique(array_filter(array_map('intval', explode(',', $rawMentioned)))));
+                $mentionedIds = array_values(array_diff($mentionedIds, [$user->id]));
+
                 $assigneeIds = $tiket->assignees()->pluck('user_id')->toArray();
                 $chronologyUserIds = $tiket->chronologies()->pluck('user_id')->toArray();
                 $recipientIds = array_merge($assigneeIds, $chronologyUserIds);
                 if ($tiket->created_by) {
                     $recipientIds[] = $tiket->created_by;
                 }
-                $recipientIds = array_values(array_diff(array_unique(array_filter($recipientIds)), [$user->id]));
+                $recipientIds = array_values(array_diff(array_unique(array_filter($recipientIds)), [$user->id], $mentionedIds));
 
-                if (! empty($recipientIds)) {
-                    $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
-                    $snippet = $message ?: ($photoPath ? '📷 Lampiran Foto' : ($videoPath ? '🎥 Lampiran Video' : 'Update Lapangan'));
-                    app(\App\Services\FcmService::class)->sendToUsers(
-                        userIds: $recipientIds,
-                        eventType: 'tiket',
-                        title: "Update Kronologis [{$noTiket}]",
-                        body: "{$user->name}: " . \Illuminate\Support\Str::limit($snippet, 80),
-                        deepLink: route('tickets.show', $tiket->id),
-                        extraData: [
-                            'reference_id' => $tiket->id,
-                            'tag' => 'tiket-chron-' . $tiket->id . '-' . $entry->id,
-                        ]
-                    );
+                $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
+                $snippet = $message ?: ($photoPath ? '📷 Lampiran Foto' : ($videoPath ? '🎥 Lampiran Video' : 'Update Lapangan'));
+                $snippetShort = \Illuminate\Support\Str::limit($snippet, 80);
+                $senderName = $user->name;
+                $tiketId = $tiket->id;
+                $entryId = $entry->id;
+                $deepLink = route('tickets.show', $tiketId);
+
+                if (! empty($mentionedIds) || ! empty($recipientIds)) {
+                    dispatch(function () use ($mentionedIds, $recipientIds, $noTiket, $senderName, $snippetShort, $deepLink, $tiketId, $entryId): void {
+                        try {
+                            $fcm = app(\App\Services\FcmService::class);
+                            if (! empty($mentionedIds)) {
+                                $fcm->sendToUsers(
+                                    userIds: $mentionedIds,
+                                    eventType: 'tiket',
+                                    title: "Anda Di-tag di Tiket [{$noTiket}]",
+                                    body: "{$senderName} menandai Anda: {$snippetShort}",
+                                    deepLink: $deepLink,
+                                    extraData: [
+                                        'reference_id' => $tiketId,
+                                        'tag' => 'tiket-mention-' . $tiketId . '-' . $entryId,
+                                    ]
+                                );
+                            }
+                            if (! empty($recipientIds)) {
+                                $fcm->sendToUsers(
+                                    userIds: $recipientIds,
+                                    eventType: 'tiket',
+                                    title: "Update Kronologis [{$noTiket}]",
+                                    body: "{$senderName}: {$snippetShort}",
+                                    deepLink: $deepLink,
+                                    extraData: [
+                                        'reference_id' => $tiketId,
+                                        'tag' => 'tiket-chron-' . $tiketId . '-' . $entryId,
+                                    ]
+                                );
+                            }
+                        } catch (\Throwable) {}
+                    })->afterResponse();
                 }
             } catch (\Throwable) {}
 

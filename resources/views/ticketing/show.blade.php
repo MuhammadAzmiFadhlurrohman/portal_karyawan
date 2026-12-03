@@ -2145,7 +2145,12 @@
                     </div>
                 </div>
 
-                <div class="chat-form-inner p-2 sm:px-3.5 sm:py-2.5">
+                <div class="chat-form-inner p-2 sm:px-3.5 sm:py-2.5 relative">
+                    <input type="hidden" name="mentioned_user_ids" id="chron_mentioned_user_ids" value="">
+                    <!-- WhatsApp-style @mention picker -->
+                    <div id="mention-picker-popup"
+                         class="hidden absolute left-3 right-3 sm:left-4 sm:right-auto sm:w-80 bottom-full mb-2 bg-white rounded-2xl border border-slate-200 shadow-2xl z-[70] max-h-60 overflow-y-auto divide-y divide-slate-100">
+                    </div>
                     <div class="w-full flex items-center gap-2">
 
                 <!-- Hidden Native File Inputs -->
@@ -2254,9 +2259,10 @@
                         <input type="text"
                                name="message"
                                id="quick-chat-input"
-                               placeholder="Ketik update koordinasi..."
+                               placeholder="Ketik update koordinasi... (ketik @ untuk tag)"
                                autocomplete="off"
-                               onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();handleChatFormSubmit(event);return false;}"
+                               oninput="handleMentionInput(this)"
+                               onkeydown="if(handleMentionKeydown(event)){return false;} if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();handleChatFormSubmit(event);return false;}"
                                style="outline: none !important; box-shadow: none !important; border: none !important;"
                                class="flex-1 text-[15px] sm:text-xs bg-transparent border-0 p-0 text-slate-800 placeholder-slate-400 focus:ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0 min-w-0 pr-1">
                     </div>
@@ -6138,6 +6144,14 @@ async function handleChatFormSubmit(e) {
 
     // Capture form values into FormData BEFORE resetting inputs!
     const formData = new FormData(form);
+    if (typeof closeMentionPicker === 'function') {
+        closeMentionPicker();
+    }
+    const mentionHidden = document.getElementById('chron_mentioned_user_ids');
+    if (mentionHidden) mentionHidden.value = '';
+    if (typeof selectedMentionUserIds !== 'undefined' && selectedMentionUserIds instanceof Set) {
+        selectedMentionUserIds.clear();
+    }
 
     // Kosongkan input field seketika saat pesan dikirim agar tidak ada sisa teks (termasuk dari VN/suara)
     if (input) {
@@ -6482,9 +6496,149 @@ function escapeChatHtml(text) {
     return p.innerHTML;
 }
 
+const MENTION_USERS_LIST = @json($mentionUsers ?? []);
+const selectedMentionUserIds = new Set();
+let mentionFilteredUsers = [];
+let mentionActiveIndex = 0;
+let mentionTriggerStart = -1;
+
 function formatChatMessageHtml(text) {
-    return escapeChatHtml(text).replace(/🫡/g, SALUTE_EMOJI_SVG);
+    let html = escapeChatHtml(text).replace(/🫡/g, SALUTE_EMOJI_SVG);
+    if (Array.isArray(MENTION_USERS_LIST) && MENTION_USERS_LIST.length > 0) {
+        const sortedNames = MENTION_USERS_LIST
+            .map(u => String(u.name || '').trim())
+            .filter(Boolean)
+            .sort((a, b) => b.length - a.length);
+        if (sortedNames.length > 0) {
+            const escapedNames = sortedNames.map(n => escapeChatHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            const regex = new RegExp('(^|\\s)(@(?:' + escapedNames.join('|') + '))(?=\\s|$|[.,!?:;])', 'gi');
+            html = html.replace(regex, '$1<span class="inline-block font-bold text-[#0D9488] bg-teal-50 border border-teal-200/70 px-1 rounded">$2</span>');
+        }
+    }
+    return html;
 }
+
+function getMentionInitials(name) {
+    const parts = String(name || 'U').trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+function renderMentionPicker() {
+    const popup = document.getElementById('mention-picker-popup');
+    if (!popup) return;
+    if (mentionFilteredUsers.length === 0) {
+        popup.classList.add('hidden');
+        popup.innerHTML = '';
+        return;
+    }
+    popup.innerHTML = mentionFilteredUsers.map((u, i) => {
+        const activeCls = i === mentionActiveIndex ? 'bg-teal-50 text-teal-900' : 'hover:bg-slate-50 text-slate-800';
+        return `<button type="button" onclick="selectMentionUser(${u.id})" class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 transition cursor-pointer ${activeCls}">
+            <span class="w-7 h-7 rounded-full bg-teal-600/15 text-[#0D9488] font-bold text-[10px] flex items-center justify-center shrink-0">${escapeChatHtml(getMentionInitials(u.name))}</span>
+            <div class="min-w-0 flex-1">
+                <span class="block text-xs font-bold truncate">${escapeChatHtml(u.name)}</span>
+                <span class="block text-[10px] text-slate-400 truncate">${escapeChatHtml(u.division || 'Staff')}${u.code ? ' &bull; ' + escapeChatHtml(u.code) : ''}</span>
+            </div>
+        </button>`;
+    }).join('');
+    popup.classList.remove('hidden');
+}
+
+function closeMentionPicker() {
+    const popup = document.getElementById('mention-picker-popup');
+    if (popup) {
+        popup.classList.add('hidden');
+        popup.innerHTML = '';
+    }
+    mentionFilteredUsers = [];
+    mentionActiveIndex = 0;
+    mentionTriggerStart = -1;
+}
+
+function handleMentionInput(inputEl) {
+    if (!inputEl) return;
+    const val = inputEl.value || '';
+    const cursor = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : val.length;
+    const beforeCursor = val.slice(0, cursor);
+    const match = beforeCursor.match(/(?:^|\s)@([^\s@]{0,40})$/);
+    if (!match) {
+        closeMentionPicker();
+        return;
+    }
+    const query = (match[1] || '').toLowerCase();
+    mentionTriggerStart = beforeCursor.lastIndexOf('@');
+    mentionFilteredUsers = MENTION_USERS_LIST.filter(u =>
+        (u.name || '').toLowerCase().includes(query) ||
+        (u.division || '').toLowerCase().includes(query) ||
+        (u.code || '').toLowerCase().includes(query)
+    ).slice(0, 12);
+    mentionActiveIndex = 0;
+    renderMentionPicker();
+}
+
+function handleMentionKeydown(e) {
+    const popup = document.getElementById('mention-picker-popup');
+    if (!popup || popup.classList.contains('hidden') || mentionFilteredUsers.length === 0) {
+        return false;
+    }
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        mentionActiveIndex = (mentionActiveIndex + 1) % mentionFilteredUsers.length;
+        renderMentionPicker();
+        return true;
+    }
+    if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        mentionActiveIndex = (mentionActiveIndex - 1 + mentionFilteredUsers.length) % mentionFilteredUsers.length;
+        renderMentionPicker();
+        return true;
+    }
+    if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        const chosen = mentionFilteredUsers[mentionActiveIndex];
+        if (chosen) selectMentionUser(chosen.id);
+        return true;
+    }
+    if (e.key === 'Escape') {
+        e.preventDefault();
+        closeMentionPicker();
+        return true;
+    }
+    return false;
+}
+
+function selectMentionUser(userId) {
+    const user = MENTION_USERS_LIST.find(u => Number(u.id) === Number(userId));
+    const inputEl = document.getElementById('quick-chat-input');
+    if (!user || !inputEl) return;
+
+    const val = inputEl.value || '';
+    const cursor = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : val.length;
+    const startIdx = mentionTriggerStart >= 0 ? mentionTriggerStart : cursor;
+    const inserted = '@' + user.name + ' ';
+    inputEl.value = val.slice(0, startIdx) + inserted + val.slice(cursor);
+    const newPos = startIdx + inserted.length;
+    inputEl.focus();
+    if (typeof inputEl.setSelectionRange === 'function') {
+        inputEl.setSelectionRange(newPos, newPos);
+    }
+
+    selectedMentionUserIds.add(Number(user.id));
+    const hidden = document.getElementById('chron_mentioned_user_ids');
+    if (hidden) {
+        hidden.value = Array.from(selectedMentionUserIds).join(',');
+    }
+    closeMentionPicker();
+}
+
+document.addEventListener('click', function(ev) {
+    const popup = document.getElementById('mention-picker-popup');
+    const inputEl = document.getElementById('quick-chat-input');
+    if (popup && !popup.classList.contains('hidden') && !popup.contains(ev.target) && ev.target !== inputEl) {
+        closeMentionPicker();
+    }
+});
 
 let quickReplyAnimFrame = null;
 

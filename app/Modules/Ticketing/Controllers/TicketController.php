@@ -218,6 +218,17 @@ class TicketController extends Controller
         $materials = MasterMaterial::query()->where('is_active', true)->get();
         $prerequisites = $this->assetService->checkClosingPrerequisites($tiket);
         $nearbyRepairAlerts = $this->proximityService->findNearbyForTicket($tiket);
+        $mentionUsers = User::query()
+            ->where('is_active', true)
+            ->orderBy('name', 'asc')
+            ->get(['id', 'name', 'division', 'employee_code'])
+            ->map(fn ($u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'division' => $u->division ?: 'Staff',
+                'code' => $u->employee_code ?: '',
+            ])
+            ->values();
 
         $segments = [
             'BDG-SRE-01 (Soreang - Banjaran)',
@@ -233,7 +244,7 @@ class TicketController extends Controller
             'SW Core Dayeuhkolot - SW Distribusi',
         ];
 
-        return view('ticketing.show', compact('tiket', 'intervalStatus', 'technicians', 'materials', 'prerequisites', 'segments', 'nearbyRepairAlerts'));
+        return view('ticketing.show', compact('tiket', 'intervalStatus', 'technicians', 'materials', 'prerequisites', 'segments', 'nearbyRepairAlerts', 'mentionUsers'));
     }
 
     /**
