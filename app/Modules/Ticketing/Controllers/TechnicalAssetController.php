@@ -32,6 +32,15 @@ class TechnicalAssetController extends Controller
     {
         Gate::authorize('update', $tiket);
 
+        $materialId = $request->input('material_id') ?? $request->input('master_material_id');
+        $quantity = $request->input('quantity') ?? $request->input('quantity_used');
+        if ($materialId !== null) {
+            $request->merge(['material_id' => $materialId]);
+        }
+        if ($quantity !== null) {
+            $request->merge(['quantity' => (int) ceil((float) $quantity)]);
+        }
+
         $validated = $request->validate([
             'material_id' => ['required', 'exists:master_materials,id'],
             'quantity' => ['required', 'integer', 'min:1'],
@@ -408,17 +417,29 @@ class TechnicalAssetController extends Controller
             $notifyIds = array_values(array_unique(array_merge($assigneeIds, $supervisorIds)));
 
             if (! empty($notifyIds)) {
-                app(FcmService::class)->sendToUsers(
-                    userIds: $notifyIds,
-                    eventType: 'tiket',
-                    title: "Titik Gangguan Berulang [{$tiket->no_tiket}]",
-                    body: "Lokasi '{$pointName}' berjarak ±{$nearest['distance_meters']}m dari titik gangguan sebelumnya ({$nearest['no_tiket']} - {$nearest['tanggal']}).",
-                    deepLink: route('tickets.show', $tiket->id),
-                    extraData: [
-                        'reference_id' => $tiket->id,
-                        'tag' => 'tiket-hotspot-' . $tiket->id . '-' . $point->id,
-                    ]
-                );
+                $tiketId = $tiket->id;
+                $noTiket = $tiket->no_tiket;
+                $pointId = $point->id;
+                $distMeters = $nearest['distance_meters'];
+                $nearestNoTiket = $nearest['no_tiket'];
+                $nearestTanggal = $nearest['tanggal'];
+                $deepLink = route('tickets.show', $tiketId);
+
+                dispatch(function () use ($notifyIds, $tiketId, $noTiket, $pointName, $pointId, $distMeters, $nearestNoTiket, $nearestTanggal, $deepLink): void {
+                    try {
+                        app(FcmService::class)->sendToUsers(
+                            userIds: $notifyIds,
+                            eventType: 'tiket',
+                            title: "Titik Gangguan Berulang [{$noTiket}]",
+                            body: "Lokasi '{$pointName}' berjarak ±{$distMeters}m dari titik gangguan sebelumnya ({$nearestNoTiket} - {$nearestTanggal}).",
+                            deepLink: $deepLink,
+                            extraData: [
+                                'reference_id' => $tiketId,
+                                'tag' => 'tiket-hotspot-' . $tiketId . '-' . $pointId,
+                            ]
+                        );
+                    } catch (\Throwable) {}
+                })->afterResponse();
             }
         } catch (\Throwable) {}
 

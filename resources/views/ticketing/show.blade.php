@@ -2749,10 +2749,50 @@
                         <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                         <span>Material Digunakan (Log Fisik)</span>
                     </h3>
-                    <span class="text-xs font-bold font-mono text-slate-400">{{ $tiket->materials->count() }} Item</span>
+                    <span id="ticket-materials-count" class="text-xs font-bold font-mono text-slate-400">{{ $tiket->materials->count() }} Item</span>
                 </div>
 
-                <form method="POST" action="{{ route('tickets.materials.use', $tiket) }}" class="space-y-3 text-xs">
+                <form method="POST" action="{{ route('tickets.materials.use', $tiket) }}"
+                      x-data="{
+                          submitting: false,
+                          async submitMaterial(e) {
+                              if (this.submitting) return;
+                              this.submitting = true;
+                              const form = e.target;
+                              try {
+                                  const res = await fetch(form.action, {
+                                      method: 'POST',
+                                      headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': form.querySelector('input[name=_token]').value },
+                                      body: new FormData(form)
+                                  });
+                                  const data = await res.json();
+                                  if (!res.ok || !data.success) {
+                                      throw new Error(data.message || 'Gagal mencatat pemakaian material.');
+                                  }
+                                  const list = document.getElementById('ticket-materials-list');
+                                  const mat = data.result?.material || {};
+                                  const qty = form.querySelector('[name=quantity_used]').value;
+                                  const notes = form.querySelector('[name=notes]').value || '-';
+                                  if (list) {
+                                      list.classList.remove('hidden');
+                                      const row = document.createElement('div');
+                                      row.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs';
+                                      row.innerHTML = `<div><span class='font-bold text-slate-800'>${String(mat.nama || 'Material').replace(/</g,'&lt;')}</span><p class='text-[11px] text-slate-400'>${String(notes).replace(/</g,'&lt;')}</p></div><span class='font-mono font-bold text-teal-800'>${qty} ${String(mat.satuan || 'pcs').replace(/</g,'&lt;')}</span>`;
+                                      list.prepend(row);
+                                      const cntEl = document.getElementById('ticket-materials-count');
+                                      if (cntEl) cntEl.textContent = list.children.length + ' Item';
+                                  }
+                                  form.reset();
+                                  if (window.showToast) window.showToast('success', data.message);
+                              } catch (err) {
+                                  if (window.showToast) window.showToast('error', err.message || 'Terjadi kesalahan.');
+                              } finally {
+                                  this.submitting = false;
+                              }
+                          }
+                      }"
+                      @submit.prevent="submitMaterial($event)"
+                      class="space-y-3 text-xs">
                     @csrf
                     <div>
                         <label class="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">Pilih Material *</label>
@@ -2766,32 +2806,30 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">Jumlah Digunakan *</label>
-                            <input type="number" step="0.1" name="quantity_used" required min="0.1" placeholder="1" class="w-full text-xs rounded-xl border border-slate-300 p-2.5">
+                            <input type="number" step="1" name="quantity_used" required min="1" placeholder="1" class="w-full text-xs rounded-xl border border-slate-300 p-2.5">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">Catatan Penggunaan</label>
                             <input type="text" name="notes" placeholder="Lokasi span / closure" class="w-full text-xs rounded-xl border border-slate-300 p-2.5">
                         </div>
                     </div>
-                    <button type="submit" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl shadow-xs transition">
-                        + Catat Pemakaian Material
+                    <button type="submit" :disabled="submitting" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl shadow-xs transition disabled:opacity-50 cursor-pointer">
+                        <span x-text="submitting ? 'Menyimpan...' : '+ Catat Pemakaian Material'"></span>
                     </button>
                 </form>
 
                 <!-- List Material -->
-                @if($tiket->materials->isNotEmpty())
-                    <div class="space-y-2 pt-2">
-                        @foreach($tiket->materials as $tm)
-                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                                <div>
-                                    <span class="font-bold text-slate-800">{{ $tm->material->nama ?? 'Material' }}</span>
-                                    <p class="text-[11px] text-slate-400">{{ $tm->notes ?? '-' }}</p>
-                                </div>
-                                <span class="font-mono font-bold text-teal-800">{{ $tm->quantity_used }} {{ $tm->material->satuan ?? 'pcs' }}</span>
+                <div id="ticket-materials-list" class="space-y-2 pt-2 {{ $tiket->materials->isEmpty() ? 'hidden' : '' }}">
+                    @foreach($tiket->materials as $tm)
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                            <div>
+                                <span class="font-bold text-slate-800">{{ $tm->material->nama ?? 'Material' }}</span>
+                                <p class="text-[11px] text-slate-400">{{ $tm->notes ?? '-' }}</p>
                             </div>
-                        @endforeach
-                    </div>
-                @endif
+                            <span class="font-mono font-bold text-teal-800">{{ $tm->quantity_used }} {{ $tm->material->satuan ?? 'pcs' }}</span>
+                        </div>
+                    @endforeach
+                </div>
             </div>
 
             <!-- Titik Perbaikan (GPS Points) -->
@@ -2801,14 +2839,15 @@
                         <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
                         <span>Titik Perbaikan (Koordinat GPS)</span>
                     </h3>
-                    <span class="text-xs font-bold font-mono text-slate-400">{{ $tiket->repairPoints->count() }} Titik</span>
+                    <span id="ticket-repair-points-count" class="text-xs font-bold font-mono text-slate-400">{{ $tiket->repairPoints->count() }} Titik</span>
                 </div>
 
                 <form method="POST" action="{{ route('tickets.repair-points.store', $tiket) }}" 
                       x-data="{ 
                           lat: '', 
                           lng: '', 
-                          isGpsLoading: false, 
+                          isGpsLoading: false,
+                          submitting: false,
                           getGps() {
                               this.isGpsLoading = true;
                               const applyCoords = (la, ln) => {
@@ -2833,8 +2872,45 @@
                                   },
                                   { enableHighAccuracy: true, timeout: 5000 }
                               );
+                          },
+                          async submitRepairPoint(e) {
+                              if (this.submitting) return;
+                              this.submitting = true;
+                              const form = e.target;
+                              try {
+                                  const res = await fetch(form.action, {
+                                      method: 'POST',
+                                      headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': form.querySelector('input[name=_token]').value },
+                                      body: new FormData(form)
+                                  });
+                                  const data = await res.json();
+                                  if (!res.ok || !data.success) {
+                                      throw new Error(data.message || 'Gagal menambah titik perbaikan.');
+                                  }
+                                  const rp = data.repair_point || {};
+                                  const list = document.getElementById('ticket-repair-points-list');
+                                  if (list) {
+                                      list.classList.remove('hidden');
+                                      const row = document.createElement('div');
+                                      row.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs';
+                                      const safeName = String(rp.nama_titik || 'Titik Perbaikan').replace(/</g,'&lt;');
+                                      row.innerHTML = `<div class='min-w-0 pr-2'><span class='font-bold text-slate-800 block truncate'>${safeName}</span><p class='text-[11px] font-mono text-slate-400'>${rp.latitude ?? ''}, ${rp.longitude ?? ''}</p></div><div class='flex items-center gap-2 shrink-0'><a href='https://maps.google.com/?q=${rp.latitude},${rp.longitude}' target='_blank' class='text-teal-600 font-bold hover:underline'>Maps &rarr;</a></div>`;
+                                      list.prepend(row);
+                                      const cntEl = document.getElementById('ticket-repair-points-count');
+                                      if (cntEl) cntEl.textContent = list.children.length + ' Titik';
+                                  }
+                                  form.reset();
+                                  this.lat = '';
+                                  this.lng = '';
+                                  if (window.showToast) window.showToast('success', data.message);
+                              } catch (err) {
+                                  if (window.showToast) window.showToast('error', err.message || 'Terjadi kesalahan.');
+                              } finally {
+                                  this.submitting = false;
+                              }
                           }
                       }"
+                      @submit.prevent="submitRepairPoint($event)"
                       class="space-y-3 text-xs">
                     @csrf
                     <div>
@@ -2858,14 +2934,13 @@
                             <input type="number" step="any" name="longitude" x-model="lng" required placeholder="107.619122" class="w-full text-xs rounded-xl border border-slate-300 p-2.5">
                         </div>
                     </div>
-                    <button type="submit" class="w-full py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow-xs transition">
-                        + Tambah Titik Perbaikan
+                    <button type="submit" :disabled="submitting" class="w-full py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow-xs transition disabled:opacity-50 cursor-pointer">
+                        <span x-text="submitting ? 'Menyimpan...' : '+ Tambah Titik Perbaikan'"></span>
                     </button>
                 </form>
 
-                @if($tiket->repairPoints->isNotEmpty())
-                    <div class="space-y-2 pt-2">
-                        @foreach($tiket->repairPoints as $rp)
+                <div id="ticket-repair-points-list" class="space-y-2 pt-2 {{ $tiket->repairPoints->isEmpty() ? 'hidden' : '' }}">
+                    @foreach($tiket->repairPoints as $rp)
                             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
                                 <div class="min-w-0 pr-2">
                                     <span class="font-bold text-slate-800 block truncate">{{ $rp->nama_titik ?: ($rp->location_name ?: 'Titik Perbaikan') }}</span>
@@ -2887,7 +2962,6 @@
                             </div>
                         @endforeach
                     </div>
-                @endif
             </div>
         </div>
     </div>
