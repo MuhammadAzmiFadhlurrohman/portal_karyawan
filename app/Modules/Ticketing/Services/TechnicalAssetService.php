@@ -198,16 +198,9 @@ class TechnicalAssetService
                 $missing[] = 'Dokumentasi foto OTDR atau hasil penanganan wajib diunggah pada kronologis.';
             }
 
-            // 2. Minimum 1 Titik Perbaikan or Joint Closure
-            $hasRepairPoint = $tiket->repairPoints()->exists();
-            $hasJointClosure = $tiket->jointClosures()->exists();
-            if (! $hasRepairPoint && ! $hasJointClosure) {
-                $missing[] = 'Wajib mencatat minimal 1 Titik Perbaikan atau 1 Joint Closure.';
-            }
+            // 2. Titik Perbaikan / Joint Closure & Penanganan Core & JC bersifat opsional
 
-            // 3. Penanganan Core & JC bersifat opsional
-
-            // 4. Link restoration confirmed
+            // 3. Link restoration confirmed
             if (! $tiket->has_link_up) {
                 $missing[] = 'Konfirmasi pemulihan link (LINK UP) wajib dicentang.';
             }

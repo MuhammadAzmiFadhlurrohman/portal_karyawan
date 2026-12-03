@@ -24,9 +24,9 @@
         $hasRepairOrJc = $tiket->repairPoints->isNotEmpty() || $tiket->jointClosures->isNotEmpty();
         $hasJcOrManeuver = $tiket->jointClosures->isNotEmpty() || $tiket->coreManeuvers->isNotEmpty();
 
-        $fulfilledCount = ($hasResume ? 1 : 0) + ($hasPhoto ? 1 : 0) + ($hasRepairOrJc ? 1 : 0);
-        $percentage = (int) round(($fulfilledCount / 3) * 100);
-        $remainingCount = 3 - $fulfilledCount;
+        $fulfilledCount = ($hasResume ? 1 : 0) + ($hasPhoto ? 1 : 0);
+        $percentage = (int) round(($fulfilledCount / 2) * 100);
+        $remainingCount = 2 - $fulfilledCount;
 
         // WA Maintenance Message Template
         $tglTiket = $tiket->tanggal_open ?? $tiket->created_at;
@@ -878,14 +878,14 @@
                 </div>
                 <div>
                     <h3 class="font-heading font-extrabold text-xs sm:text-sm text-slate-800">
-                        Kesiapan Closing Tiket {{ ucfirst(strtolower($tiket->kategori_tiket)) }} ({{ $fulfilledCount }}/3 Terpenuhi ({{ $percentage }}%))
+                        Kesiapan Closing Tiket {{ ucfirst(strtolower($tiket->kategori_tiket)) }} ({{ $fulfilledCount }}/2 Terpenuhi ({{ $percentage }}%))
                     </h3>
-                    <p class="hidden sm:block text-[11px] text-slate-400">3 syarat mandatori yang wajib dilengkapi teknisi sebelum closing awal dapat diajukan (Penanganan Core &amp; JC opsional)</p>
+                    <p class="hidden sm:block text-[11px] text-slate-400">2 syarat mandatori yang wajib dilengkapi teknisi sebelum closing awal dapat diajukan (Koordinat / JC &amp; Core opsional)</p>
                 </div>
             </div>
 
             <div>
-                @if($fulfilledCount >= 3)
+                @if($fulfilledCount >= 2)
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         <span>✓ Siap Closing Awal</span>
                     </span>
@@ -897,8 +897,8 @@
             </div>
         </div>
 
-        <!-- 3 Interactive Checklist Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
+        <!-- 2 Interactive Checklist Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
             <!-- 1. Resume Kerja -->
             <button type="button" onclick="switchTab('tab-resume')"
                     class="p-2.5 sm:p-4 rounded-2xl border transition text-left cursor-pointer flex items-center justify-between group
@@ -939,25 +939,6 @@
                         <h4 class="font-heading font-extrabold text-[11px] sm:text-xs text-slate-800 truncate">2. Foto / OTDR</h4>
                         <p class="text-[10px] sm:text-[11px] mt-0.5 truncate {{ $hasPhoto ? 'text-emerald-700 font-semibold' : 'text-slate-400' }}">
                             {{ $hasPhoto ? 'Terunggah' : 'Wajib minimal 1 foto' }}
-                        </p>
-                    </div>
-                </div>
-                <span class="hidden sm:block text-slate-400 group-hover:text-teal-600 transition text-sm ml-1">&rsaquo;</span>
-            </button>
-
-            <!-- 3. Koordinat / JC -->
-            <button type="button" onclick="switchTab('tab-materials')"
-                    class="p-2.5 sm:p-4 rounded-2xl border transition text-left cursor-pointer flex items-center justify-between group
-                    {{ $hasRepairOrJc ? 'border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50' : 'border-slate-200 bg-slate-50/50 hover:bg-white hover:border-slate-300' }}">
-                <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                    <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center font-bold text-xs shrink-0
-                        {{ $hasRepairOrJc ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600' }}">
-                        {{ $hasRepairOrJc ? '✓' : '3' }}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <h4 class="font-heading font-extrabold text-[11px] sm:text-xs text-slate-800 truncate">3. Koordinat / JC</h4>
-                        <p class="text-[10px] sm:text-[11px] mt-0.5 truncate {{ $hasRepairOrJc ? 'text-emerald-700 font-semibold' : 'text-slate-400' }}">
-                            {{ $hasRepairOrJc ? ($tiket->repairPoints->count() + $tiket->jointClosures->count()) . ' Titik/JC' : 'Wajib minimal 1 titik' }}
                         </p>
                     </div>
                 </div>
