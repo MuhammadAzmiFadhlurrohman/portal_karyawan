@@ -1,8 +1,9 @@
 @php
     $isOdpActive = (request()->routeIs('gomsn.network.*') && !request()->routeIs('gomsn.network.coverage')) && !request()->routeIs('coverage');
     $isCoverageActive = request()->routeIs('gomsn.network.coverage') || request()->routeIs('coverage');
+    $openTiketingDefault = $isTiketingActive || ($isNocRole ?? false);
 @endphp
-<div x-data="{ openTiketing: {{ $isTiketingActive ? 'true' : 'false' }} }">
+<div x-data="{ openTiketing: {{ $openTiketingDefault ? 'true' : 'false' }} }">
     <button type="button" 
             @click="openTiketing = !openTiketing"
             class="w-full pt-2.5 pb-1.5 px-3 flex items-center justify-between text-white/90 hover:text-white transition group cursor-pointer select-none rounded-xl hover:bg-white/10">
@@ -28,7 +29,7 @@
         </div>
     </button>
 
-    <div id="sb-menu-tiketing" x-show="openTiketing" style="{{ $isTiketingActive ? '' : 'display: none;' }}" class="space-y-1 mt-1">
+    <div id="sb-menu-tiketing" x-show="openTiketing" style="{{ $openTiketingDefault ? '' : 'display: none;' }}" class="space-y-1 mt-1">
         <!-- 1. Tiket Gangguan -->
         <a href="{{ route('tickets.index') }}"
            @if (request()->routeIs('tickets.*')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif

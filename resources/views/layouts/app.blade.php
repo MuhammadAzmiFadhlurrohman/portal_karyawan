@@ -1160,7 +1160,7 @@
                         @if ($isRiwayatActive)
                             sessionStorage.setItem('gomsn_sb_riwayat', '1');
                         @endif
-                        @if ($isTiketingActive)
+                        @if ($isTiketingActive || $isNocRole)
                             sessionStorage.setItem('gomsn_sb_tiketing', '1');
                         @else
                             sessionStorage.removeItem('gomsn_sb_tiketing');
@@ -1187,7 +1187,7 @@
                         }
                         var elTiketing = document.getElementById('sb-menu-tiketing');
                         if (elTiketing) {
-                            @if ($isTiketingActive)
+                            @if ($isTiketingActive || $isNocRole)
                                 elTiketing.style.display = '';
                             @else
                                 elTiketing.style.display = 'none';
