@@ -756,15 +756,11 @@ class TicketController extends Controller
             }
 
             try {
-                $verifierIds = User::role(['noc', 'atasan_noc', 'helpdesk', 'atasan_teknik', 'manager_teknisi'])->pluck('id')->toArray();
-                if ($tiket->created_by) {
-                    $verifierIds[] = $tiket->created_by;
-                }
-                $verifierIds = array_values(array_diff(array_unique($verifierIds), [$request->user()->id]));
-                if (! empty($verifierIds)) {
+                $recipientIds = $this->collectClosingNotificationRecipients($tiket, (int) $request->user()->id);
+                if (! empty($recipientIds)) {
                     $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
                     app(FcmService::class)->sendToUsers(
-                        userIds: $verifierIds,
+                        userIds: $recipientIds,
                         eventType: 'tiket',
                         title: "Closing Awal Tiket [{$noTiket}]",
                         body: "{$request->user()->name} mengajukan Closing Awal untuk tiket {$noTiket} (menunggu verifikasi).",
@@ -803,17 +799,18 @@ class TicketController extends Controller
             $closedTiket = $this->stateMachine->verifyAndClose($tiket, $request->user());
 
             try {
-                $assigneeIds = $tiket->assignees->pluck('user_id')->toArray();
-                if ($tiket->created_by) $assigneeIds[] = $tiket->created_by;
-                $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
-                app(FcmService::class)->sendToUsers(
-                    userIds: array_unique($assigneeIds),
-                    eventType: 'tiket',
-                    title: 'Tiket Selesai Diverifikasi',
-                    body: "Tiket [{$noTiket}] telah diverifikasi & DITUTUP oleh {$request->user()->name}.",
-                    deepLink: route('tickets.show', $tiket->id),
-                    extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-verify-' . $tiket->id]
-                );
+                $recipientIds = $this->collectClosingNotificationRecipients($tiket, (int) $request->user()->id);
+                if (! empty($recipientIds)) {
+                    $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
+                    app(FcmService::class)->sendToUsers(
+                        userIds: $recipientIds,
+                        eventType: 'tiket',
+                        title: "Tiket Selesai Diverifikasi [{$noTiket}]",
+                        body: "Tiket [{$noTiket}] telah diverifikasi & DITUTUP oleh {$request->user()->name}.",
+                        deepLink: route('tickets.show', $tiket->id),
+                        extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-verify-' . $tiket->id]
+                    );
+                }
             } catch (\Throwable) {}
 
             $msg = "Tiket {$tiket->no_tiket} berhasil diverifikasi & DITUTUP. MTTR Bersih: {$closedTiket->net_mttr_minutes}m, Status SLA: {$closedTiket->sla_status}.";
@@ -1023,5 +1020,34 @@ class TicketController extends Controller
         $res = $this->imsService->searchCustomers($q);
 
         return response()->json($res);
+    }
+
+    /**
+     * Collect notification recipients for ticket closing stages:
+     * assigned technicians, Atasan Teknik, NOC team, Atasan NOC, and ticket creator.
+     *
+     * @return list<int>
+     */
+    private function collectClosingNotificationRecipients(Tiket $tiket, int $actorId): array
+    {
+        $assigneeIds = $tiket->assignees()->pluck('users.id')->toArray();
+        $roleIds = User::role([
+            'atasan_teknik',
+            'manager_teknisi',
+            'atasan_umum',
+            'noc',
+            'helpdesk',
+            'atasan_noc',
+        ])->pluck('id')->toArray();
+
+        $all = array_merge($assigneeIds, $roleIds);
+        if ($tiket->created_by) {
+            $all[] = (int) $tiket->created_by;
+        }
+
+        return array_values(array_diff(
+            array_unique(array_filter(array_map('intval', $all))),
+            [$actorId]
+        ));
     }
 }
