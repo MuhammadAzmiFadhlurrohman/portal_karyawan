@@ -233,7 +233,7 @@
                                         <div class="flex items-center justify-end sm:justify-center gap-1.5">
                                             <!-- Edit -->
                                             <button type="button" 
-                                                    onclick="openEditCustomerModal({{ $c->id }}, '{{ addslashes($c->nomor_internet) }}', '{{ addslashes($c->nama_user) }}', '{{ addslashes($c->keterangan ?? '') }}', '{{ addslashes($c->layanan ?? '') }}', '{{ addslashes($c->alamat ?? '') }}', '{{ addslashes($c->nomor ?? '') }}', '{{ addslashes($c->note ?? '') }}')"
+                                                    onclick="openEditCustomerModal({{ $c->id }}, '{{ addslashes($c->nomor_internet) }}', '{{ addslashes($c->nama_user) }}', '{{ addslashes($c->keterangan ?? '') }}', '{{ addslashes($c->layanan ?? '') }}', '{{ addslashes($c->alamat ?? '') }}', '{{ addslashes($c->nomor ?? '') }}', '{{ addslashes($c->note ?? '') }}', {{ $c->odp_id }})"
                                                     style="background: #f59e0b !important; color: #1e293b !important;"
                                                     class="w-9 h-9 sm:w-8 sm:h-8 rounded-xl shadow-[0_4px_10px_rgba(245,158,11,0.22)] hover:brightness-105 active:scale-95 transition-all inline-flex items-center justify-center shrink-0 cursor-pointer" title="Edit Pelanggan">
                                                 <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -340,65 +340,86 @@
 
     @if ($canManage)
         <!-- Modal Edit Pelanggan -->
-        <div id="editCustomerModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs hidden p-4">
-            <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <h3 class="font-bold text-slate-800 text-sm">Edit Data Pelanggan ODP</h3>
-                    <button type="button" onclick="closeEditCustomerModal()" class="text-slate-400 hover:text-slate-600">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
-                </div>
-                <form id="editCustomerForm" method="POST" class="p-5 space-y-3.5">
-                    @csrf
-                    @method('PUT')
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor Internet</label>
-                            <input type="text" id="edit_nomor_internet" name="nomor_internet" required 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+        <div id="editCustomerModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4 overflow-y-auto">
+            <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200/90 overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-auto">
+                <div class="px-6 py-5 text-white flex items-center justify-between"
+                     style="background: var(--gomsn-header-bg) !important;">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama User</label>
+                            <h3 class="font-heading font-extrabold text-base text-white leading-tight">Edit Data Pelanggan ODP</h3>
+                            <p class="text-[11px] text-teal-100/90 mt-0.5">Perbarui profil pelanggan atau pindahkan ke ODP lain</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeEditCustomerModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <form id="editCustomerForm" method="POST" class="p-6 space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <div class="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200/80">
+                        <label class="block text-[11px] font-extrabold text-[#0D9488] uppercase tracking-wider mb-1.5">Pindah / Lokasi ODP</label>
+                        <select id="edit_customer_odp_id" name="odp_id"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-teal-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            @foreach($allOdps ?? [] as $odpOpt)
+                                <option value="{{ $odpOpt->id }}">
+                                    {{ $odpOpt->nama_odp }} ({{ $odpOpt->pon?->olt?->nama_olt ?? '-' }} / {{ $odpOpt->pon?->nama_pon ?? '-' }}) &bull; {{ $odpOpt->port_terpakai }}/{{ $odpOpt->port_max }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nomor Internet</label>
+                            <input type="text" id="edit_nomor_internet" name="nomor_internet" required 
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nama User</label>
                             <input type="text" id="edit_nama_user" name="nama_user" required 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Layanan</label>
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Layanan</label>
                             <input type="text" id="edit_layanan" name="layanan" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor / Bandwidth</label>
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nomor / Bandwidth</label>
                             <input type="text" id="edit_nomor" name="nomor" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat</label>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Alamat</label>
                         <input type="text" id="edit_alamat" name="alamat" 
-                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Note (ZTE/Port)</label>
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Note (ZTE/Port)</label>
                             <input type="text" id="edit_note" name="note" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan</label>
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Keterangan</label>
                             <input type="text" id="edit_keterangan" name="keterangan" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-end gap-2 pt-2">
-                        <button type="button" onclick="closeEditCustomerModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
-                        <button type="submit" style="background: var(--gomsn-header-bg) !important; color: #ffffff !important;" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-sm">Simpan Perubahan</button>
+                    <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="closeEditCustomerModal()" class="px-5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-50 cursor-pointer transition">Batal</button>
+                        <button type="submit" style="background: var(--gomsn-header-bg) !important; color: #ffffff !important;" class="px-6 py-2.5 rounded-xl text-white text-xs sm:text-sm font-extrabold shadow-md hover:opacity-95 cursor-pointer transition">Simpan Perubahan</button>
                     </div>
                 </form>
             </div>
@@ -413,7 +434,7 @@
                 document.getElementById('historyModal').classList.add('hidden');
             }
 
-            function openEditCustomerModal(id, noInternet, nama, ket, layanan, alamat, no, note) {
+            function openEditCustomerModal(id, noInternet, nama, ket, layanan, alamat, no, note, odpId) {
                 const modal = document.getElementById('editCustomerModal');
                 const form = document.getElementById('editCustomerForm');
                 form.action = `/gomsn/network/customers/${id}`;
@@ -424,6 +445,9 @@
                 document.getElementById('edit_alamat').value = alamat;
                 document.getElementById('edit_nomor').value = no;
                 document.getElementById('edit_note').value = note;
+                if (odpId) {
+                    document.getElementById('edit_customer_odp_id').value = odpId;
+                }
                 modal.classList.remove('hidden');
             }
 

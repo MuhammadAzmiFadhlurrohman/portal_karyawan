@@ -126,12 +126,22 @@ class NetworkOdpController extends Controller
         $validated = $request->validate([
             'nama_pon' => ['required', 'string', 'max:150'],
             'port_max' => ['required', 'integer', 'in:2,4,8,16,24,32'],
+            'olt_id' => ['nullable', 'integer', 'exists:olts,id'],
         ]);
+
+        $oldOltId = (int) $pon->olt_id;
+        $newOltId = ! empty($validated['olt_id']) ? (int) $validated['olt_id'] : $oldOltId;
 
         $pon->update([
             'nama_pon' => $validated['nama_pon'],
             'port_max' => (int) $validated['port_max'],
+            'olt_id' => $newOltId,
         ]);
+
+        if ($newOltId !== $oldOltId) {
+            $newOlt = Olt::find($newOltId);
+            return back()->with('success', "PON {$pon->nama_pon} berhasil dipindahkan ke {$newOlt?->nama_olt}.");
+        }
 
         return back()->with('success', "PON {$pon->nama_pon} berhasil diperbarui.");
     }
@@ -165,9 +175,10 @@ class NetworkOdpController extends Controller
         }
 
         $odps = $query->orderBy('id', 'asc')->paginate(25)->withQueryString();
+        $allPons = Pon::with('olt:id,nama_olt')->orderBy('olt_id')->orderBy('nama_pon')->get(['id', 'olt_id', 'nama_pon']);
         $canManage = $this->canManageNetwork();
 
-        return view('gomsn.network.odps.index', compact('olt', 'pon', 'odps', 'canManage'));
+        return view('gomsn.network.odps.index', compact('olt', 'pon', 'odps', 'allPons', 'canManage'));
     }
 
     /**
@@ -208,16 +219,30 @@ class NetworkOdpController extends Controller
         $validated = $request->validate([
             'nama_odp' => ['required', 'string', 'max:150'],
             'port_max' => ['required', 'integer', 'in:4,8,16,20,24,32'],
+            'pon_id' => ['nullable', 'integer', 'exists:pons,id'],
             'latitude' => ['nullable', 'numeric'],
             'longitude' => ['nullable', 'numeric'],
         ]);
 
+        $oldPon = $odp->pon;
+        $newPonId = ! empty($validated['pon_id']) ? (int) $validated['pon_id'] : (int) $odp->pon_id;
+        $moved = $newPonId !== (int) $odp->pon_id;
+
         $odp->update([
             'nama_odp' => $validated['nama_odp'],
             'port_max' => (int) $validated['port_max'],
+            'pon_id' => $newPonId,
             'latitude' => $validated['latitude'] ?? $odp->latitude,
             'longitude' => $validated['longitude'] ?? $odp->longitude,
         ]);
+
+        if ($moved) {
+            $oldPon?->recalculateUsage();
+            $newPon = Pon::find($newPonId);
+            $newPon?->recalculateUsage();
+
+            return back()->with('success', "ODP {$odp->nama_odp} berhasil dipindahkan ke PON {$newPon?->nama_pon}.");
+        }
 
         return back()->with('success', "ODP {$odp->nama_odp} berhasil diperbarui.");
     }
@@ -266,9 +291,12 @@ class NetworkOdpController extends Controller
         $this->enrichCustomersWithImsData($customers);
 
         $histories = $odp->histories()->take(40)->get();
+        $allOdps = Odp::with('pon.olt:id,nama_olt')
+            ->orderBy('nama_odp')
+            ->get(['id', 'pon_id', 'nama_odp', 'port_terpakai', 'port_max']);
         $canManage = $this->canManageNetwork();
 
-        return view('gomsn.network.customers.index', compact('olt', 'pon', 'odp', 'customers', 'histories', 'canManage'));
+        return view('gomsn.network.customers.index', compact('olt', 'pon', 'odp', 'customers', 'histories', 'allOdps', 'canManage'));
     }
 
     /**
@@ -420,6 +448,7 @@ class NetworkOdpController extends Controller
         $this->authorizeNetworkManager();
 
         $validated = $request->validate([
+            'odp_id' => ['nullable', 'integer', 'exists:odps,id'],
             'nomor_internet' => ['required', 'string', 'max:100'],
             'nama_user' => ['required', 'string', 'max:255'],
             'keterangan' => ['nullable', 'string'],
@@ -430,7 +459,50 @@ class NetworkOdpController extends Controller
             'status' => ['nullable', 'string', 'in:aktif,isolir,nonaktif'],
         ]);
 
-        $customer->update($validated);
+        $oldOdp = $customer->odp()->with('pon')->first();
+        $newOdpId = ! empty($validated['odp_id']) ? (int) $validated['odp_id'] : (int) $customer->odp_id;
+        $moved = $newOdpId !== (int) $customer->odp_id;
+
+        $updateData = collect($validated)->except(['odp_id'])->all();
+        $updateData['odp_id'] = $newOdpId;
+        $customer->update($updateData);
+        $customer->load('odp.pon');
+        $newOdp = $customer->odp;
+
+        if ($moved && $oldOdp && $newOdp) {
+            $moveNote = "Pindah ODP dari {$oldOdp->nama_odp} ke {$newOdp->nama_odp}" . (! empty($customer->keterangan) ? " ({$customer->keterangan})" : '');
+
+            OdpUserHistory::create([
+                'odp_id' => $oldOdp->id,
+                'pon_id' => $oldOdp->pon_id,
+                'user_id' => auth()->id(),
+                'nomor_internet' => $customer->nomor_internet,
+                'nama_pon' => $oldOdp->pon?->nama_pon,
+                'nama_odp' => $oldOdp->nama_odp,
+                'nama_user' => $customer->nama_user,
+                'aksi' => 'pindah_odp',
+                'keterangan' => $moveNote,
+                'waktu_input' => now(),
+            ]);
+
+            OdpUserHistory::create([
+                'odp_id' => $newOdp->id,
+                'pon_id' => $newOdp->pon_id,
+                'user_id' => auth()->id(),
+                'nomor_internet' => $customer->nomor_internet,
+                'nama_pon' => $newOdp->pon?->nama_pon,
+                'nama_odp' => $newOdp->nama_odp,
+                'nama_user' => $customer->nama_user,
+                'aksi' => 'pindah_odp',
+                'keterangan' => $moveNote,
+                'waktu_input' => now(),
+            ]);
+
+            $oldOdp->recalculateUsage();
+            $newOdp->recalculateUsage();
+
+            return back()->with('success', "Pelanggan {$customer->nama_user} berhasil dipindahkan dari {$oldOdp->nama_odp} ke {$newOdp->nama_odp}.");
+        }
 
         // Catat riwayat
         OdpUserHistory::create([

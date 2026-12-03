@@ -289,7 +289,7 @@
                                         @if ($canManage)
                                             <!-- Edit Trigger -->
                                             <button type="button" 
-                                                    onclick="openEditOdpModal({{ $odp->id }}, '{{ addslashes($odp->nama_odp) }}', {{ $odp->port_max }}, '{{ $odp->latitude }}', '{{ $odp->longitude }}')"
+                                                    onclick="openEditOdpModal({{ $odp->id }}, '{{ addslashes($odp->nama_odp) }}', {{ $odp->port_max }}, '{{ $odp->latitude }}', '{{ $odp->longitude }}', {{ $odp->pon_id }})"
                                                     style="background: #f59e0b !important; color: #1e293b !important;"
                                                     title="Edit ODP"
                                                     class="w-9 h-9 lg:w-auto lg:h-auto lg:px-3 lg:py-1.5 rounded-xl text-[11px] font-bold shadow-[0_4px_10px_rgba(245,158,11,0.22)] hover:brightness-105 active:scale-95 transition-all inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
@@ -342,56 +342,78 @@
 
     @if ($canManage)
         <!-- Modal Edit ODP -->
-        <div id="editOdpModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs hidden p-4">
-            <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <h3 class="font-bold text-slate-800 text-sm">Edit Data ODP</h3>
-                    <button type="button" onclick="closeEditOdpModal()" class="text-slate-400 hover:text-slate-600">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        <div id="editOdpModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4 overflow-y-auto">
+            <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200/90 overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-auto">
+                <div class="px-6 py-5 text-white flex items-center justify-between"
+                     style="background: var(--gomsn-header-bg) !important;">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-heading font-extrabold text-base text-white leading-tight">Edit Data ODP</h3>
+                            <p class="text-[11px] text-teal-100/90 mt-0.5">Perbarui ODP atau pindahkan ke PON lain</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeEditOdpModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition cursor-pointer shrink-0" aria-label="Tutup">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
-                <form id="editOdpForm" method="POST" class="p-5 space-y-4">
+                <form id="editOdpForm" method="POST" class="p-6 space-y-4">
                     @csrf
                     @method('PUT')
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama ODP</label>
-                        <input type="text" id="edit_nama_odp" name="nama_odp" required 
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Maks User</label>
-                        <select id="edit_port_max" name="port_max" required 
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
-                            <option value="4">4 User</option>
-                            <option value="8">8 User</option>
-                            <option value="16">16 User</option>
-                            <option value="20">20 User</option>
-                            <option value="24">24 User</option>
-                            <option value="32">32 User</option>
+                    <div class="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200/80">
+                        <label class="block text-[11px] font-extrabold text-[#0D9488] uppercase tracking-wider mb-1.5">Pindah / Lokasi PON</label>
+                        <select id="edit_odp_pon_id" name="pon_id"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-teal-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            @foreach($allPons ?? [] as $ponOpt)
+                                <option value="{{ $ponOpt->id }}">
+                                    {{ $ponOpt->olt?->nama_olt ?? 'OLT' }} &mdash; {{ $ponOpt->nama_pon }}
+                                </option>
+                            @endforeach
                         </select>
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Latitude</label>
-                            <input type="text" id="edit_latitude" name="latitude" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Nama ODP</label>
+                            <input type="text" id="edit_nama_odp" name="nama_odp" required 
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Longitude</label>
-                            <input type="text" id="edit_longitude" name="longitude" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Maks User</label>
+                            <select id="edit_port_max" name="port_max" required 
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                                <option value="4">4 User</option>
+                                <option value="8">8 User</option>
+                                <option value="16">16 User</option>
+                                <option value="20">20 User</option>
+                                <option value="24">24 User</option>
+                                <option value="32">32 User</option>
+                            </select>
                         </div>
                     </div>
-                    <div class="flex items-center justify-end gap-2 pt-2">
-                        <button type="button" onclick="closeEditOdpModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
-                        <button type="submit" style="background: var(--gomsn-header-bg) !important; color: #ffffff !important;" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-sm">Simpan Perubahan</button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Latitude</label>
+                            <input type="text" id="edit_latitude" name="latitude" 
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Longitude</label>
+                            <input type="text" id="edit_longitude" name="longitude" 
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="closeEditOdpModal()" class="px-5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-50 cursor-pointer transition">Batal</button>
+                        <button type="submit" style="background: var(--gomsn-header-bg) !important; color: #ffffff !important;" class="px-6 py-2.5 rounded-xl text-white text-xs sm:text-sm font-extrabold shadow-md hover:opacity-95 cursor-pointer transition">Simpan Perubahan</button>
                     </div>
                 </form>
             </div>
         </div>
 
         <script>
-            function openEditOdpModal(id, nama, max, lat, lng) {
+            function openEditOdpModal(id, nama, max, lat, lng, ponId) {
                 const modal = document.getElementById('editOdpModal');
                 const form = document.getElementById('editOdpForm');
                 form.action = `/gomsn/network/odps/${id}`;
@@ -399,6 +421,9 @@
                 document.getElementById('edit_port_max').value = max;
                 document.getElementById('edit_latitude').value = lat;
                 document.getElementById('edit_longitude').value = lng;
+                if (ponId) {
+                    document.getElementById('edit_odp_pon_id').value = ponId;
+                }
                 modal.classList.remove('hidden');
             }
 
