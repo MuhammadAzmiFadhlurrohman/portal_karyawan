@@ -1154,7 +1154,7 @@ class PengajuanController extends Controller
 
         $request->validate([
             'nominal_realisasi' => ['nullable', 'numeric', 'min:0'],
-            'bukti_realisasi' => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:4096'],
+            'bukti_realisasi' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,pdf', 'max:12288'],
             'realisasi_notes' => ['nullable', 'string'],
         ]);
 

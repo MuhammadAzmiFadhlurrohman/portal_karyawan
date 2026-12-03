@@ -821,7 +821,7 @@
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Foto / PDF Nota Kwitansi: <span class="text-rose-500">*</span></label>
-                                <input type="file" name="realization_proof" required accept="image/*,application/pdf" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-cyan-50 file:text-cyan-700 hover:file:bg-cyan-100 border border-slate-300 rounded-xl bg-white p-1" />
+                                <input type="file" name="realization_proof" required accept="image/*,application/pdf" onchange="window.gomsnCompressImageInput && window.gomsnCompressImageInput(this)" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-cyan-50 file:text-cyan-700 hover:file:bg-cyan-100 border border-slate-300 rounded-xl bg-white p-1" />
                             </div>
                             <button type="submit" 
                                     style="background: var(--gomsn-active-bg) !important;"

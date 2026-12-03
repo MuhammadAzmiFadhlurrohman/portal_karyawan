@@ -1802,6 +1802,7 @@
                                                name="bukti_realisasi" 
                                                accept="image/*,application/pdf"
                                                @change="
+                                                   window.gomsnCompressImageInput && window.gomsnCompressImageInput($event.target);
                                                    const file = $event.target.files[0];
                                                    if (file) {
                                                        previewRealizationName = file.name;

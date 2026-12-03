@@ -2322,5 +2322,47 @@
     </script>
 
     @stack('scripts')
+    <script>
+        // Client-side image compression for faster mobile uploads (shrinks 5-12MB camera photos to ~200KB)
+        window.gomsnCompressImageInput = function(inputEl, maxDim = 1600, quality = 0.8) {
+            if (!inputEl || !inputEl.files || !inputEl.files[0] || !window.DataTransfer) return;
+            const file = inputEl.files[0];
+            if (!file.type || !file.type.startsWith('image/') || file.type === 'image/gif' || file.size <= 350 * 1024) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return;
+                    ctx.drawImage(img, 0, 0, w, h);
+                    canvas.toBlob(function(blob) {
+                        if (!blob || blob.size >= file.size) return;
+                        const baseName = (file.name || 'bukti').replace(/\.[^.]+$/, '');
+                        const compressed = new File([blob], baseName + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+                        const dt = new DataTransfer();
+                        dt.items.add(compressed);
+                        inputEl.files = dt.files;
+                    }, 'image/jpeg', quality);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+    </script>
 </body>
 </html>
