@@ -46,7 +46,14 @@ class TicketController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $query = Tiket::query()->with(['assignees', 'creator', 'activeStopClock']);
+        $query = Tiket::query()
+            ->with(['assignees', 'creator', 'activeStopClock'])
+            ->withCount([
+                'chronologies as chronologies_count' => fn ($q) => $q->where('category', '!=', 'SYSTEM'),
+                'chronologies as unread_chronologies_count' => fn ($q) => $q->where('category', '!=', 'SYSTEM')
+                    ->where('user_id', '!=', $user->id)
+                    ->whereNull('read_at'),
+            ]);
 
         // Technicians see assigned tickets or CLOSED tickets (§7.2)
         $userRoleNames = $user->roles->pluck('name')->toArray();

@@ -390,10 +390,23 @@
                     <!-- Row 2: Ticket Number & Problem Context -->
                     <div>
                         <div class="flex items-center justify-between gap-2">
-                            <a href="{{ route('tickets.show', $ticket) }}" class="font-heading font-black text-sm sm:text-[15px] text-slate-900 group-hover:text-[#0D9488] transition tracking-tight">
+                            <a href="{{ route('tickets.show', $ticket) }}" class="font-heading font-black text-sm sm:text-[15px] text-slate-900 group-hover:text-[#0D9488] transition tracking-tight truncate">
                                 {{ $ticket->no_tiket }}
                             </a>
-                            <span class="text-[10px] font-mono font-medium text-slate-400 bg-slate-100/80 px-1.5 py-0.2 rounded shrink-0">#{{ $ticket->id }}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                @if(($ticket->unread_chronologies_count ?? 0) > 0)
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-rose-500 text-white shadow-2xs" title="Ada update kronologis baru yang belum dibaca">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+                                        <span>{{ $ticket->unread_chronologies_count }} Update Baru</span>
+                                    </span>
+                                @elseif(($ticket->chronologies_count ?? 0) > 0)
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-sky-50 text-sky-700 border border-sky-200" title="Total update kronologis">
+                                        <svg class="w-2.5 h-2.5 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                                        <span>{{ $ticket->chronologies_count }} Kronologis</span>
+                                    </span>
+                                @endif
+                                <span class="text-[10px] font-mono font-medium text-slate-400 bg-slate-100/80 px-1.5 py-0.2 rounded shrink-0">#{{ $ticket->id }}</span>
+                            </div>
                         </div>
                         <p class="text-xs font-semibold text-slate-600 truncate mt-0.5">
                             @if($ticket->kategori_tiket === 'BACKBONE')
