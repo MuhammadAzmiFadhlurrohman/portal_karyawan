@@ -1824,6 +1824,7 @@
                              data-message="{{ $cleanMessage }}"
                              data-time="{{ $chron->created_at->format('d M Y, H:i') }} WIB"
                              data-read="{{ $isRead ? ($chron->read_at ? $chron->read_at->format('d M Y, H:i') . ' WIB' : 'Sudah dibaca') : 'Belum dibaca' }}"
+                             data-read-by='@json($chron->formatReaders())'
                              data-lat="{{ $chron->latitude ?? '' }}"
                              data-lng="{{ $chron->longitude ?? '' }}"
                              data-photo="{{ $chron->photo_url ?? ($chron->photo_path ? asset('storage/' . $chron->photo_path) : '') }}"
@@ -5498,6 +5499,18 @@ function coreManeuverModal() {
                 </div>
             </div>
 
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                <div class="flex items-center justify-between">
+                    <div class="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1.5">
+                        <span>Dilihat oleh</span>
+                        <span id="info-msg-readers-count" class="hidden px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-700 font-bold text-[10px]">0</span>
+                    </div>
+                </div>
+                <div id="info-msg-readers-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                    <div class="text-[11px] text-slate-400 italic">Memuat daftar pembaca...</div>
+                </div>
+            </div>
+
             <div id="info-msg-attachment-box" class="hidden p-3 rounded-2xl bg-teal-50/60 border border-teal-100 space-y-1">
                 <div class="text-[10px] uppercase font-bold text-teal-800">Lampiran</div>
                 <div id="info-msg-attachment-text" class="text-[11px] text-teal-900 font-medium">📍 Titik Lokasi &amp; Foto</div>
@@ -5872,6 +5885,47 @@ function fallbackCopyText(text) {
 }
 
 // 2. Info Pesan
+function renderMessageInfoReaders(readers, readLabel) {
+    const listEl = document.getElementById('info-msg-readers-list');
+    const countEl = document.getElementById('info-msg-readers-count');
+    if (!listEl) return;
+
+    const items = Array.isArray(readers) ? readers : [];
+    if (countEl) {
+        if (items.length > 0) {
+            countEl.textContent = items.length;
+            countEl.classList.remove('hidden');
+        } else {
+            countEl.classList.add('hidden');
+        }
+    }
+
+    if (items.length === 0) {
+        const isAlreadyRead = readLabel && readLabel !== 'Belum dibaca' && readLabel !== '-';
+        listEl.innerHTML = isAlreadyRead
+            ? '<div class="text-[11px] text-slate-500 italic">Sudah dibaca (detail pembaca belum tercatat).</div>'
+            : '<div class="text-[11px] text-slate-400 italic">Belum ada yang melihat pesan ini.</div>';
+        return;
+    }
+
+    listEl.innerHTML = items.map(r => `
+        <div class="flex items-center justify-between gap-2 py-1.5 px-2 rounded-xl bg-white border border-slate-100">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-6 h-6 rounded-full bg-teal-100 text-teal-700 font-bold text-[10px] flex items-center justify-center shrink-0">
+                    ${escapeChatHtml(r.initials || 'U')}
+                </div>
+                <div class="min-w-0">
+                    <div class="text-[11px] font-bold text-slate-800 truncate">${escapeChatHtml(r.name || 'User')}</div>
+                    <div class="text-[10px] font-semibold text-teal-700 truncate">${escapeChatHtml(r.badge || 'Petugas')}</div>
+                </div>
+            </div>
+            <div class="text-[10px] font-mono text-emerald-600 font-semibold shrink-0 text-right">
+                ${escapeChatHtml(r.read_at || '-')}
+            </div>
+        </div>
+    `).join('');
+}
+
 function openMessageInfo(id) {
     closeAllMessageMenus();
     const bubble = document.getElementById('chron-bubble-' + id);
@@ -5884,7 +5938,16 @@ function openMessageInfo(id) {
     document.getElementById('info-msg-role').innerText = bubble.dataset.role || 'Petugas';
     document.getElementById('info-msg-content').innerText = bubble.dataset.message || '(Hanya lampiran media/lokasi)';
     document.getElementById('info-msg-sent-time').innerText = bubble.dataset.time || '-';
-    document.getElementById('info-msg-read-time').innerText = bubble.dataset.read || '-';
+    const readLabel = bubble.dataset.read || 'Belum dibaca';
+    document.getElementById('info-msg-read-time').innerText = readLabel;
+
+    let cachedReaders = [];
+    try {
+        cachedReaders = bubble.dataset.readBy ? JSON.parse(bubble.dataset.readBy) : [];
+    } catch (e) {
+        cachedReaders = [];
+    }
+    renderMessageInfoReaders(cachedReaders, readLabel);
 
     const attachBox = document.getElementById('info-msg-attachment-box');
     const attachText = document.getElementById('info-msg-attachment-text');
@@ -5899,6 +5962,23 @@ function openMessageInfo(id) {
     }
 
     modal.classList.remove('hidden');
+
+    fetch(`/tickets/chronologies/${id}/reads`, {
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+        if (!data || !data.success) return;
+        const freshReadLabel = data.read_at_label || readLabel;
+        document.getElementById('info-msg-read-time').innerText = freshReadLabel;
+        bubble.dataset.read = freshReadLabel;
+        bubble.dataset.readBy = JSON.stringify(data.readers || []);
+        renderMessageInfoReaders(data.readers || [], freshReadLabel);
+    })
+    .catch(() => {});
 }
 
 function closeMessageInfo() {
@@ -6396,6 +6476,7 @@ async function handleChatFormSubmit(e) {
                 bubbleBox.dataset.message = msg || (chron.message || '');
                 bubbleBox.dataset.time = (chron.created_at || '') + ' WIB';
                 bubbleBox.dataset.read = 'Belum dibaca';
+                bubbleBox.dataset.readBy = '[]';
                 bubbleBox.dataset.lat = chron.latitude || '';
                 bubbleBox.dataset.lng = chron.longitude || '';
                 const finalPhotoUrl = data.photo_url || (chron.photo_path ? `/storage/${chron.photo_path}` : (localMediaPreviewUrl || ''));
@@ -8117,7 +8198,8 @@ function renderIncomingLiveMessage(data) {
              data-role="${escapeChatHtml(data.sender_badge)}"
              data-message="${escapeChatHtml(resolvedCleanMessage)}"
              data-time="${escapeChatHtml(data.date_str || '')}"
-             data-read="Belum dibaca"
+             data-read="${data.is_read ? 'Sudah dibaca' : 'Belum dibaca'}"
+             data-read-by="${escapeChatHtml(JSON.stringify(data.read_by || []))}"
              data-lat="${data.latitude || ''}"
              data-lng="${data.longitude || ''}"
              data-photo="${data.photo_url || ''}"

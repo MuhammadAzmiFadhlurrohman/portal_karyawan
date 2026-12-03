@@ -360,6 +360,8 @@ class ChronologyController extends Controller
                 ->where('user_id', '!=', $currentUserId)
                 ->whereNull('read_at')
                 ->update(['read_at' => now()]);
+
+            TicketChronology::recordReadsForTicket($tiket->id, $currentUserId);
         }
 
         // Get max read ID for self messages (up to which our own messages have been read by others)
@@ -368,7 +370,12 @@ class ChronologyController extends Controller
             ->whereNotNull('read_at')
             ->max('id');
 
-        $newChronologies = TicketChronology::with(['user', 'replyTo.user'])
+        $withRelations = ['user', 'replyTo.user'];
+        if (TicketChronology::ensureReadsTableExists()) {
+            $withRelations[] = 'reads.user';
+        }
+
+        $newChronologies = TicketChronology::with($withRelations)
             ->where('tiket_id', $tiket->id)
             ->where('id', '>', $lastId)
             ->orderBy('id', 'asc')
@@ -398,6 +405,7 @@ class ChronologyController extends Controller
                     'reply_sender' => $replyMeta['reply_sender'],
                     'reply_snippet' => $replyMeta['reply_snippet'],
                     'is_read' => !empty($chron->read_at),
+                    'read_by' => $chron->formatReaders(),
                 ];
             });
 
@@ -460,6 +468,8 @@ class ChronologyController extends Controller
                 ->where('user_id', '!=', $currentUserId)
                 ->whereNull('read_at')
                 ->update(['read_at' => now()]);
+
+            TicketChronology::recordReadsForTicket($tiket->id, $currentUserId);
         }
 
         $maxReadSelfId = (int) TicketChronology::where('tiket_id', $tiket->id)
@@ -470,6 +480,26 @@ class ChronologyController extends Controller
         return response()->json([
             'success' => true,
             'max_read_self_id' => $maxReadSelfId,
+        ]);
+    }
+
+    /**
+     * Return per-user read receipts for a specific chronology message (Info Pesan modal).
+     */
+    public function reads(Request $request, TicketChronology $chronology): JsonResponse
+    {
+        if ($chronology->ticket) {
+            Gate::authorize('view', $chronology->ticket);
+        }
+
+        $readers = $chronology->formatReaders();
+
+        return response()->json([
+            'success' => true,
+            'readers' => $readers,
+            'read_at_label' => $chronology->read_at
+                ? $chronology->read_at->format('d M Y, H:i') . ' WIB'
+                : (count($readers) > 0 ? $readers[0]['read_at'] : 'Belum dibaca'),
         ]);
     }
 

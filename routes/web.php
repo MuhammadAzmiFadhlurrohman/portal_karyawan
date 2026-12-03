@@ -178,6 +178,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/tickets/{tiket}/chronologies/poll', [ChronologyController::class, 'poll'])->name('tickets.chronologies.poll');
     Route::post('/tickets/{tiket}/chronologies/mark-read', [ChronologyController::class, 'markRead'])->name('tickets.chronologies.mark-read');
     Route::post('/tickets/{tiket}/chronologies', [ChronologyController::class, 'store'])->name('tickets.chronologies.store');
+    Route::get('/tickets/chronologies/{chronology}/reads', [ChronologyController::class, 'reads'])->name('tickets.chronologies.reads');
     Route::patch('/tickets/chronologies/{chronology}', [ChronologyController::class, 'update'])->name('tickets.chronologies.update');
     Route::delete('/tickets/chronologies/{chronology}', [ChronologyController::class, 'destroy'])->name('tickets.chronologies.destroy');
     Route::get('/tickets/chronologies/{chronology}/photo', [ChronologyController::class, 'photo'])->name('tickets.chronologies.photo');

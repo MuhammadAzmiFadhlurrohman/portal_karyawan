@@ -192,9 +192,11 @@ class TicketController extends Controller
                 ->where('user_id', '!=', $request->user()->id)
                 ->whereNull('read_at')
                 ->update(['read_at' => now()]);
+
+            TicketChronology::recordReadsForTicket($tiket->id, $request->user()->id);
         }
 
-        $tiket->load([
+        $relations = [
             'assignees',
             'statusHistories.user',
             'chronologies.user',
@@ -211,7 +213,12 @@ class TicketController extends Controller
             'creator',
             'closingAwalUser',
             'verifierUser',
-        ]);
+        ];
+        if (TicketChronology::ensureReadsTableExists()) {
+            $relations[] = 'chronologies.reads.user';
+        }
+
+        $tiket->load($relations);
 
         $intervalStatus = $this->chronologyService->getIntervalStatus($tiket);
         $technicians = $this->getActiveTechnicians();
