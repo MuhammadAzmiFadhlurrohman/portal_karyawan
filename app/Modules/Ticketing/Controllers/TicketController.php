@@ -218,16 +218,38 @@ class TicketController extends Controller
         $materials = MasterMaterial::query()->where('is_active', true)->get();
         $prerequisites = $this->assetService->checkClosingPrerequisites($tiket);
         $nearbyRepairAlerts = $this->proximityService->findNearbyForTicket($tiket);
+        $assignedIds = $tiket->assignees->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $involvedRoleUserIds = User::role([
+            'noc',
+            'atasan_noc',
+            'helpdesk',
+            'atasan_teknik',
+            'manager_teknisi',
+            'atasan_umum',
+        ])->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $allowedMentionIds = array_values(array_unique(array_merge(
+            $assignedIds,
+            $involvedRoleUserIds,
+            $tiket->created_by ? [(int) $tiket->created_by] : []
+        )));
+
         $mentionUsers = User::query()
             ->where('is_active', true)
+            ->whereIn('id', $allowedMentionIds)
+            ->when($request->user(), fn ($q) => $q->where('id', '!=', $request->user()->id))
             ->orderBy('name', 'asc')
             ->get(['id', 'name', 'division', 'employee_code'])
-            ->map(fn ($u) => [
-                'id' => $u->id,
-                'name' => $u->name,
-                'division' => $u->division ?: 'Staff',
-                'code' => $u->employee_code ?: '',
-            ])
+            ->map(function ($u) use ($assignedIds) {
+                $isAssigned = in_array((int) $u->id, $assignedIds, true);
+                return [
+                    'id' => $u->id,
+                    'name' => $u->name,
+                    'division' => $isAssigned ? 'Teknisi Bertugas' : ($u->division ?: 'Staff'),
+                    'code' => $u->employee_code ?: '',
+                    'priority' => $isAssigned ? 0 : 1,
+                ];
+            })
+            ->sortBy([['priority', 'asc'], ['name', 'asc']])
             ->values();
 
         $segments = [

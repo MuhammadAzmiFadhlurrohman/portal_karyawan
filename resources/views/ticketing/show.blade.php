@@ -2145,11 +2145,12 @@
                     </div>
                 </div>
 
-                <div class="chat-form-inner p-2 sm:px-3.5 sm:py-2.5 relative">
+                <div class="chat-form-inner p-2 sm:px-3.5 sm:py-2.5 relative" style="overflow: visible !important;">
                     <input type="hidden" name="mentioned_user_ids" id="chron_mentioned_user_ids" value="">
-                    <!-- WhatsApp-style @mention picker -->
+                    <!-- WhatsApp-style @mention picker (always opens upward above input bar) -->
                     <div id="mention-picker-popup"
-                         class="hidden absolute left-3 right-3 sm:left-4 sm:right-auto sm:w-80 bottom-full mb-2 bg-white rounded-2xl border border-slate-200 shadow-2xl z-[70] max-h-60 overflow-y-auto divide-y divide-slate-100">
+                         style="position: absolute; bottom: calc(100% + 8px); top: auto; left: 12px; z-index: 80;"
+                         class="hidden w-[calc(100%-24px)] sm:w-80 bg-white rounded-2xl border border-slate-200/90 shadow-[0_-10px_30px_rgba(15,23,42,0.16)] max-h-56 overflow-y-auto divide-y divide-slate-100">
                     </div>
                     <div class="w-full flex items-center gap-2">
 
@@ -6532,13 +6533,13 @@ function renderMentionPicker() {
         popup.innerHTML = '';
         return;
     }
-    popup.innerHTML = mentionFilteredUsers.map((u, i) => {
+    popup.innerHTML = `<div class="px-3.5 py-2 bg-slate-50/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 sticky top-0 border-b border-slate-100">Tag Pihak Terkait</div>` + mentionFilteredUsers.map((u, i) => {
         const activeCls = i === mentionActiveIndex ? 'bg-teal-50 text-teal-900' : 'hover:bg-slate-50 text-slate-800';
-        return `<button type="button" onclick="selectMentionUser(${u.id})" class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 transition cursor-pointer ${activeCls}">
+        return `<button type="button" onclick="selectMentionUser(${u.id})" class="w-full px-3.5 py-2 text-left flex items-center gap-2.5 transition cursor-pointer ${activeCls}">
             <span class="w-7 h-7 rounded-full bg-teal-600/15 text-[#0D9488] font-bold text-[10px] flex items-center justify-center shrink-0">${escapeChatHtml(getMentionInitials(u.name))}</span>
             <div class="min-w-0 flex-1">
-                <span class="block text-xs font-bold truncate">${escapeChatHtml(u.name)}</span>
-                <span class="block text-[10px] text-slate-400 truncate">${escapeChatHtml(u.division || 'Staff')}${u.code ? ' &bull; ' + escapeChatHtml(u.code) : ''}</span>
+                <span class="block text-xs font-bold truncate leading-tight">${escapeChatHtml(u.name)}</span>
+                <span class="block text-[10px] text-slate-400 truncate mt-0.5">${escapeChatHtml(u.division || 'Staff')}${u.code ? ' &bull; ' + escapeChatHtml(u.code) : ''}</span>
             </div>
         </button>`;
     }).join('');
