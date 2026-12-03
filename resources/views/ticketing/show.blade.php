@@ -631,36 +631,136 @@
     @endif
 
     <!-- ========================================================================= -->
-    <!-- 3. DESKRIPSI GANGGUAN & CATATAN AWAL -->
+    <!-- 3. DESKRIPSI GANGGUAN & DATA PELANGGAN (2 CARDS) -->
     <!-- ========================================================================= -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] overflow-hidden">
-        <!-- Header -->
-        <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50/90 via-teal-50/20 to-slate-50/90 border-b border-slate-100">
-            <div class="flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded-lg bg-teal-500/10 text-[#0D9488] flex items-center justify-center shrink-0 border border-teal-500/20">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
+    @php
+        $snap = is_array($tiket->customer_snapshot ?? null) ? $tiket->customer_snapshot : [];
+        $snapPrimary = is_array($snap['primary'] ?? null) ? $snap['primary'] : $snap;
+        $custLat = $snapPrimary['latitude'] ?? $snapPrimary['lat'] ?? ($tiket->repairPoints->first()?->latitude);
+        $custLng = $snapPrimary['longitude'] ?? $snapPrimary['lng'] ?? $snapPrimary['lon'] ?? ($tiket->repairPoints->first()?->longitude);
+        $mapsQuery = $tiket->kategori_tiket === 'BACKBONE'
+            ? trim((string) ($tiket->wilayah ?: $tiket->backbone_segment ?: ''))
+            : trim((string) ($tiket->customer_address ?: $tiket->customer_odp ?: $tiket->customer_name ?: ''));
+        $mapsUrl = ($custLat && $custLng)
+            ? "https://maps.google.com/?q={$custLat},{$custLng}"
+            : ($mapsQuery !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . urlencode($mapsQuery) : null);
+        $rawPhone = preg_replace('/[^0-9]/', '', (string) ($tiket->customer_phone ?? ''));
+        if (str_starts_with($rawPhone, '0')) {
+            $rawPhone = '62' . substr($rawPhone, 1);
+        }
+    @endphp
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        <!-- Card 1: Deskripsi Gangguan & Catatan Awal -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
+            <!-- Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50/90 via-teal-50/20 to-slate-50/90 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-teal-500/10 text-[#0D9488] flex items-center justify-center shrink-0 border border-teal-500/20">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
+                    </div>
+                    <h3 class="text-xs font-heading font-extrabold text-slate-800 uppercase tracking-wider">
+                        Deskripsi Gangguan &amp; Catatan Awal
+                    </h3>
                 </div>
-                <h3 class="text-xs font-heading font-extrabold text-slate-800 uppercase tracking-wider">
-                    Deskripsi Gangguan &amp; Catatan Awal
-                </h3>
+
+                <!-- Creator info pill -->
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 border border-slate-200/80 shadow-2xs text-[11px] text-slate-500">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Pelapor:</span>
+                    <span class="font-semibold text-slate-700">{{ $tiket->creator->name ?? 'Helpdesk / NOC' }}</span>
+                    @if($roleName = ($tiket->creator->roles->first()?->name ?? null))
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-[#0D9488] border border-teal-100 uppercase tracking-wider">
+                            {{ $roleName }}
+                        </span>
+                    @endif
+                </div>
             </div>
 
-            <!-- Creator info pill -->
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 border border-slate-200/80 shadow-2xs text-[11px] text-slate-500">
-                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Pelapor:</span>
-                <span class="font-semibold text-slate-700">{{ $tiket->creator->name ?? 'Helpdesk / NOC' }}</span>
-                @if($roleName = ($tiket->creator->roles->first()?->name ?? null))
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-[#0D9488] border border-teal-100 uppercase tracking-wider">
-                        {{ $roleName }}
-                    </span>
-                @endif
+            <!-- Body / Content -->
+            <div class="p-4 sm:p-5 flex-1">
+                <div class="rounded-xl bg-slate-50/70 border border-slate-100/90 p-3.5 sm:p-4 text-sm sm:text-base text-slate-700 leading-relaxed font-medium whitespace-pre-line h-full">{{ trim($tiket->problem_temuan ?? 'Tidak ada deskripsi awal gangguan yang dicatat.') }}</div>
             </div>
         </div>
 
-        <!-- Body / Content -->
-        <div class="p-4 sm:p-5">
-            <div class="rounded-xl bg-slate-50/70 border border-slate-100/90 p-3.5 sm:p-4 text-sm sm:text-base text-slate-700 leading-relaxed font-medium whitespace-pre-line">{{ trim($tiket->problem_temuan ?? 'Tidak ada deskripsi awal gangguan yang dicatat.') }}</div>
+        <!-- Card 2: Data Pelanggan / Segment & Link Maps -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50/90 via-teal-50/20 to-slate-50/90 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center shrink-0 border border-rose-500/20">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </div>
+                    <h3 class="text-xs font-heading font-extrabold text-slate-800 uppercase tracking-wider">
+                        {{ $tiket->kategori_tiket === 'BACKBONE' ? 'Data Segment & Lokasi' : 'Data Pelanggan & Lokasi' }}
+                    </h3>
+                </div>
+
+                @if($mapsUrl)
+                    <a href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[11px] font-bold shadow-2xs transition">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
+                        <span>Buka Maps &rarr;</span>
+                    </a>
+                @endif
+            </div>
+
+            <div class="p-4 sm:p-5 flex-1">
+                <div class="rounded-xl bg-slate-50/70 border border-slate-100/90 p-3.5 sm:p-4 text-xs sm:text-sm space-y-2 h-full">
+                    @if($tiket->kategori_tiket === 'BACKBONE')
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Segment Backbone</span>
+                                <span class="font-bold text-slate-800">{{ $tiket->backbone_segment ?: '-' }}</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Wilayah / Area</span>
+                                <span class="font-semibold text-slate-700">{{ $tiket->wilayah ?: '-' }}</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Dampak Link</span>
+                                <span class="font-semibold text-slate-700">{{ str_replace('_', ' ', $tiket->status_link_impact ?: '-') }}</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Tipe Penanganan</span>
+                                <span class="font-semibold text-slate-700">{{ $tiket->tipe_penanganan ?: '-' }}</span>
+                            </div>
+                        </div>
+                    @else
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Nama Pelanggan</span>
+                                <span class="font-bold text-slate-800">{{ $tiket->customer_name ?: '-' }}</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">No. Internet / CID</span>
+                                <span class="font-mono font-bold text-[#0D9488]">{{ $tiket->customer_id ?: 'Non-CID' }}</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">No. WhatsApp / Telp</span>
+                                @if($rawPhone !== '')
+                                    <a href="https://wa.me/{{ $rawPhone }}" target="_blank" rel="noopener noreferrer" class="font-mono font-bold text-emerald-700 hover:underline">
+                                        {{ $tiket->customer_phone }} &rarr;
+                                    </a>
+                                @else
+                                    <span class="text-slate-600">-</span>
+                                @endif
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">ODP / POP OLT</span>
+                                <span class="font-semibold text-slate-700">
+                                    {{ $tiket->customer_odp ?: '-' }}
+                                    @if(!empty($tiket->customer_olt))
+                                        <span class="text-slate-400">&bull;</span> {{ $tiket->customer_olt }}
+                                    @endif
+                                </span>
+                            </div>
+                        </div>
+                        <div class="pt-1 border-t border-slate-200/70">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Alamat Pelanggan</span>
+                            <p class="text-xs sm:text-sm font-medium text-slate-700 mt-0.5 leading-snug">{{ $tiket->customer_address ?: '-' }}</p>
+                        </div>
+                    @endif
+                </div>
+            </div>
         </div>
     </div>
 
