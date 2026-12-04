@@ -1148,7 +1148,7 @@
         </div>
 
         <!-- 2 Interactive Checklist Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
+        <div class="grid grid-cols-2 gap-2 sm:gap-3.5">
             <!-- 1. Resume Kerja -->
             <button type="button" onclick="switchTab('tab-resume')"
                     class="p-2.5 sm:p-4 rounded-2xl border transition text-left cursor-pointer flex items-center justify-between group
