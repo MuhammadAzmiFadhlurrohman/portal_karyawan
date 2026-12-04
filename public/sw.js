@@ -60,11 +60,11 @@ self.addEventListener('push', (event) => {
         body: body,
         icon: n.icon || d.icon || '/assets/logo/icon-192.png',
         badge: n.badge || d.badge || '/assets/logo/favicon-32x32.png',
-        vibrate: [200, 100, 200],
+        vibrate: d.action === 'CLOSE_ACTIVE_JOB' ? [] : [200, 100, 200],
         tag: tag,
-        renotify: true,
-        silent: false,
-        requireInteraction: true,
+        renotify: d.renotify === 'false' ? false : true,
+        silent: d.action === 'CLOSE_ACTIVE_JOB' || d.renotify === 'false',
+        requireInteraction: d.action !== 'CLOSE_ACTIVE_JOB',
         timestamp: Number.isFinite(timestamp) ? timestamp : Date.now(),
         data: {
             deep_link: deepLink,
@@ -72,9 +72,26 @@ self.addEventListener('push', (event) => {
         }
     };
 
+    if (d.is_active_job === '1' && d.action !== 'CLOSE_ACTIVE_JOB') {
+        options.actions = [
+            { action: 'open_ticket', title: 'Buka Tiket' }
+        ];
+    }
+
     // Always fulfill userVisibleOnly: true contract and reliably show/update background notification
     event.waitUntil(
-        self.registration.showNotification(title, options)
+        (async () => {
+            if (d.action === 'CLOSE_ACTIVE_JOB') {
+                const existing = await self.registration.getNotifications({ tag });
+                existing.forEach((item) => item.close());
+            }
+            await self.registration.showNotification(title, options);
+            if (d.action === 'CLOSE_ACTIVE_JOB') {
+                setTimeout(() => {
+                    self.registration.getNotifications({ tag }).then((list) => list.forEach((item) => item.close())).catch(() => {});
+                }, 4000);
+            }
+        })()
     );
 });
 

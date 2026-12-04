@@ -2321,6 +2321,41 @@
         })();
     </script>
 
+    @auth
+        @if(!request()->routeIs('tickets.show'))
+            @php
+                $stickyActiveTicket = \Illuminate\Support\Facades\Cache::remember(
+                    'user_active_ticket_' . auth()->id(),
+                    60,
+                    fn () => \App\Models\Tiket::query()
+                        ->whereIn('status', ['OPEN', 'PROSES'])
+                        ->whereHas('assignees', fn ($q) => $q->where('users.id', auth()->id()))
+                        ->orderByDesc('updated_at')
+                        ->first(['id', 'no_tiket', 'nomor_tiket', 'customer_name', 'backbone_segment', 'kategori_tiket', 'status'])
+                );
+            @endphp
+            @if($stickyActiveTicket)
+                <a href="{{ route('tickets.show', $stickyActiveTicket->id) }}"
+                   class="fixed bottom-[76px] md:bottom-4 left-3 right-3 md:left-auto md:right-5 md:max-w-sm z-40 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-slate-900/95 text-white border border-teal-400/35 shadow-[0_10px_30px_rgba(15,23,42,0.35)] backdrop-blur-md hover:bg-slate-800 transition group">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-extrabold tracking-wide text-teal-300 truncate">
+                                Tugas Aktif: {{ $stickyActiveTicket->no_tiket ?: $stickyActiveTicket->nomor_tiket }}
+                            </div>
+                            <div class="text-[11px] text-slate-200 truncate">
+                                {{ $stickyActiveTicket->customer_name ?: ($stickyActiveTicket->backbone_segment ?: $stickyActiveTicket->kategori_tiket) }} • {{ str_replace('_', ' ', $stickyActiveTicket->status) }}
+                            </div>
+                        </div>
+                    </div>
+                    <span class="shrink-0 px-2.5 py-1 rounded-xl bg-teal-500 text-white text-[11px] font-bold group-hover:bg-teal-400 transition">
+                        Buka &rarr;
+                    </span>
+                </a>
+            @endif
+        @endif
+    @endauth
+
     @stack('scripts')
     <script>
         // Client-side image compression for faster mobile uploads (shrinks 5-12MB camera photos to ~200KB)

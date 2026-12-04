@@ -96,6 +96,44 @@ Schedule::command('attendance:shift-reminders')->everyFiveMinutes()->timezone('A
 Schedule::command('ticket:escalate-unassigned')->everyFiveMinutes()->timezone('Asia/Jakarta');
 Schedule::command('ticket:handover-escalate')->everyFiveMinutes()->timezone('Asia/Jakarta');
 Schedule::command('ticket:chronology-reminders')->everyFiveMinutes()->timezone('Asia/Jakarta')->withoutOverlapping();
+Schedule::command('ticket:active-job-reminders')->everyFifteenMinutes()->timezone('Asia/Jakarta')->withoutOverlapping();
+
+Artisan::command('ticket:active-job-reminders', function (\App\Modules\Ticketing\Services\ActiveJobNotificationService $activeJobService): void {
+    $tickets = Tiket::query()
+        ->whereIn('status', ['OPEN', 'PROSES'])
+        ->whereHas('assignees')
+        ->whereDoesntHave('activeStopClock')
+        ->with('assignees:id')
+        ->get();
+
+    $sentCount = 0;
+    foreach ($tickets as $tiket) {
+        $assigneeIds = $tiket->assignees->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (empty($assigneeIds)) {
+            continue;
+        }
+
+        $sla = $activeJobService->formatSlaRemaining($tiket);
+        $isCritical = $sla['overdue'] || ($sla['remaining_minutes'] !== null && $sla['remaining_minutes'] <= 30);
+        $cacheKey = ($isCritical ? 'active_job_crit_' : 'active_job_prog_') . $tiket->id;
+
+        if (\Illuminate\Support\Facades\Cache::has($cacheKey)) {
+            continue;
+        }
+
+        $activeJobService->notifyActiveJob(
+            $tiket,
+            $assigneeIds,
+            $isCritical ? 'critical' : 'progress',
+            $isCritical
+        );
+
+        \Illuminate\Support\Facades\Cache::put($cacheKey, 1, now()->addMinutes($isCritical ? 25 : 30));
+        $sentCount++;
+    }
+
+    $this->info("Active job reminders processed: {$sentCount} ticket(s) notified.");
+})->purpose('Refresh persistent active-job PWA notifications for assigned field technicians');
 use App\Services\LegacyDataMigrationService;
 use Illuminate\Support\Facades\File;
 

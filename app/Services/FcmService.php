@@ -207,7 +207,8 @@ class FcmService
         // Catat notifikasi non-broadcast (selain pengingat absen masuk/pulang) ke notification_logs agar tampil di Pusat Notifikasi
         $extraTag = (string) ($extraData['tag'] ?? '');
         $isShiftReminder = str_starts_with($extraTag, 'shift-reminder-');
-        if ($eventType !== 'broadcast' && ! $isShiftReminder) {
+        $skipInboxLog = ! empty($extraData['skip_inbox_log']);
+        if ($eventType !== 'broadcast' && ! $isShiftReminder && ! $skipInboxLog) {
             $nowTs = now();
             foreach ($allowedUserIds as $uid) {
                 try {

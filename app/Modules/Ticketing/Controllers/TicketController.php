@@ -14,6 +14,7 @@ use App\Services\FcmService;
 use App\Modules\Ticketing\Services\ChronologyService;
 use App\Modules\Ticketing\Services\ImsIntegrationService;
 use App\Modules\Ticketing\Services\RepairPointProximityService;
+use App\Modules\Ticketing\Services\ActiveJobNotificationService;
 use App\Modules\Ticketing\Services\TicketDispatchService;
 use App\Modules\Ticketing\Services\TicketSequenceService;
 use App\Modules\Ticketing\Services\TicketStateMachine;
@@ -477,17 +478,10 @@ class TicketController extends Controller
                 $user
             );
 
-            // Notify assigned technicians
+            // Notify assigned technicians with persistent active-job notification
             try {
                 $assignedUserIds = array_filter(array_unique(array_merge([$leadId], $memberIds)));
-                app(FcmService::class)->sendToUsers(
-                    userIds: $assignedUserIds,
-                    eventType: 'tiket',
-                    title: 'Penugasan Tiket Baru',
-                    body: "Tiket [{$noTiket}] {$validated['backbone_segment']} telah ditugaskan kepada Anda oleh {$user->name}.",
-                    deepLink: route('tickets.show', $tiket->id),
-                    extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-dispatch-' . $tiket->id]
-                );
+                app(ActiveJobNotificationService::class)->notifyActiveJob($tiket, $assignedUserIds, 'dispatch', true);
             } catch (\Throwable) {}
 
             $msg = "Tiket Backbone {$noTiket} berhasil dibuat dan langsung ditugaskan ke teknisi.";
@@ -710,17 +704,10 @@ class TicketController extends Controller
                 $user
             );
 
-            // Notify assigned technicians
+            // Notify assigned technicians with persistent active-job notification
             try {
                 $assignedUserIds = array_filter(array_unique(array_merge([$leadId], $memberIds)));
-                app(FcmService::class)->sendToUsers(
-                    userIds: $assignedUserIds,
-                    eventType: 'tiket',
-                    title: 'Penugasan Tiket Baru',
-                    body: "Tiket [{$noTiket}] {$displayCustomerName} telah ditugaskan kepada Anda oleh {$user->name}.",
-                    deepLink: route('tickets.show', $tiket->id),
-                    extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-dispatch-' . $tiket->id]
-                );
+                app(ActiveJobNotificationService::class)->notifyActiveJob($tiket, $assignedUserIds, 'dispatch', true);
             } catch (\Throwable) {}
 
             $msg = "Tiket Broadband {$noTiket} berhasil dibuat dan langsung ditugaskan ke teknisi.";
@@ -792,16 +779,7 @@ class TicketController extends Controller
 
         try {
             $assignedUserIds = array_filter(array_unique(array_merge([$leadId], (array) $memberIds)));
-            $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
-            $label = $tiket->customer_name ?: ($tiket->backbone_segment ?: $tiket->kategori_tiket);
-            app(FcmService::class)->sendToUsers(
-                userIds: $assignedUserIds,
-                eventType: 'tiket',
-                title: 'Penugasan Tiket Baru',
-                body: "Tiket [{$noTiket}] {$label} telah ditugaskan kepada Anda oleh {$user->name}.",
-                deepLink: route('tickets.show', $tiket->id),
-                extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-dispatch-' . $tiket->id]
-            );
+            app(ActiveJobNotificationService::class)->notifyActiveJob($tiket, $assignedUserIds, 'dispatch', true);
         } catch (\Throwable) {}
 
         $msg = "Tiket {$tiket->no_tiket} berhasil di-dispatch.";
@@ -847,14 +825,18 @@ class TicketController extends Controller
             }
 
             try {
+                $assigneeIdsForClear = $tiket->assignees()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
                 $recipientIds = $this->collectClosingNotificationRecipients($tiket, (int) $request->user()->id);
-                if (! empty($recipientIds)) {
-                    $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
-                    $actorName = $request->user()->name;
-                    $tiketId = $tiket->id;
-                    $deepLink = route('tickets.show', $tiketId);
-                    dispatch(function () use ($recipientIds, $noTiket, $actorName, $tiketId, $deepLink): void {
-                        try {
+                $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
+                $actorName = $request->user()->name;
+                $tiketId = $tiket->id;
+                $deepLink = route('tickets.show', $tiketId);
+                dispatch(function () use ($tiket, $assigneeIdsForClear, $recipientIds, $noTiket, $actorName, $tiketId, $deepLink): void {
+                    try {
+                        if (! empty($assigneeIdsForClear)) {
+                            app(ActiveJobNotificationService::class)->clearActiveJob($tiket, $assigneeIdsForClear);
+                        }
+                        if (! empty($recipientIds)) {
                             app(FcmService::class)->sendToUsers(
                                 userIds: $recipientIds,
                                 eventType: 'tiket',
@@ -863,9 +845,9 @@ class TicketController extends Controller
                                 deepLink: $deepLink,
                                 extraData: ['reference_id' => $tiketId, 'tag' => 'tiket-closing-' . $tiketId]
                             );
-                        } catch (\Throwable) {}
-                    })->afterResponse();
-                }
+                        }
+                    } catch (\Throwable) {}
+                })->afterResponse();
             } catch (\Throwable) {}
 
             if ($request->wantsJson()) {
@@ -897,6 +879,7 @@ class TicketController extends Controller
             $closedTiket = $this->stateMachine->verifyAndClose($tiket, $request->user());
 
             try {
+                app(ActiveJobNotificationService::class)->clearActiveJob($tiket);
                 $recipientIds = $this->collectClosingNotificationRecipients($tiket, (int) $request->user()->id);
                 if (! empty($recipientIds)) {
                     $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
@@ -943,7 +926,7 @@ class TicketController extends Controller
             $this->stateMachine->rejectClosing($tiket, $request->user(), $validated['reason']);
 
             try {
-                $assigneeIds = $tiket->assignees->pluck('user_id')->toArray();
+                $assigneeIds = $tiket->assignees()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
                 $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
                 app(FcmService::class)->sendToUsers(
                     userIds: $assigneeIds,
@@ -953,6 +936,7 @@ class TicketController extends Controller
                     deepLink: route('tickets.show', $tiket->id),
                     extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-reject-' . $tiket->id]
                 );
+                app(ActiveJobNotificationService::class)->notifyActiveJob($tiket, $assigneeIds, 'progress', true);
             } catch (\Throwable) {}
 
             $msg = "Closing tiket {$tiket->no_tiket} telah ditolak dan dikembalikan ke teknisi.";
@@ -1102,6 +1086,9 @@ class TicketController extends Controller
 
         try {
             $this->stateMachine->cancel($tiket, $request->user(), $validated['reason']);
+            try {
+                app(ActiveJobNotificationService::class)->clearActiveJob($tiket);
+            } catch (\Throwable) {}
 
             return redirect()->route('tickets.show', $tiket)->with('success', "Tiket {$tiket->no_tiket} berhasil dibatalkan.");
         } catch (\Throwable $e) {
