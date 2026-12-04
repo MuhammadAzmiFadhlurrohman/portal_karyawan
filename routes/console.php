@@ -102,10 +102,7 @@ Artisan::command('ticket:active-job-reminders {--force}', function (\App\Modules
     $force = (bool) $this->option('force');
     $tickets = Tiket::query()
         ->whereIn('status', ['OPEN', 'PROSES'])
-        ->where(function ($q): void {
-            $q->whereHas('assignees')
-                ->orWhereNotNull('technician_id');
-        })
+        ->whereHas('assignees')
         ->with(['assignees:users.id', 'activeStopClock:id,tiket_id'])
         ->get();
 
@@ -119,9 +116,6 @@ Artisan::command('ticket:active-job-reminders {--force}', function (\App\Modules
         }
 
         $assigneeIds = $tiket->assignees->pluck('id')->map(fn ($id) => (int) $id)->all();
-        if (empty($assigneeIds) && $tiket->technician_id) {
-            $assigneeIds = [(int) $tiket->technician_id];
-        }
         if (empty($assigneeIds)) {
             $this->line("  - [{$noTiket}] dilewati: belum ada teknisi ditugaskan");
             continue;
