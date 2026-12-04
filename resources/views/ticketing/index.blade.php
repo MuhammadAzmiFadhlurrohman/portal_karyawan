@@ -388,9 +388,10 @@
             position: absolute;
             inset: 0;
             background-image:
-                radial-gradient(rgba(15, 23, 42, 0.038) 0.75px, transparent 0.75px),
-                repeating-linear-gradient(-45deg, rgba(15, 23, 42, 0.012) 0px, rgba(15, 23, 42, 0.012) 1px, transparent 1px, transparent 10px);
-            background-size: 9px 9px, 14px 14px;
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.11'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M0 30 Q 30 5, 60 30 T 120 30' fill='none' stroke='%230f766e' stroke-opacity='0.055' stroke-width='1'/%3E%3Cpath d='M0 40 Q 30 15, 60 40 T 120 40' fill='none' stroke='%230f766e' stroke-opacity='0.04' stroke-width='0.9'/%3E%3Cpath d='M0 20 Q 30 -5, 60 20 T 120 20' fill='none' stroke='%230f766e' stroke-opacity='0.04' stroke-width='0.9'/%3E%3C/svg%3E"),
+                repeating-linear-gradient(-45deg, rgba(15, 23, 42, 0.022) 0px, rgba(15, 23, 42, 0.022) 1px, transparent 1px, transparent 8px);
+            background-size: 140px 140px, 120px 60px, 12px 12px;
             pointer-events: none;
             z-index: 1;
         }
@@ -460,8 +461,11 @@
             content: "";
             position: absolute;
             inset: 0;
-            background-image: radial-gradient(rgba(15, 23, 42, 0.042) 0.75px, transparent 0.75px);
-            background-size: 8px 8px;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E"),
+                repeating-linear-gradient(45deg, rgba(15, 118, 110, 0.035) 0px, rgba(15, 118, 110, 0.035) 1px, transparent 1px, transparent 7px),
+                radial-gradient(rgba(15, 23, 42, 0.06) 0.8px, transparent 0.8px);
+            background-size: 140px 140px, 10px 10px, 7px 7px;
             pointer-events: none;
             z-index: 0;
         }
@@ -483,8 +487,10 @@
         }
         html.dark .cinema-ticket-main::before {
             background-image:
-                radial-gradient(rgba(255, 255, 255, 0.032) 0.75px, transparent 0.75px),
-                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 10px);
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M0 30 Q 30 5, 60 30 T 120 30' fill='none' stroke='%235eead4' stroke-opacity='0.065' stroke-width='1'/%3E%3Cpath d='M0 40 Q 30 15, 60 40 T 120 40' fill='none' stroke='%235eead4' stroke-opacity='0.045' stroke-width='0.9'/%3E%3C/svg%3E"),
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.02) 0px, rgba(255, 255, 255, 0.02) 1px, transparent 1px, transparent 8px);
+            background-size: 140px 140px, 120px 60px, 12px 12px;
         }
         html.dark .cinema-ticket-main::after {
             border-color: var(--tk-border-dark, rgba(148, 163, 184, 0.24));
@@ -499,7 +505,11 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -2px 6px rgba(0, 0, 0, 0.28), inset 10px 0 14px -8px rgba(0, 0, 0, 0.52);
         }
         html.dark .cinema-ticket-stub::before {
-            background-image: radial-gradient(rgba(255, 255, 255, 0.035) 0.75px, transparent 0.75px);
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.10'/%3E%3C/svg%3E"),
+                repeating-linear-gradient(45deg, rgba(94, 234, 212, 0.04) 0px, rgba(94, 234, 212, 0.04) 1px, transparent 1px, transparent 7px),
+                radial-gradient(rgba(255, 255, 255, 0.045) 0.8px, transparent 0.8px);
+            background-size: 140px 140px, 10px 10px, 7px 7px;
         }
         html.dark .cinema-ticket-strip {
             background: rgba(10, 16, 30, 0.65) !important;
