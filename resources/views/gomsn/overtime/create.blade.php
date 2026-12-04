@@ -95,7 +95,7 @@
                                    x-model="tanggal"
                                    @change="checkAttendance()"
                                    required
-                                   class="w-full text-sm sm:text-base rounded-xl border-slate-300 py-3 px-4 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-xs text-slate-800 font-semibold cursor-pointer" />
+                                   class="w-full text-sm sm:text-base rounded-xl border border-slate-300 py-3 px-4 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-xs text-slate-800 font-semibold cursor-pointer" />
                         </div>
                         <p class="text-xs text-slate-500">
                             Pastikan Anda sudah melakukan absensi masuk pada tanggal yang dipilih.
@@ -111,7 +111,7 @@
                             <select name="jenis_lembur"
                                     x-model="jenisLembur"
                                     required
-                                    class="w-full text-sm sm:text-base rounded-xl border-slate-300 py-3 px-4 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-xs text-slate-800 font-semibold cursor-pointer">
+                                    class="w-full text-sm sm:text-base rounded-xl border border-slate-300 py-3 px-4 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-xs text-slate-800 font-semibold cursor-pointer">
                                 <option value="">-- Pilih Jenis Lembur --</option>
                                 <option value="Lembur">Lembur</option>
                                 <option value="Piket Hari Libur">Piket Hari Libur</option>
@@ -178,7 +178,7 @@
                                name="jam_mulai"
                                x-model="jamMulai"
                                required
-                               class="w-full text-sm sm:text-base rounded-xl border-slate-300 py-3 px-4 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-xs text-slate-800 font-semibold cursor-pointer" />
+                               class="w-full text-sm sm:text-base rounded-xl border border-slate-300 py-3 px-4 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-xs text-slate-800 font-semibold cursor-pointer" />
                     </div>
                     <div class="space-y-2">
                         <label class="block text-sm font-bold text-slate-800 tracking-wide">
@@ -188,7 +188,7 @@
                                name="jam_selesai"
                                x-model="jamSelesai"
                                required
-                               class="w-full text-sm sm:text-base rounded-xl border-slate-300 py-3 px-4 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-xs text-slate-800 font-semibold cursor-pointer" />
+                               class="w-full text-sm sm:text-base rounded-xl border border-slate-300 py-3 px-4 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-xs text-slate-800 font-semibold cursor-pointer" />
                     </div>
                 </div>
 
@@ -203,7 +203,7 @@
                               x-model="alasan"
                               required
                               placeholder="Jelaskan alasan dan rincian pekerjaan yang dilakukan selama jam lembur..."
-                              class="w-full text-sm sm:text-base rounded-xl border-slate-300 p-4 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-xs text-slate-800 placeholder-slate-400"></textarea>
+                              class="w-full text-sm sm:text-base rounded-xl border border-slate-300 p-4 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-xs text-slate-800 placeholder-slate-400"></textarea>
                     <div class="flex items-center justify-between text-xs text-slate-500">
                         <span>Maksimal 100 karakter</span>
                         <span class="font-bold text-slate-700" x-text="(alasan ? alasan.length : 0) + '/100 karakter'">0/100 karakter</span>
