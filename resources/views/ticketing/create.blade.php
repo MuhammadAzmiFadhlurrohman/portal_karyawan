@@ -790,69 +790,187 @@
         <!-- ================================================================= -->
         <div class="space-y-6">
 
-            <!-- WIDGET 1: LIVE PREVIEW TIKET CARD (Dark Ocean Teal Theme) -->
-            <div class="rounded-3xl p-6 text-white shadow-xl border border-[#18C4C4]/20 relative overflow-hidden"
-                 style="background: var(--gomsn-header-bg) !important;">
-                
-                <!-- Glowing effect -->
-                <div class="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-[#18C4C4]/20 blur-2xl pointer-events-none"></div>
+            <!-- WIDGET 1: LIVE PREVIEW TIKET CARD (Cinema Ticket Style + Paper Texture) -->
+            <style>
+                .preview-ticket-wrap {
+                    position: relative;
+                    filter: drop-shadow(0 12px 24px rgba(2, 40, 54, 0.34)) drop-shadow(0 3px 6px rgba(2, 40, 54, 0.22));
+                }
+                html.dark .preview-ticket-wrap {
+                    filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.58)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.36));
+                }
+                .preview-ticket-top {
+                    position: relative;
+                    border: 1px solid rgba(94, 234, 212, 0.24);
+                    border-bottom: 0;
+                    border-radius: 14px 14px 0 0;
+                    box-shadow: inset 0 1px 0 rgba(94, 234, 212, 0.35), inset 0 -8px 14px -10px rgba(0, 0, 0, 0.45);
+                    overflow: hidden;
+                }
+                .preview-ticket-top::before {
+                    content: "";
+                    position: absolute;
+                    inset: 0;
+                    background-image:
+                        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.11'/%3E%3C/svg%3E"),
+                        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='70' viewBox='0 0 140 70'%3E%3Cpath d='M0 35 Q 35 6, 70 35 T 140 35' fill='none' stroke='%235eead4' stroke-opacity='0.085' stroke-width='1'/%3E%3Cpath d='M0 47 Q 35 18, 70 47 T 140 47' fill='none' stroke='%235eead4' stroke-opacity='0.055' stroke-width='0.9'/%3E%3C/svg%3E"),
+                        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.022) 0px, rgba(255, 255, 255, 0.022) 1px, transparent 1px, transparent 9px);
+                    background-size: 140px 140px, 140px 70px, 13px 13px;
+                    pointer-events: none;
+                    z-index: 1;
+                }
+                .preview-ticket-tear {
+                    position: relative;
+                    height: 22px;
+                    width: 100%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    -webkit-mask-image: radial-gradient(circle 11px at 0% 50%, transparent 10.5px, #000 11px), radial-gradient(circle 11px at 100% 50%, transparent 10.5px, #000 11px);
+                    -webkit-mask-composite: source-in;
+                    mask-image: radial-gradient(circle 11px at 0% 50%, transparent 10.5px, #000 11px), radial-gradient(circle 11px at 100% 50%, transparent 10.5px, #000 11px);
+                    mask-composite: intersect;
+                }
+                .preview-ticket-stub {
+                    position: relative;
+                    border: 1px solid rgba(94, 234, 212, 0.24);
+                    border-top: 0;
+                    border-bottom: 0;
+                    box-shadow: inset 0 8px 14px -10px rgba(0, 0, 0, 0.45);
+                    overflow: hidden;
+                    -webkit-mask-image: radial-gradient(circle 4.5px at 6px 100%, transparent 4px, #000 4.5px);
+                    -webkit-mask-size: 12px 100%;
+                    -webkit-mask-repeat: repeat-x;
+                    mask-image: radial-gradient(circle 4.5px at 6px 100%, transparent 4px, #000 4.5px);
+                    mask-size: 12px 100%;
+                    mask-repeat: repeat-x;
+                }
+                .preview-ticket-stub::before {
+                    content: "";
+                    position: absolute;
+                    inset: 0;
+                    background-color: rgba(2, 24, 34, 0.28);
+                    background-image:
+                        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E"),
+                        repeating-linear-gradient(45deg, rgba(94, 234, 212, 0.035) 0px, rgba(94, 234, 212, 0.035) 1px, transparent 1px, transparent 8px);
+                    background-size: 140px 140px, 11px 11px;
+                    pointer-events: none;
+                    z-index: 0;
+                }
+            </style>
 
-                <div class="relative z-10 space-y-4">
-                    <!-- Top Bar: Title & Status -->
-                    <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-[#5eead4]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
-                            </svg>
-                            <span class="text-xs font-bold uppercase tracking-widest text-slate-300">Preview Tiket</span>
-                        </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                            STATUS: OPEN
-                        </span>
-                    </div>
+            <div class="preview-ticket-wrap text-white select-none">
+                <!-- Top Main Ticket Body -->
+                <div class="preview-ticket-top p-6 pb-4"
+                     style="background: var(--gomsn-header-bg) !important;">
+                    <!-- Left Accent Stripe -->
+                    <div class="absolute top-0 bottom-0 left-0 w-1.5 bg-[#18C4C4] z-10"></div>
 
-                    <!-- Kategori Row -->
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-300 font-medium">Kategori:</span>
-                        <span class="px-2.5 py-0.5 rounded-md font-extrabold text-[11px] tracking-wider uppercase bg-[#18C4C4] text-slate-900"
-                              x-text="category === 'backbone' ? 'BACKBONE' : 'BROADBAND'">
-                        </span>
-                    </div>
+                    <!-- Glowing effect -->
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-[#18C4C4]/20 blur-2xl pointer-events-none"></div>
 
-                    <!-- Center Inset Box: Auto Ticket Number -->
-                    <div class="rounded-2xl p-4 text-center border border-white/10 shadow-inner"
-                         style="background: rgba(2, 40, 54, 0.7);">
-                        <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">
-                            Nomor Tiket Otomatis:
-                        </p>
-                        <p class="font-mono text-xl sm:text-2xl font-black text-[#5eead4] tracking-wider"
-                           x-text="category === 'backbone' ? backbonePreview : broadbandPreview">
-                        </p>
-                    </div>
-
-                    <!-- Detail Rows -->
-                    <div class="space-y-2.5 pt-1 text-xs">
-                        <div class="flex items-center justify-between border-b border-white/5 pb-2">
-                            <span class="text-slate-400 font-medium">PIC Pembuat:</span>
-                            <span class="font-bold text-white" x-text="creatorName"></span>
-                        </div>
-                        <div class="flex items-center justify-between border-b border-white/5 pb-2">
-                            <span class="text-slate-400 font-medium">Penugasan Teknisi:</span>
-                            <span class="font-semibold text-white truncate max-w-[160px] text-right text-[11px]"
-                                  x-text="dispatchMode === 'noc' ? (selectedLead ? selectedLead.name + (memberIds.length ? ' (+' + memberIds.length + ' Crew)' : '') : 'Pilih PIC...') : 'Oleh Atasan Teknik'">
+                    <div class="relative z-10 space-y-4 pl-1">
+                        <!-- Top Bar: Title & Status -->
+                        <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-[#5eead4]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                                </svg>
+                                <span class="text-xs font-bold uppercase tracking-widest text-slate-300">Preview Tiket</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                                STATUS: OPEN
                             </span>
                         </div>
-                        <div class="flex items-center justify-between border-b border-white/5 pb-2">
-                            <span class="text-slate-400 font-medium">Segment / Target:</span>
-                            <span class="font-semibold text-[#5eead4] truncate max-w-[160px] text-right"
-                                  x-text="category === 'backbone' ? (segment || '-') : broadbandTargetPreview">
+
+                        <!-- Kategori Row -->
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-300 font-medium">Kategori:</span>
+                            <span class="px-2.5 py-0.5 rounded-md font-extrabold text-[11px] tracking-wider uppercase bg-[#18C4C4] text-slate-900"
+                                  x-text="category === 'backbone' ? 'BACKBONE' : 'BROADBAND'">
                             </span>
                         </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-400 font-medium">Target SLA:</span>
-                            <span class="px-2 py-0.5 rounded-md bg-teal-400/20 border border-teal-400/30 text-[#5eead4] font-bold text-[11px]"
+
+                        <!-- Center Inset Box: Auto Ticket Number -->
+                        <div class="rounded-2xl p-4 text-center border border-white/10 shadow-inner"
+                             style="background: rgba(2, 40, 54, 0.7);">
+                            <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1">
+                                Nomor Tiket Otomatis:
+                            </p>
+                            <p class="font-mono text-xl sm:text-2xl font-black text-[#5eead4] tracking-wider"
+                               x-text="category === 'backbone' ? backbonePreview : broadbandPreview">
+                            </p>
+                        </div>
+
+                        <!-- Detail Rows -->
+                        <div class="space-y-2.5 pt-1 text-xs">
+                            <div class="flex items-center justify-between border-b border-white/5 pb-2">
+                                <span class="text-slate-400 font-medium">PIC Pembuat:</span>
+                                <span class="font-bold text-white" x-text="creatorName"></span>
+                            </div>
+                            <div class="flex items-center justify-between border-b border-white/5 pb-2">
+                                <span class="text-slate-400 font-medium">Penugasan Teknisi:</span>
+                                <span class="font-semibold text-white truncate max-w-[160px] text-right text-[11px]"
+                                      x-text="dispatchMode === 'noc' ? (selectedLead ? selectedLead.name + (memberIds.length ? ' (+' + memberIds.length + ' Crew)' : '') : 'Pilih PIC...') : 'Oleh Atasan Teknik'">
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-400 font-medium">Segment / Target:</span>
+                                <span class="font-semibold text-[#5eead4] truncate max-w-[160px] text-right"
+                                      x-text="category === 'backbone' ? (segment || '-') : broadbandTargetPreview">
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Horizontal Perforated Tear-Line with Left & Right Notches -->
+                <div class="preview-ticket-tear" style="background: var(--gomsn-header-bg) !important;">
+                    <svg class="w-[12px] h-[22px] shrink-0" viewBox="0 0 12 22" fill="none" aria-hidden="true">
+                        <path d="M0.5,0 A10.5,10.5 0 0,1 0.5,22" stroke="rgba(94, 234, 212, 0.35)" stroke-width="1.3"/>
+                    </svg>
+                    <div class="flex-1 mx-2" style="height: 2px; background: repeating-linear-gradient(to right, rgba(94, 234, 212, 0.5) 0px, rgba(94, 234, 212, 0.5) 5px, transparent 5px, transparent 10px);"></div>
+                    <svg class="w-[12px] h-[22px] shrink-0" viewBox="0 0 12 22" fill="none" aria-hidden="true">
+                        <path d="M11.5,0 A10.5,10.5 0 0,0 11.5,22" stroke="rgba(94, 234, 212, 0.35)" stroke-width="1.3"/>
+                    </svg>
+                </div>
+
+                <!-- Bottom Cinema Ticket Stub (Serrated Bottom Edge + Target SLA + Barcode) -->
+                <div class="preview-ticket-stub px-6 pt-3 pb-6"
+                     style="background: var(--gomsn-header-bg) !important;">
+                    <div class="absolute top-0 bottom-0 left-0 w-1.5 bg-[#18C4C4] z-10"></div>
+                    <div class="relative z-10 flex items-center justify-between gap-3 pl-1">
+                        <div>
+                            <span class="text-[9.5px] uppercase font-bold tracking-wider text-teal-200/70 block">Target SLA</span>
+                            <span class="inline-flex items-center mt-0.5 px-2.5 py-0.5 rounded-md bg-teal-400/20 border border-teal-400/30 text-[#5eead4] font-bold text-xs"
                                   x-text="(slaHours || 0) + ' Jam'">
                             </span>
+                        </div>
+                        <div class="flex flex-col items-end gap-1 opacity-75" aria-hidden="true">
+                            <svg width="88" height="22" viewBox="0 0 88 22" fill="none" style="width: 88px; height: 22px;">
+                                <rect x="0" y="0" width="2.5" height="22" fill="#99f6e4"/>
+                                <rect x="4.5" y="0" width="1.2" height="22" fill="#99f6e4"/>
+                                <rect x="8" y="0" width="3.5" height="22" fill="#99f6e4"/>
+                                <rect x="13.5" y="2" width="1.2" height="18" fill="#99f6e4"/>
+                                <rect x="17" y="0" width="2.2" height="22" fill="#99f6e4"/>
+                                <rect x="21.5" y="0" width="1.2" height="22" fill="#99f6e4"/>
+                                <rect x="25" y="0" width="4" height="22" fill="#99f6e4"/>
+                                <rect x="31" y="2" width="1.2" height="18" fill="#99f6e4"/>
+                                <rect x="34.5" y="0" width="2.5" height="22" fill="#99f6e4"/>
+                                <rect x="39" y="0" width="3" height="22" fill="#99f6e4"/>
+                                <rect x="44" y="0" width="1.2" height="22" fill="#99f6e4"/>
+                                <rect x="47.5" y="1" width="2.5" height="20" fill="#99f6e4"/>
+                                <rect x="52" y="0" width="1.2" height="22" fill="#99f6e4"/>
+                                <rect x="55.5" y="0" width="3.5" height="22" fill="#99f6e4"/>
+                                <rect x="61" y="0" width="1.2" height="22" fill="#99f6e4"/>
+                                <rect x="64.5" y="0" width="2" height="22" fill="#99f6e4"/>
+                                <rect x="68.5" y="0" width="3.5" height="22" fill="#99f6e4"/>
+                                <rect x="74" y="0" width="1.2" height="22" fill="#99f6e4"/>
+                                <rect x="77.5" y="0" width="2.5" height="22" fill="#99f6e4"/>
+                                <rect x="82" y="0" width="1.2" height="22" fill="#99f6e4"/>
+                                <rect x="85" y="0" width="3" height="22" fill="#99f6e4"/>
+                            </svg>
+                            <span class="text-[8.5px] font-mono tracking-widest uppercase text-teal-200/70">LIVE PREVIEW</span>
                         </div>
                     </div>
                 </div>
