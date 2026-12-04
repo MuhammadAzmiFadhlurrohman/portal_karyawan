@@ -297,7 +297,7 @@
                 <!-- KANAN: Data Lengkap Karyawan -->
                 <div class="flex-1 min-w-0 flex flex-col justify-between h-full gap-2 relative z-10 py-0.5">
                     <div>
-                        <!-- Periode & NIK Badge -->
+                        <!-- Periode -->
                         <div class="flex items-center justify-between gap-1 text-[10px] font-semibold text-teal-800 mb-1">
                             <span class="inline-flex items-center gap-1 text-teal-700 shrink-0">
                                 <svg class="w-3 h-3 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -308,11 +308,6 @@
                                 </svg>
                                 <span>{{ $monthName }}</span>
                             </span>
-                            @if (!empty($u->nik))
-                                <span class="px-1.5 py-0.2 rounded-md bg-teal-50 text-teal-800 border border-teal-200/60 font-mono text-[9px] font-bold">
-                                    {{ $u->nik }}
-                                </span>
-                            @endif
                         </div>
 
                         <!-- Nama Karyawan & Divisi -->
