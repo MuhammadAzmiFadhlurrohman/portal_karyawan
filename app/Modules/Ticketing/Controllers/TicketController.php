@@ -231,6 +231,7 @@ class TicketController extends Controller
 
         $totalChronologiesCount = $tiket->chronologies()->count();
         $latestChronologies = $tiket->chronologies()
+            ->reorder()
             ->with(['user', 'replyTo.user'])
             ->orderByDesc('id')
             ->limit(50)
@@ -242,6 +243,7 @@ class TicketController extends Controller
         $oldestLoadedChronologyId = (int) ($latestChronologies->first()?->id ?? 0);
 
         $galleryPhotos = $tiket->chronologies()
+            ->reorder()
             ->where(function ($q): void {
                 $q->whereNotNull('photo_path')->orWhereNotNull('video_path');
             })
