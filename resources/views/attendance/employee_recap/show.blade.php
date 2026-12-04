@@ -3,33 +3,32 @@
 @section('content')
 <div class="max-w-7xl mx-auto space-y-6 pb-12">
 
-    <!-- Top Banner: Title & Back Button (Matches Gambar 2) -->
-    <div class="rounded-2xl p-5 md:p-6 text-white shadow-xl relative overflow-hidden" 
-         style="background: var(--gomsn-active-bg) !important;">
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <!-- Top Banner: Compact Ocean Teal Corporate Theme -->
+    <div class="gomsn-themed-banner relative overflow-hidden rounded-2xl px-5 py-4 sm:px-6 sm:py-5 text-white shadow-md border border-teal-500/20"
+         style="background: var(--gomsn-header-bg) !important;">
+        <div class="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-[#18C4C4]/15 blur-2xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-[#5eead4] shadow-inner shrink-0">
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                     </svg>
                 </div>
-                <div>
-                    <h1 class="text-xl md:text-2xl font-black tracking-tight text-white flex items-center gap-2">
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-heading font-extrabold tracking-tight text-white truncate">
                         Detail Absensi Karyawan
                     </h1>
-                    <div class="flex items-center gap-2 mt-0.5">
-                        <span class="text-xs text-teal-100 font-medium">Detail absensi {{ strtoupper($user->name) }}</span>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-teal-900/60 border border-teal-400/30 text-[10px] font-mono text-teal-200">
-                            attendance_db (baru)
-                        </span>
-                    </div>
+                    <p class="text-[11px] sm:text-xs text-teal-100/80 mt-0.5 truncate">
+                        Riwayat absensi &amp; potongan <span class="font-bold text-[#5eead4]">{{ strtoupper($user->name) }}</span>
+                    </p>
                 </div>
             </div>
 
-            <div>
-                <a href="{{ route('attendance.employee-recap', ['year' => $year, 'month' => $month]) }}" 
-                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="{{ route('attendance.employee-recap', ['year' => $year, 'month' => $month]) }}"
+                   class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-xs font-bold text-white shadow-xs transition active:scale-95">
+                    <svg class="w-3.5 h-3.5 text-[#5eead4]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                     <span>Kembali</span>
                 </a>
             </div>
