@@ -2819,6 +2819,7 @@
                     </div>
                 @else
                     <button type="button" onclick="openStopClockModal()" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl shadow-xs transition">
+                        + Ajukan Stop Clock Baru
                         + Mulai Stop Clock
                     </button>
                 @endif
@@ -3257,11 +3258,6 @@ function dispatchTeamModal() {
                 <input type="text" name="custom_reason" :required="scReason === 'LAINNYA'" maxlength="255"
                        placeholder="Contoh: Menunggu konfirmasi warga / tim lain..."
                        class="w-full text-xs rounded-xl border border-slate-300 p-2.5">
-            </div>
-
-            <div>
-                <label class="block font-bold text-slate-700 mb-1.5 uppercase tracking-wider text-[10px]">Keterangan Detail *</label>
-                <textarea name="reason_detail" rows="2" required placeholder="Detail kondisi di lapangan..." class="w-full text-xs rounded-xl border border-slate-300 p-2.5"></textarea>
             </div>
 
             <div>

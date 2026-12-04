@@ -29,11 +29,11 @@ class StopClockController extends Controller
         $validated = $request->validate([
             'reason' => ['required', 'string', 'in:IZIN_AKSES,PIHAK_KETIGA_PLN,CUACA_EKSTRIM,MENUNGGU_MATERIAL,PERMINTAAN_PELANGGAN,FORCE_MAJEURE,LAINNYA'],
             'custom_reason' => ['required_if:reason,LAINNYA', 'nullable', 'string', 'max:255'],
-            'reason_detail' => ['required', 'string'],
+            'reason_detail' => ['nullable', 'string'],
             'evidence' => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:5120'],
         ]);
 
-        $reasonDetail = trim((string) $validated['reason_detail']);
+        $reasonDetail = trim((string) ($validated['reason_detail'] ?? ''));
         if ($validated['reason'] === 'LAINNYA' && ! empty(trim((string) ($validated['custom_reason'] ?? '')))) {
             $reasonDetail = '[' . trim((string) $validated['custom_reason']) . '] ' . $reasonDetail;
         }
