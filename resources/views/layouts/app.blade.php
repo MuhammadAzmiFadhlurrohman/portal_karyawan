@@ -2331,7 +2331,7 @@
                         ->whereIn('status', ['OPEN', 'PROSES'])
                         ->whereHas('assignees', fn ($q) => $q->where('users.id', auth()->id()))
                         ->orderByDesc('updated_at')
-                        ->first(['id', 'no_tiket', 'nomor_tiket', 'customer_name', 'backbone_segment', 'kategori_tiket', 'status'])
+                        ->first(['id', 'no_tiket', 'customer_name', 'backbone_segment', 'kategori_tiket', 'status'])
                 );
             @endphp
             @if($stickyActiveTicket)
@@ -2341,7 +2341,7 @@
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
                         <div class="min-w-0">
                             <div class="text-[11px] font-extrabold tracking-wide text-teal-300 truncate">
-                                Tugas Aktif: {{ $stickyActiveTicket->no_tiket ?: $stickyActiveTicket->nomor_tiket }}
+                                Tugas Aktif: {{ $stickyActiveTicket->no_tiket }}
                             </div>
                             <div class="text-[11px] text-slate-200 truncate">
                                 {{ $stickyActiveTicket->customer_name ?: ($stickyActiveTicket->backbone_segment ?: $stickyActiveTicket->kategori_tiket) }} • {{ str_replace('_', ' ', $stickyActiveTicket->status) }}
