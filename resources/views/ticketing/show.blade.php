@@ -2819,7 +2819,6 @@
                     </div>
                 @else
                     <button type="button" onclick="openStopClockModal()" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl shadow-xs transition">
-                        + Ajukan Stop Clock Baru
                         + Mulai Stop Clock
                     </button>
                 @endif
