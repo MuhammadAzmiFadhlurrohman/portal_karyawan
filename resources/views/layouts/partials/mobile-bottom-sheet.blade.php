@@ -1089,12 +1089,51 @@ function mobileMenuCustomizer(userId) {
             } catch (e) {}
         },
 
-        resetCustomizations() {
-            if (confirm('Kembalikan semua susunan urutan, judul grup, nama, dan warna menu ke default bawaan?')) {
+        async resetCustomizations() {
+            const doReset = () => {
                 localStorage.removeItem(this.storageKey);
                 this.customizations = {};
                 this.ensureLayout();
                 this.isEditMode = false;
+                if (typeof window.showToast === 'function') {
+                    window.showToast('success', 'Susunan dan tampilan menu dikembalikan ke default.');
+                }
+            };
+
+            if (!window.Swal) {
+                if (confirm('Kembalikan semua susunan urutan, judul grup, nama, dan warna menu ke default bawaan?')) {
+                    doReset();
+                }
+                return;
+            }
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const result = await window.Swal.fire({
+                title: 'Reset Tampilan Menu?',
+                text: 'Semua susunan urutan, judul grup, nama, dan warna menu akan dikembalikan ke default bawaan.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Reset',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+                focusCancel: true,
+                background: isDark ? '#0f172a' : '#ffffff',
+                color: isDark ? '#f1f5f9' : '#0f172a',
+                iconColor: '#f59e0b',
+                buttonsStyling: false,
+                customClass: {
+                    container: 'z-[99999]',
+                    popup: 'rounded-2xl border shadow-2xl ' + (isDark ? 'border-slate-700/80' : 'border-slate-200/80'),
+                    title: 'text-base sm:text-lg font-bold tracking-tight',
+                    htmlContainer: 'text-xs sm:text-sm opacity-80',
+                    actions: 'gap-2.5 mt-4 w-full px-2',
+                    confirmButton: 'px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition active:scale-95 cursor-pointer',
+                    cancelButton: 'px-4 py-2.5 rounded-xl text-xs font-bold transition active:scale-95 cursor-pointer ' + (isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700' : 'bg-slate-100 hover:bg-slate-200 text-slate-700')
+                }
+            });
+
+            if (result.isConfirmed) {
+                doReset();
             }
         },
 
