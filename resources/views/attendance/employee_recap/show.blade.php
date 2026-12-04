@@ -289,10 +289,10 @@
 
                             <!-- Foto Absensi -->
                             <td class="py-3 px-3 text-center whitespace-nowrap">
-                                @if ($row['photo_path'])
+                                @if (!empty($row['photo_url']))
                                     <div class="inline-block relative group cursor-pointer"
-                                         @click="photoModalUrl = '/storage/{{ $row['photo_path'] }}'; photoModalName = '{{ addslashes($user->name) }} ({{ $row['date_formatted'] }})'">
-                                        <img src="/storage/{{ $row['photo_path'] }}" 
+                                         @click="photoModalUrl = '{{ $row['photo_url'] }}'; photoModalName = '{{ addslashes($user->name) }} ({{ $row['date_formatted'] }})'">
+                                        <img src="{{ $row['photo_url'] }}" 
                                              alt="Selfie" 
                                              class="w-10 h-10 object-cover rounded-xl border border-slate-200/90 shadow-2xs group-hover:scale-105 group-hover:ring-2 group-hover:ring-teal-500 transition mx-auto">
                                         <div class="absolute inset-0 bg-slate-900/40 rounded-xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-[9px] font-bold">

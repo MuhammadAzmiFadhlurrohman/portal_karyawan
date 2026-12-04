@@ -636,6 +636,7 @@ class EmployeeAttendanceRecapController extends Controller
             $clockIn = '-';
             $clockOut = '-';
             $photoPath = null;
+            $photoUrl = null;
             $lateText = null;
             $potonganBadge = null;
 
@@ -676,6 +677,7 @@ class EmployeeAttendanceRecapController extends Controller
                     $lateText = $hours > 0 ? "{$hours} jam {$mins} menit" : "{$mins} menit";
                 }
                 $photoPath = $att->photo_in_primary_path ?: $att->photo_out_path;
+                $photoUrl = $photoPath ? route('attendance.photo', $att->id) : null;
             } elseif ($matchingLeave) {
                 $status = match ($matchingLeave->leave_type) {
                     'sick' => 'sakit',
@@ -721,6 +723,7 @@ class EmployeeAttendanceRecapController extends Controller
                 'date_formatted' => $dateFormatted,
                 'date_str' => $dateStr,
                 'photo_path' => $photoPath,
+                'photo_url' => $photoUrl,
                 'clock_in' => $clockIn,
                 'clock_out' => $clockOut,
                 'late_text' => $lateText,
