@@ -829,27 +829,31 @@
              @resize.window="if (window.innerWidth >= 1024) openCustomerCard = true"
              class="ticket-detail-card rounded-2xl overflow-hidden flex flex-col">
             <div @click="if (window.innerWidth < 1024) openCustomerCard = !openCustomerCard"
-                 class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50 via-teal-50/40 to-slate-50 border-b border-slate-200 cursor-pointer lg:cursor-default select-none">
-                <div class="flex items-center gap-2.5 min-w-0">
+                 :class="openCustomerCard ? 'border-b border-slate-200' : ''"
+                 class="flex items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50 via-teal-50/40 to-slate-50 cursor-pointer lg:cursor-default select-none">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     <div class="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center shrink-0 border border-rose-500/20">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     </div>
                     <h3 class="text-xs font-heading font-extrabold text-slate-800 uppercase tracking-wider truncate">
                         {{ $tiket->kategori_tiket === 'BACKBONE' ? 'Data Segment & Lokasi' : 'Data Pelanggan & Lokasi' }}
                     </h3>
-                    <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 lg:hidden shrink-0" :class="openCustomerCard ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                 </div>
 
-                @if($mapsUrl)
-                    <a href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer" @click.stop
-                       class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[11px] font-bold shadow-2xs transition shrink-0">
-                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
-                        <span>Buka Maps &rarr;</span>
-                    </a>
-                @endif
+                <div class="flex items-center gap-2 shrink-0">
+                    @if($mapsUrl)
+                        <a href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer" @click.stop
+                           :class="openCustomerCard ? 'inline-flex' : 'hidden lg:inline-flex'"
+                           class="items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[11px] font-bold shadow-2xs transition shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
+                            <span>Buka Maps &rarr;</span>
+                        </a>
+                    @endif
+                    <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 lg:hidden shrink-0" :class="openCustomerCard ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </div>
             </div>
 
-            <div x-show="openCustomerCard" class="p-4 sm:p-5 flex-1">
+            <div x-show="openCustomerCard" x-cloak x-transition class="p-4 sm:p-5 flex-1">
                 <div class="rounded-xl bg-slate-50/70 border border-slate-100/90 p-3.5 sm:p-4 text-xs sm:text-sm space-y-2 h-full">
                     @if($tiket->kategori_tiket === 'BACKBONE')
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
