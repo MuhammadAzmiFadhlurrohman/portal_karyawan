@@ -1124,6 +1124,7 @@
         #quick-reply-card,
         #quick-reply-card .qr-item-btn,
         #quick-chat-input,
+        #quick-chat-highlight,
         #chat-stream-container {
             font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
         }
@@ -1441,7 +1442,8 @@
             border-color: #0D9488 !important;
             box-shadow: 0 0 0 2.5px rgba(24, 196, 196, 0.22), 0 3px 12px rgba(0, 0, 0, 0.09) !important;
         }
-        .ticket-chat-card.is-chat-fullscreen #quick-chat-input {
+        .ticket-chat-card.is-chat-fullscreen #quick-chat-input,
+        .ticket-chat-card.is-chat-fullscreen #quick-chat-highlight {
             font-size: 0.8125rem !important;
             line-height: 1.25rem !important;
         }
@@ -1534,7 +1536,8 @@
                 padding-bottom: 0.35rem !important;
                 box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
             }
-            .ticket-chat-card.is-chat-fullscreen #quick-chat-input {
+            .ticket-chat-card.is-chat-fullscreen #quick-chat-input,
+            .ticket-chat-card.is-chat-fullscreen #quick-chat-highlight {
                 font-size: 0.9375rem !important;
                 line-height: 1.4rem !important;
             }
@@ -1946,7 +1949,26 @@
 
                             <!-- Message Content -->
                             @if($cleanMessage)
-                                <p id="chron-text-{{ $chron->id }}" class="text-slate-800 leading-snug whitespace-pre-line text-[11.5px] font-normal">{!! str_replace('🫡', '<svg class="emoji-salute-svg" viewBox="0 0 36 36" aria-label="🫡"><circle cx="17" cy="18" r="15" fill="#FFCC4D"/><ellipse cx="11.5" cy="16.5" rx="2.1" ry="2.8" fill="#664500"/><ellipse cx="21.5" cy="16.5" rx="2.1" ry="2.8" fill="#664500"/><path d="M12.5 24.5h8" stroke="#664500" stroke-width="2.3" stroke-linecap="round"/><path d="M9.5 11.8c1.2-.8 2.8-.8 4 0" stroke="#664500" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M18.5 10.5l10.2-2.2c1.4-.3 2.7.5 3.1 1.8l1.8 6c.4 1.3-.3 2.7-1.6 3.2l-3.8 1.4c-1.1.4-2.3-.2-2.7-1.3l-1.1-3.3-5.6 1.2c-1.2.3-2.4-.5-2.6-1.7-.3-1.2.5-2.4 1.7-2.7l.6-.4z" fill="#F4900C"/><path d="M18.2 10.8l9.5-2c1.1-.2 2.1.4 2.4 1.4l.4 1.4-11.8 2.5c-.9.2-1.8-.4-2-1.3-.2-.9.4-1.8 1.5-2z" fill="#FFAC33"/></svg>', e($cleanMessage)) !!}</p>
+                                @php
+                                    $formattedMsgHtml = str_replace('🫡', '<svg class="emoji-salute-svg" viewBox="0 0 36 36" aria-label="🫡"><circle cx="17" cy="18" r="15" fill="#FFCC4D"/><ellipse cx="11.5" cy="16.5" rx="2.1" ry="2.8" fill="#664500"/><ellipse cx="21.5" cy="16.5" rx="2.1" ry="2.8" fill="#664500"/><path d="M12.5 24.5h8" stroke="#664500" stroke-width="2.3" stroke-linecap="round"/><path d="M9.5 11.8c1.2-.8 2.8-.8 4 0" stroke="#664500" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M18.5 10.5l10.2-2.2c1.4-.3 2.7.5 3.1 1.8l1.8 6c.4 1.3-.3 2.7-1.6 3.2l-3.8 1.4c-1.1.4-2.3-.2-2.7-1.3l-1.1-3.3-5.6 1.2c-1.2.3-2.4-.5-2.6-1.7-.3-1.2.5-2.4 1.7-2.7l.6-.4z" fill="#F4900C"/><path d="M18.2 10.8l9.5-2c1.1-.2 2.1.4 2.4 1.4l.4 1.4-11.8 2.5c-.9.2-1.8-.4-2-1.3-.2-.9.4-1.8 1.5-2z" fill="#FFAC33"/></svg>', e($cleanMessage));
+                                    $sortedMentionNames = collect($mentionUsers ?? [])
+                                        ->pluck('name')
+                                        ->map(fn ($n) => trim((string) $n))
+                                        ->filter()
+                                        ->sortByDesc(fn ($n) => strlen($n))
+                                        ->values();
+                                    if ($sortedMentionNames->isNotEmpty()) {
+                                        $escapedMentionPattern = $sortedMentionNames
+                                            ->map(fn ($n) => preg_quote(e($n), '/'))
+                                            ->implode('|');
+                                        $formattedMsgHtml = preg_replace(
+                                            '/(^|\s)(@(?:' . $escapedMentionPattern . '))(?=\s|$|[.,!?:;])/iu',
+                                            '$1<span class="inline-block font-bold text-sky-700 bg-sky-50 border border-sky-200/80 px-1 rounded">$2</span>',
+                                            $formattedMsgHtml
+                                        ) ?? $formattedMsgHtml;
+                                    }
+                                @endphp
+                                <p id="chron-text-{{ $chron->id }}" class="text-slate-800 leading-snug whitespace-pre-line text-[11.5px] font-normal">{!! $formattedMsgHtml !!}</p>
                             @endif
 
                             <!-- Photo / PDF Attachment Preview if available (Lightbox Modal or PDF Link) -->
@@ -2316,15 +2338,23 @@
                             </div>
                         </div>
 
-                        <input type="text"
-                               name="message"
-                               id="quick-chat-input"
-                               placeholder="Ketik update koordinasi... (ketik @ untuk tag)"
-                               autocomplete="off"
-                               oninput="handleMentionInput(this)"
-                               onkeydown="if(handleMentionKeydown(event)){return false;} if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();handleChatFormSubmit(event);return false;}"
-                               style="outline: none !important; box-shadow: none !important; border: none !important;"
-                               class="flex-1 text-[15px] sm:text-xs bg-transparent border-0 p-0 text-slate-800 placeholder-slate-400 focus:ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0 min-w-0 pr-1">
+                        <div class="relative flex-1 min-w-0 flex items-center">
+                            <div id="quick-chat-highlight"
+                                 aria-hidden="true"
+                                 class="pointer-events-none absolute inset-0 flex items-center text-[15px] sm:text-xs text-slate-800 whitespace-pre overflow-hidden pr-1 select-none"></div>
+                            <input type="text"
+                                   name="message"
+                                   id="quick-chat-input"
+                                   placeholder="Ketik update koordinasi... (ketik @ untuk tag)"
+                                   autocomplete="off"
+                                   oninput="handleMentionInput(this)"
+                                   onscroll="syncQuickChatHighlight()"
+                                   onkeyup="syncQuickChatHighlight()"
+                                   onclick="syncQuickChatHighlight()"
+                                   onkeydown="if(handleMentionKeydown(event)){return false;} if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();handleChatFormSubmit(event);return false;}"
+                                   style="outline: none !important; box-shadow: none !important; border: none !important; color: transparent !important; caret-color: #0F172A !important; background: transparent !important;"
+                                   class="relative z-10 w-full text-[15px] sm:text-xs bg-transparent border-0 p-0 placeholder-slate-400 focus:ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0 min-w-0 pr-1">
+                        </div>
                     </div>
                 </div>
 
@@ -2339,6 +2369,10 @@
                         outline: none !important;
                         box-shadow: none !important;
                         border: none !important;
+                    }
+                    #quick-chat-input::selection {
+                        background: rgba(14, 165, 233, 0.22);
+                        color: transparent;
                     }
 
                     @keyframes messagePopIn {
@@ -6652,10 +6686,38 @@ function formatChatMessageHtml(text) {
         if (sortedNames.length > 0) {
             const escapedNames = sortedNames.map(n => escapeChatHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
             const regex = new RegExp('(^|\\s)(@(?:' + escapedNames.join('|') + '))(?=\\s|$|[.,!?:;])', 'gi');
-            html = html.replace(regex, '$1<span class="inline-block font-bold text-[#0D9488] bg-teal-50 border border-teal-200/70 px-1 rounded">$2</span>');
+            html = html.replace(regex, '$1<span class="inline-block font-bold text-sky-700 bg-sky-50 border border-sky-200/80 px-1 rounded">$2</span>');
         }
     }
     return html;
+}
+
+function syncQuickChatHighlight() {
+    const inputEl = document.getElementById('quick-chat-input');
+    const highlightEl = document.getElementById('quick-chat-highlight');
+    if (!inputEl || !highlightEl) return;
+
+    const val = inputEl.value || '';
+    if (!val) {
+        highlightEl.innerHTML = '';
+        highlightEl.scrollLeft = 0;
+        return;
+    }
+
+    let html = escapeChatHtml(val);
+    if (Array.isArray(MENTION_USERS_LIST) && MENTION_USERS_LIST.length > 0) {
+        const sortedNames = MENTION_USERS_LIST
+            .map(u => String(u.name || '').trim())
+            .filter(Boolean)
+            .sort((a, b) => b.length - a.length);
+        if (sortedNames.length > 0) {
+            const escapedNames = sortedNames.map(n => escapeChatHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            const regex = new RegExp('(^|\\s)(@(?:' + escapedNames.join('|') + '))(?=\\s|$|[.,!?:;])', 'gi');
+            html = html.replace(regex, '$1<span style="color: #0284C7; background-color: rgba(224, 242, 254, 0.85); border-radius: 3px;">$2</span>');
+        }
+    }
+    highlightEl.innerHTML = html;
+    highlightEl.scrollLeft = inputEl.scrollLeft;
 }
 
 function getMentionInitials(name) {
@@ -6698,6 +6760,7 @@ function closeMentionPicker() {
 
 function handleMentionInput(inputEl) {
     if (!inputEl) return;
+    syncQuickChatHighlight();
     const val = inputEl.value || '';
     const cursor = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : val.length;
     const beforeCursor = val.slice(0, cursor);
@@ -6769,6 +6832,7 @@ function selectMentionUser(userId) {
     if (hidden) {
         hidden.value = Array.from(selectedMentionUserIds).join(',');
     }
+    syncQuickChatHighlight();
     closeMentionPicker();
 }
 
