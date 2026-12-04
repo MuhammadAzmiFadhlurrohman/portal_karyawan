@@ -129,10 +129,10 @@ class LeaderboardService
 
                 /** @var Attendance|null $att */
                 $att = $userAttendances->get($dtStr);
-                if ($att && in_array($att->status, ['present', 'late'], true)) {
+                if ($att && in_array($att->status, ['present', 'late', 'incomplete'], true)) {
                     $attendedDays++;
                     $totalLateMinutes += (int) $att->late_minutes;
-                    if ($att->status === 'present' && (int) $att->late_minutes === 0) {
+                    if (in_array($att->status, ['present', 'incomplete'], true) && (int) $att->late_minutes === 0) {
                         $onTimeDays++;
                     }
                 }

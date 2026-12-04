@@ -100,7 +100,7 @@ class AttendanceController extends Controller
             ->whereMonth('date', $month);
 
         if ($statusFilter === 'present') {
-            $query->whereIn('status', ['present', 'ontime']);
+            $query->whereIn('status', ['present', 'ontime', 'incomplete']);
         } elseif ($statusFilter === 'late') {
             $query->where(function ($q) {
                 $q->where('status', 'late')->orWhere('late_minutes', '>', 0);
@@ -127,8 +127,8 @@ class AttendanceController extends Controller
             ->whereMonth('date', $month)
             ->get();
 
-        $totalHadir = $monthAll->whereIn('status', ['present', 'ontime', 'late'])->count();
-        $totalTepatWaktu = $monthAll->filter(fn ($a) => in_array($a->status, ['present', 'ontime']) && ($a->late_minutes ?? 0) == 0)->count();
+        $totalHadir = $monthAll->whereIn('status', ['present', 'ontime', 'late', 'incomplete'])->count();
+        $totalTepatWaktu = $monthAll->filter(fn ($a) => in_array($a->status, ['present', 'ontime', 'incomplete']) && ($a->late_minutes ?? 0) == 0)->count();
         $totalTerlambat = $monthAll->filter(fn ($a) => $a->status === 'late' || ($a->late_minutes ?? 0) > 0)->count();
         $totalMenitTerlambat = $monthAll->sum('late_minutes');
         $totalMenitKerja = $monthAll->sum('work_duration_minutes');

@@ -256,7 +256,7 @@
                             $isRowLibur = in_array($statusLower, ['libur']);
                             $isRowAlpa = in_array($statusLower, ['alpa']);
                             $isRowLate = in_array($statusLower, ['late', 'terlambat']);
-                            $isRowHadir = in_array($statusLower, ['present', 'hadir']);
+                            $isRowHadir = in_array($statusLower, ['present', 'hadir', 'incomplete']);
                             $isRowSakit = in_array($statusLower, ['sakit', 'sick']) || str_contains($statusLower, 'sakit') || str_contains($statusLower, 'sick');
                             $isRowCuti = in_array($statusLower, ['cuti', 'annual', 'leave']) || str_contains($statusLower, 'cuti') || str_contains($statusLower, 'tahunan');
                             $isRowIzin = in_array($statusLower, ['izin', 'special']) || str_contains($statusLower, 'izin');

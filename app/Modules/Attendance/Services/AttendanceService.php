@@ -515,27 +515,26 @@ class AttendanceService
     }
 
     /**
-     * Scheduled Job: Auto-close open attendances without clock-out as `incomplete` (§5.1).
+     * Scheduled Job: Normalize any legacy `incomplete` attendances without clock-out
+     * so employees remain marked as `present` (or `late` when late_minutes > 0).
      */
     public function autoCloseIncompleteAttendances(?string $beforeDate = null): int
     {
         $cutoffDate = $beforeDate ?? now('Asia/Jakarta')->toDateString();
 
-        $openAttendances = Attendance::query()
+        $legacyIncomplete = Attendance::query()
             ->whereDate('date', '<=', $cutoffDate)
             ->whereNotNull('clock_in_at')
-            ->whereNull('clock_out_at')
-            ->whereNotIn('status', ['incomplete', 'pending_review'])
+            ->where('status', 'incomplete')
             ->get();
 
-        foreach ($openAttendances as $att) {
+        foreach ($legacyIncomplete as $att) {
             $att->update([
-                'status' => 'incomplete',
-                'notes' => trim(($att->notes ? $att->notes.' | ' : '').'Auto-closed oleh sistem karena lupa clock-out (§5.1).'),
+                'status' => ((int) $att->late_minutes > 0) ? 'late' : 'present',
             ]);
         }
 
-        return $openAttendances->count();
+        return $legacyIncomplete->count();
     }
 
     public function getConsecutiveFailures(int $userId): int

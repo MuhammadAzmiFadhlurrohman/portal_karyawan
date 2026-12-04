@@ -154,8 +154,8 @@ class EmployeeAttendanceRecapController extends Controller
         $cards = [];
         foreach ($employees as $emp) {
             $userAttendances = $attendancesGrouped->get($emp->id, collect());
-            $hadirCount = $userAttendances->where('status', 'present')->count();
-            $terlambatCount = $userAttendances->where('status', 'late')->count();
+            $hadirCount = $userAttendances->filter(fn ($a) => $a->status === 'present' || ($a->status === 'incomplete' && (int) $a->late_minutes === 0))->count();
+            $terlambatCount = $userAttendances->filter(fn ($a) => $a->status === 'late' || ($a->status === 'incomplete' && (int) $a->late_minutes > 0))->count();
             $alpaCount = $userAttendances->whereIn('status', ['absent', 'alpa'])->count();
 
             // Calculate Fast Deductions (honor manual admin override when set)
@@ -581,8 +581,8 @@ class EmployeeAttendanceRecapController extends Controller
         })->count();
 
         // Metric stats
-        $hadirCount = $attendances->where('status', 'present')->count();
-        $terlambatCount = $attendances->where('status', 'late')->count();
+        $hadirCount = $attendances->filter(fn ($a) => $a->status === 'present' || ($a->status === 'incomplete' && (int) $a->late_minutes === 0))->count();
+        $terlambatCount = $attendances->filter(fn ($a) => $a->status === 'late' || ($a->status === 'incomplete' && (int) $a->late_minutes > 0))->count();
         $alpaCount = (int) ($monthlyReport['total_alpa_days'] ?? 0);
         if ($alpaCount === 0) {
             $alpaCount = $attendances->where('status', 'alpa')->count();
@@ -650,6 +650,9 @@ class EmployeeAttendanceRecapController extends Controller
 
             if ($att) {
                 $status = $att->status; // present, late, alpa, leave, etc.
+                if (strtolower((string) $status) === 'incomplete') {
+                    $status = ((int) $att->late_minutes > 0) ? 'late' : 'present';
+                }
                 if (in_array(strtolower($status), ['leave', 'cuti', 'izin', 'sakit', 'sick', 'special'])) {
                     if ($matchingLeave) {
                         $status = match ($matchingLeave->leave_type) {
