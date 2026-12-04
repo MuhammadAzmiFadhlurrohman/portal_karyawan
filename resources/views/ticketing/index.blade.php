@@ -90,106 +90,93 @@
     </style>
     <div class="kpi-ticket-grid w-full">
         <!-- 1. TOTAL -->
-        <div class="relative bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden group p-2 sm:p-3 flex flex-col justify-between min-h-[76px] sm:min-h-[88px]">
-            <div class="absolute top-0 left-0 right-0 h-[2.5px] sm:h-[3px]" style="background-color: #2563eb;"></div>
-            <!-- Card Icon -->
-            <div class="absolute -bottom-1 -right-1 pointer-events-none group-hover:scale-105 transition-transform" style="color: #2563eb;">
-                <svg class="w-8 h-8 sm:w-11 sm:h-11 md:w-13 md:h-13 opacity-75 sm:opacity-85" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                </svg>
+        <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden group p-3 sm:p-4">
+            <div class="absolute top-0 left-0 right-0 h-[3px]" style="background-color: #2563eb;"></div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] sm:text-[11px] font-extrabold tracking-wider text-slate-500 uppercase">TOTAL</span>
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-blue-50 border border-blue-200/70 text-blue-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <svg class="w-4 h-4 sm:w-4.5 sm:h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                    </svg>
+                </div>
             </div>
-            <!-- Top Row -->
-            <div class="flex items-center relative z-10">
-                <span class="text-[9px] sm:text-[10px] md:text-[11px] font-extrabold tracking-wider text-slate-500 uppercase">TOTAL</span>
-            </div>
-            <!-- Value & Label -->
-            <div class="mt-1 sm:mt-1.5 relative z-10">
-                <div class="flex items-baseline">
-                    <span class="text-base sm:text-xl md:text-2xl font-black text-slate-900 tracking-tight leading-none">
+            <div class="mt-2">
+                <div class="flex items-baseline gap-1">
+                    <span class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-none">
                         {{ number_format($stats['total'] ?? 0) }}
                     </span>
-                    <span class="text-[9px] sm:text-[10px] md:text-xs font-semibold text-slate-400 ml-0.5 sm:ml-1">tiket</span>
+                    <span class="text-[10px] sm:text-xs font-semibold text-slate-400">tiket</span>
                 </div>
-                <p class="text-[9px] sm:text-[10px] md:text-[11px] font-medium text-slate-400 mt-0.5 truncate leading-tight">Keseluruhan</p>
+                <p class="text-[10px] sm:text-[11px] font-medium text-slate-400 mt-1 truncate">Keseluruhan</p>
             </div>
         </div>
 
         <!-- 2. OPEN -->
-        <div class="relative bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden group p-2 sm:p-3 flex flex-col justify-between min-h-[76px] sm:min-h-[88px]">
-            <div class="absolute top-0 left-0 right-0 h-[2.5px] sm:h-[3px]" style="background-color: #ef4444;"></div>
-            <!-- Card Icon -->
-            <div class="absolute -bottom-1 -right-1 pointer-events-none group-hover:scale-105 transition-transform" style="color: #ef4444;">
-                <svg class="w-8 h-8 sm:w-11 sm:h-11 md:w-13 md:h-13 opacity-75 sm:opacity-85" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="9"/>
-                    <path stroke-linecap="round" d="M12 8v4m0 4h.01"/>
-                </svg>
+        <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden group p-3 sm:p-4">
+            <div class="absolute top-0 left-0 right-0 h-[3px]" style="background-color: #ef4444;"></div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] sm:text-[11px] font-extrabold tracking-wider text-rose-600 uppercase">OPEN</span>
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-rose-50 border border-rose-200/70 text-rose-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <svg class="w-4 h-4 sm:w-4.5 sm:h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path stroke-linecap="round" d="M12 8v4m0 4h.01"/>
+                    </svg>
+                </div>
             </div>
-            <!-- Top Row -->
-            <div class="flex items-center relative z-10">
-                <span class="text-[9px] sm:text-[10px] md:text-[11px] font-extrabold tracking-wider uppercase" style="color: #dc2626;">OPEN</span>
-            </div>
-            <!-- Value & Label -->
-            <div class="mt-1 sm:mt-1.5 relative z-10">
-                <div class="flex items-baseline">
-                    <span class="text-base sm:text-xl md:text-2xl font-black tracking-tight leading-none" style="color: #dc2626;">
+            <div class="mt-2">
+                <div class="flex items-baseline gap-1">
+                    <span class="text-xl sm:text-2xl font-black text-rose-600 tracking-tight leading-none">
                         {{ number_format($stats['open'] ?? 0) }}
                     </span>
-                    <span class="text-[9px] sm:text-[10px] md:text-xs font-semibold text-rose-400 ml-0.5 sm:ml-1">tiket</span>
+                    <span class="text-[10px] sm:text-xs font-semibold text-rose-400">tiket</span>
                 </div>
-                <p class="text-[9px] sm:text-[10px] md:text-[11px] font-medium text-rose-600/75 mt-0.5 truncate leading-tight">Belum ditangani</p>
+                <p class="text-[10px] sm:text-[11px] font-medium text-rose-600/75 mt-1 truncate">Belum ditangani</p>
             </div>
         </div>
 
         <!-- 3. PROSES -->
-        <div class="relative bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden group p-2 sm:p-3 flex flex-col justify-between min-h-[76px] sm:min-h-[88px]">
-            <div class="absolute top-0 left-0 right-0 h-[2.5px] sm:h-[3px]" style="background-color: #f59e0b;"></div>
-            <!-- Card Icon -->
-            <div class="absolute -bottom-1 -right-1 pointer-events-none group-hover:scale-105 transition-transform" style="color: #f59e0b;">
-                <svg class="w-8 h-8 sm:w-11 sm:h-11 md:w-13 md:h-13 opacity-75 sm:opacity-85" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
+        <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden group p-3 sm:p-4">
+            <div class="absolute top-0 left-0 right-0 h-[3px]" style="background-color: #f59e0b;"></div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] sm:text-[11px] font-extrabold tracking-wider text-amber-600 uppercase">PROSES</span>
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <svg class="w-4 h-4 sm:w-4.5 sm:h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </div>
             </div>
-            <!-- Top Row -->
-            <div class="flex items-center relative z-10">
-                <span class="text-[9px] sm:text-[10px] md:text-[11px] font-extrabold tracking-wider uppercase" style="color: #d97706;">PROSES</span>
-            </div>
-            <!-- Value & Label -->
-            <div class="mt-1 sm:mt-1.5 relative z-10">
-                <div class="flex items-baseline">
-                    <span class="text-base sm:text-xl md:text-2xl font-black tracking-tight leading-none" style="color: #d97706;">
+            <div class="mt-2">
+                <div class="flex items-baseline gap-1">
+                    <span class="text-xl sm:text-2xl font-black text-amber-600 tracking-tight leading-none">
                         {{ number_format($stats['proses'] ?? 0) }}
                     </span>
-                    <span class="text-[9px] sm:text-[10px] md:text-xs font-semibold text-amber-500/80 ml-0.5 sm:ml-1">tiket</span>
+                    <span class="text-[10px] sm:text-xs font-semibold text-amber-500/80">tiket</span>
                 </div>
-                <p class="text-[9px] sm:text-[10px] md:text-[11px] font-medium text-amber-700/75 mt-0.5 truncate leading-tight">Sedang perbaikan</p>
+                <p class="text-[10px] sm:text-[11px] font-medium text-amber-700/75 mt-1 truncate">Sedang perbaikan</p>
             </div>
         </div>
 
         <!-- 4. CLOSE -->
-        <div class="relative bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden group p-2 sm:p-3 flex flex-col justify-between min-h-[76px] sm:min-h-[88px]">
-            <div class="absolute top-0 left-0 right-0 h-[2.5px] sm:h-[3px]" style="background-color: #10b981;"></div>
-            <!-- Card Icon -->
-            <div class="absolute -bottom-1 -right-1 pointer-events-none group-hover:scale-105 transition-transform" style="color: #10b981;">
-                <svg class="w-8 h-8 sm:w-11 sm:h-11 md:w-13 md:h-13 opacity-75 sm:opacity-85" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
+        <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden group p-3 sm:p-4">
+            <div class="absolute top-0 left-0 right-0 h-[3px]" style="background-color: #10b981;"></div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] sm:text-[11px] font-extrabold tracking-wider text-emerald-600 uppercase">CLOSE</span>
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <svg class="w-4 h-4 sm:w-4.5 sm:h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
             </div>
-            <!-- Top Row -->
-            <div class="flex items-center relative z-10">
-                <span class="text-[9px] sm:text-[10px] md:text-[11px] font-extrabold tracking-wider uppercase" style="color: #059669;">CLOSE</span>
-            </div>
-            <!-- Value & Label -->
-            <div class="mt-1 sm:mt-1.5 relative z-10">
-                <div class="flex items-baseline">
-                    <span class="text-base sm:text-xl md:text-2xl font-black tracking-tight leading-none" style="color: #059669;">
+            <div class="mt-2">
+                <div class="flex items-baseline gap-1">
+                    <span class="text-xl sm:text-2xl font-black text-emerald-600 tracking-tight leading-none">
                         {{ number_format($stats['close'] ?? ($stats['selesai'] ?? 0)) }}
                     </span>
-                    <span class="text-[9px] sm:text-[10px] md:text-xs font-semibold text-emerald-500/80 ml-0.5 sm:ml-1">tiket</span>
+                    <span class="text-[10px] sm:text-xs font-semibold text-emerald-500/80">tiket</span>
                 </div>
-                <p class="text-[9px] sm:text-[10px] md:text-[11px] font-medium text-emerald-700/75 mt-0.5 truncate leading-tight">Selesai &amp; normal</p>
+                <p class="text-[10px] sm:text-[11px] font-medium text-emerald-700/75 mt-1 truncate">Selesai &amp; normal</p>
             </div>
         </div>
-
     </div>
 
     <!-- Filter & Search Toolbar (Collapsible Accordion / Dropdown) -->
