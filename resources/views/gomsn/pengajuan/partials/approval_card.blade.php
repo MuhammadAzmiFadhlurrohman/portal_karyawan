@@ -172,29 +172,7 @@
         </button>
 
         <div data-actions-cell-mobile="{{ $item->id }}" class="inline-flex items-center gap-1.5">
-            @if ($item->status === 'menunggu_atasan')
-                <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline ajax-approve-form" data-id="{{ $item->id }}">
-                    @csrf
-                    <button type="submit" 
-                            style="background-color: #059669 !important; color: #ffffff !important;"
-                            class="hover:opacity-90 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
-                        <span>✓</span>
-                        <span>Setujui</span>
-                    </button>
-                </form>
-                <button type="button" 
-                        @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
-                        class="hover:bg-rose-100 text-rose-700 font-bold text-xs px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
-                    <span>✕</span>
-                    <span>Tolak</span>
-                </button>
-            @else
-                <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    <span>Sudah diproses</span>
-                </span>
-            @endif
-            @if (auth()->user() && auth()->user()->hasRole(['super_admin', 'admin']))
+            @if ($isAdminRole)
                 <a href="{{ route('gomsn.pengajuan.edit', $item->id) }}"
                    class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-500 hover:text-white transition">
                     Edit
@@ -209,6 +187,29 @@
                         Hapus
                     </button>
                 </form>
+            @else
+                @if ($item->status === 'menunggu_atasan')
+                    <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline ajax-approve-form" data-id="{{ $item->id }}">
+                        @csrf
+                        <button type="submit" 
+                                style="background-color: #059669 !important; color: #ffffff !important;"
+                                class="hover:opacity-90 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
+                            <span>✓</span>
+                            <span>Setujui</span>
+                        </button>
+                    </form>
+                    <button type="button" 
+                            @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
+                            class="hover:bg-rose-100 text-rose-700 font-bold text-xs px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
+                        <span>✕</span>
+                        <span>Tolak</span>
+                    </button>
+                @else
+                    <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100">
+                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                        <span>Sudah diproses</span>
+                    </span>
+                @endif
             @endif
         </div>
     </div>

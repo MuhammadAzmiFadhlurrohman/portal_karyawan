@@ -152,29 +152,7 @@
     <!-- Aksi -->
     <td class="py-3.5 px-4 text-center whitespace-nowrap">
         <div data-actions-cell="{{ $item->id }}" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
-            @if ($item->status === 'menunggu_atasan')
-                <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline ajax-approve-form" data-id="{{ $item->id }}">
-                    @csrf
-                    <button type="submit" 
-                            style="background-color: #059669 !important; color: #ffffff !important;"
-                            class="hover:opacity-90 active:scale-95 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
-                        <span>✓</span>
-                        <span>Setujui</span>
-                    </button>
-                </form>
-                <button type="button" 
-                        @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
-                        class="hover:bg-rose-100 active:scale-95 text-rose-700 font-bold text-xs px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
-                    <span>✕</span>
-                    <span>Tolak</span>
-                </button>
-            @else
-                <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-semibold px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100">
-                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    <span>Sudah diproses</span>
-                </span>
-            @endif
-            @if (auth()->user() && auth()->user()->hasRole(['super_admin', 'admin']))
+            @if ($isAdminRole)
                 <a href="{{ route('gomsn.pengajuan.edit', $item->id) }}"
                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-500 hover:text-white transition"
                    title="Edit Pengajuan & Status (Admin)">
@@ -191,6 +169,29 @@
                         Hapus
                     </button>
                 </form>
+            @else
+                @if ($item->status === 'menunggu_atasan')
+                    <form method="POST" action="{{ route('gomsn.pengajuan.approve-atasan', $item->id) }}" class="inline ajax-approve-form" data-id="{{ $item->id }}">
+                        @csrf
+                        <button type="submit" 
+                                style="background-color: #059669 !important; color: #ffffff !important;"
+                                class="hover:opacity-90 active:scale-95 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg shadow-2xs transition inline-flex items-center gap-1 cursor-pointer">
+                            <span>✓</span>
+                            <span>Setujui</span>
+                        </button>
+                    </form>
+                    <button type="button" 
+                            @click="openReject('{{ route('gomsn.pengajuan.reject', $item->id) }}', '{{ $item->nomor_pengajuan }}')"
+                            class="hover:bg-rose-100 active:scale-95 text-rose-700 font-bold text-xs px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 transition inline-flex items-center gap-1 cursor-pointer">
+                        <span>✕</span>
+                        <span>Tolak</span>
+                    </button>
+                @else
+                    <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-semibold px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100">
+                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                        <span>Sudah diproses</span>
+                    </span>
+                @endif
             @endif
         </div>
     </td>
