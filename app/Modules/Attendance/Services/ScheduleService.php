@@ -1289,8 +1289,8 @@ class ScheduleService
             $shift = $schedule->shift;
             $user = $schedule->user;
 
-            // Skip invalid, inactive users or day off (§5.9)
-            if (! $shift || ! $user || $shift->is_day_off || ! $user->is_active) {
+            // Skip invalid, inactive, attendance-exempt users or day off (§5.9)
+            if (! $shift || ! $user || $shift->is_day_off || ! $user->is_active || ! $user->is_attendance_active) {
                 continue;
             }
 

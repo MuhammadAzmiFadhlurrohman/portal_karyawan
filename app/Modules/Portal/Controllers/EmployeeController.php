@@ -263,6 +263,7 @@ class EmployeeController extends Controller
             'atas_nama' => ['nullable', 'string', 'max:100'],
             'potongan_alpa' => ['nullable', 'numeric', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
+            'is_attendance_active' => ['nullable', 'boolean'],
             'foto' => ['nullable', 'image', 'max:5120'],
         ]);
 
@@ -330,6 +331,7 @@ class EmployeeController extends Controller
             'password' => $passwordHash,
             'must_change_password' => $mustChangePassword,
             'is_active' => $request->boolean('is_active', true),
+            'is_attendance_active' => $request->boolean('is_attendance_active', true),
         ]);
 
         $user->assignRole($validated['role']);
@@ -379,6 +381,7 @@ class EmployeeController extends Controller
             'atas_nama' => ['nullable', 'string', 'max:100'],
             'potongan_alpa' => ['nullable', 'numeric', 'min:0', 'max:50000000'],
             'is_active' => ['nullable', 'boolean'],
+            'is_attendance_active' => ['nullable', 'boolean'],
             'foto' => ['nullable', 'image', 'max:5120'],
         ]);
 
@@ -412,6 +415,7 @@ class EmployeeController extends Controller
             'no_rekening' => $validated['no_rekening'] ?? null,
             'atas_nama' => $validated['atas_nama'] ?? null,
             'is_active' => $request->boolean('is_active', true),
+            'is_attendance_active' => $request->boolean('is_attendance_active', true),
         ];
 
         // Handle password update if provided
@@ -433,6 +437,7 @@ class EmployeeController extends Controller
             'division' => $user->division,
             'role' => $user->getRoleNames()->first(),
             'is_active' => $user->is_active,
+            'is_attendance_active' => $user->is_attendance_active,
             'potongan_alpa' => $user->potongan_alpa,
         ];
 
@@ -448,6 +453,7 @@ class EmployeeController extends Controller
                 'division' => $user->division,
                 'role' => $validated['role'],
                 'is_active' => $user->is_active,
+                'is_attendance_active' => $user->is_attendance_active,
                 'potongan_alpa' => $user->potongan_alpa,
             ],
             reason: 'Pembaruan data karyawan oleh Admin',
@@ -761,6 +767,7 @@ class EmployeeController extends Controller
                 'office_location_id' => $user->office_location_id ?? 1,
                 'branch' => $user->office ? ($user->office === 'soreang' ? 'Soreang' : 'Bandung') : ($user->branch ?? 'Bandung'),
                 'is_active' => (bool) $user->is_active,
+                'is_attendance_active' => (bool) $user->is_attendance_active,
                 'role' => $user->roles->first()?->name ? strtoupper($user->roles->first()->name) : 'KARYAWAN',
             ],
             'period' => [

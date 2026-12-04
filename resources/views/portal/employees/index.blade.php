@@ -3,6 +3,7 @@
         isCreateOpen: false,
         createDivision: '',
         createOffice: 'bandung',
+        createAttendanceActive: true,
         isEditOpen: false,
         isDeleteOpen: false,
         isResetOpen: false,
@@ -58,7 +59,8 @@
             no_rekening: '',
             atas_nama: '',
             potongan_alpa: '',
-            is_active: true
+            is_active: true,
+            is_attendance_active: true
         },
         deleteTarget: { id: '', name: '', code: '' },
         resetTarget: { id: '', name: '', code: '' },
@@ -85,7 +87,8 @@
                 no_rekening: emp.no_rekening || '',
                 atas_nama: emp.atas_nama || '',
                 potongan_alpa: emp.potongan_alpa !== null && emp.potongan_alpa !== undefined && emp.potongan_alpa !== '' ? Math.round(Number(emp.potongan_alpa)) : '',
-                is_active: Boolean(emp.is_active)
+                is_active: Boolean(emp.is_active),
+                is_attendance_active: (emp.is_attendance_active === undefined || emp.is_attendance_active === null) ? true : Boolean(emp.is_attendance_active)
             };
             this.isEditOpen = true;
         },
@@ -377,6 +380,11 @@
                                     Nonaktif
                                 </span>
                             @endif
+                            @if (! ($emp->is_attendance_active ?? true))
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200" title="User dikecualikan dari kewajiban absensi">
+                                    Bebas Absen
+                                </span>
+                            @endif
                         </div>
                     </div>
 
@@ -575,6 +583,12 @@
                                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-slate-100 text-slate-500 border border-slate-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
                                                 Nonaktif
+                                            </span>
+                                        @endif
+
+                                        @if (! ($emp->is_attendance_active ?? true))
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200/80 truncate max-w-full" title="User tidak wajib absen (dikecualikan dari jadwal, rekap, dan alpa)">
+                                                <span>Bebas Absen</span>
                                             </span>
                                         @endif
 
@@ -837,6 +851,34 @@
                                     </label>
                                 </div>
                             </div>
+
+                            <!-- Row 3: Toggle ON/OFF Aktif Absen -->
+                            <div class="pt-1">
+                                <input type="hidden" name="is_attendance_active" :value="createAttendanceActive ? 1 : 0">
+                                <div @click="createAttendanceActive = !createAttendanceActive"
+                                     class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border transition cursor-pointer select-none shadow-2xs"
+                                     :class="createAttendanceActive ? 'bg-teal-50/70 border-teal-200 hover:border-teal-300' : 'bg-amber-50/60 border-amber-200 hover:border-amber-300'">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-bold text-xs text-slate-800">Aktif Absen</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border"
+                                                  :class="createAttendanceActive ? 'bg-teal-100 text-teal-800 border-teal-200' : 'bg-amber-100 text-amber-800 border-amber-200'"
+                                                  x-text="createAttendanceActive ? 'ON • Wajib Absen' : 'OFF • Bebas Absen'"></span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 mt-0.5"
+                                           x-text="createAttendanceActive ? 'User wajib melakukan absensi harian dan masuk rekap, jadwal, serta perhitungan alpa.' : 'User tidak wajib absen (dikecualikan dari jadwal shift, pengingat, rekap absensi, & potongan alpa).'"></p>
+                                    </div>
+                                    <button type="button"
+                                            role="switch"
+                                            :aria-checked="createAttendanceActive ? 'true' : 'false'"
+                                            class="relative inline-flex items-center shrink-0 rounded-full transition-colors duration-200 focus:outline-none cursor-pointer"
+                                            style="width: 48px; height: 26px; padding: 3px;"
+                                            :style="createAttendanceActive ? 'width: 48px; height: 26px; padding: 3px; background-color: #0d9488;' : 'width: 48px; height: 26px; padding: 3px; background-color: #cbd5e1;'">
+                                        <span class="inline-block rounded-full bg-white shadow-sm transition-transform duration-200"
+                                              :style="createAttendanceActive ? 'width: 20px; height: 20px; transform: translateX(22px);' : 'width: 20px; height: 20px; transform: translateX(0px);'"></span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Section 4: Data Rekening Payroll & Potongan -->
@@ -1061,6 +1103,34 @@
                                         <input type="checkbox" name="is_active" value="1" :checked="editForm.is_active" class="w-4 h-4 rounded text-[#155E63] focus:ring-teal-500">
                                         <span class="text-slate-800 font-bold text-xs truncate">Akun Aktif</span>
                                     </label>
+                                </div>
+                            </div>
+
+                            <!-- Row 3: Toggle ON/OFF Aktif Absen -->
+                            <div class="pt-1">
+                                <input type="hidden" name="is_attendance_active" :value="editForm.is_attendance_active ? 1 : 0">
+                                <div @click="editForm.is_attendance_active = !editForm.is_attendance_active"
+                                     class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border transition cursor-pointer select-none shadow-2xs"
+                                     :class="editForm.is_attendance_active ? 'bg-teal-50/70 border-teal-200 hover:border-teal-300' : 'bg-amber-50/60 border-amber-200 hover:border-amber-300'">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-bold text-xs text-slate-800">Aktif Absen</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border"
+                                                  :class="editForm.is_attendance_active ? 'bg-teal-100 text-teal-800 border-teal-200' : 'bg-amber-100 text-amber-800 border-amber-200'"
+                                                  x-text="editForm.is_attendance_active ? 'ON • Wajib Absen' : 'OFF • Bebas Absen'"></span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 mt-0.5"
+                                           x-text="editForm.is_attendance_active ? 'User wajib melakukan absensi harian dan masuk rekap, jadwal, serta perhitungan alpa.' : 'User tidak wajib absen (dikecualikan dari jadwal shift, pengingat, rekap absensi, & potongan alpa).'"></p>
+                                    </div>
+                                    <button type="button"
+                                            role="switch"
+                                            :aria-checked="editForm.is_attendance_active ? 'true' : 'false'"
+                                            class="relative inline-flex items-center shrink-0 rounded-full transition-colors duration-200 focus:outline-none cursor-pointer"
+                                            style="width: 48px; height: 26px; padding: 3px;"
+                                            :style="editForm.is_attendance_active ? 'width: 48px; height: 26px; padding: 3px; background-color: #0d9488;' : 'width: 48px; height: 26px; padding: 3px; background-color: #cbd5e1;'">
+                                        <span class="inline-block rounded-full bg-white shadow-sm transition-transform duration-200"
+                                              :style="editForm.is_attendance_active ? 'width: 20px; height: 20px; transform: translateX(22px);' : 'width: 20px; height: 20px; transform: translateX(0px);'"></span>
+                                    </button>
                                 </div>
                             </div>
                         </div>

@@ -18,6 +18,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $join_date
  * @property bool $leaderboard_opt_out
  * @property bool $is_active
+ * @property bool $is_attendance_active
  */
 class User extends Authenticatable
 {
@@ -51,6 +52,7 @@ class User extends Authenticatable
         'password_changed_at',
         'leaderboard_opt_out',
         'is_active',
+        'is_attendance_active',
         'password',
     ];
 
@@ -75,6 +77,7 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'leaderboard_opt_out' => 'boolean',
             'is_active' => 'boolean',
+            'is_attendance_active' => 'boolean',
             'schedule_order' => 'integer',
             'password' => 'hashed',
         ];
@@ -133,6 +136,17 @@ class User extends Authenticatable
     }
 
     /**
+     * Scope to filter employees who are required/active for attendance.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeAttendanceActive($query)
+    {
+        return $query->where('is_attendance_active', true);
+    }
+
+    /**
      * Scope to exclude supervisors, managers, executives, admins, and system placeholder accounts
      * from shift and piket roster scheduling.
      *
@@ -153,7 +167,8 @@ class User extends Authenticatable
         ];
         $excludedDivisions = ['Direksi', 'Executive'];
 
-        return $query->whereNotIn('division', $excludedDivisions)
+        return $query->where('is_attendance_active', true)
+            ->whereNotIn('division', $excludedDivisions)
             ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', $atasanRoles))
             ->where(function ($q) {
                 $q->whereNull('position')

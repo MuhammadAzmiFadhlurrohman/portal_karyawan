@@ -559,7 +559,7 @@ class LeaveService
             $user = $schedule->user;
             $shift = $schedule->shift;
 
-            if (! $user || ! $user->is_active || ! $shift || $shift->is_day_off) {
+            if (! $user || ! $user->is_active || ! $user->is_attendance_active || ! $shift || $shift->is_day_off) {
                 continue;
             }
 

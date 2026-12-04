@@ -35,6 +35,7 @@ class EmployeeAttendanceRecapController extends Controller
         // Query active employees
         $employeesQuery = User::query()
             ->where('is_active', true)
+            ->attendanceActive()
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")

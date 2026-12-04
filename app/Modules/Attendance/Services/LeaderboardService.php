@@ -55,6 +55,7 @@ class LeaderboardService
 
         $users = User::query()
             ->where('is_active', true)
+            ->attendanceActive()
             ->orderBy('name')
             ->get();
 

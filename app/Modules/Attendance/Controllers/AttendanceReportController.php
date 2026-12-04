@@ -51,6 +51,7 @@ class AttendanceReportController extends Controller
         $searchTerm = trim($request->input('q', $request->input('search', '')));
         $employees = User::query()
             ->where('is_active', true)
+            ->attendanceActive()
             ->orderBy('name')
             ->get();
 
@@ -410,7 +411,7 @@ class AttendanceReportController extends Controller
         $dateStr = $carbonDate->toDateString();
         $year = (int) $carbonDate->format('Y');
 
-        $employees = User::query()->where('is_active', true)->orderBy('name')->get();
+        $employees = User::query()->where('is_active', true)->attendanceActive()->orderBy('name')->get();
         $attendances = Attendance::query()->whereDate('date', $dateStr)->get()->keyBy('user_id');
         $approvedLeaveUserIds = Leave::query()
             ->where('status', 'approved')

@@ -293,7 +293,7 @@ class DeductionService
      */
     public function lockMonthlyPeriod(int $year, int $month, User $actor, ?string $notes = null): PeriodClosing
     {
-        $users = User::query()->where('is_active', true)->get();
+        $users = User::query()->where('is_active', true)->attendanceActive()->get();
 
         $usersSnapshot = [];
         $sumLate = 0.0;

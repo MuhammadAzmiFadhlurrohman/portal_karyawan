@@ -283,6 +283,7 @@ class AttendanceController extends Controller
         if ($canViewOthers) {
             $allEmployees = User::query()
                 ->where('is_active', true)
+                ->attendanceActive()
                 ->orderBy('name')
                 ->get();
         }
