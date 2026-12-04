@@ -37,11 +37,6 @@ class TicketStateMachine
             throw new Exception('Tidak dapat melakukan Closing Awal saat Stop Clock masih aktif.');
         }
 
-        // Stop Clock > 120 minutes approval check (AC-07)
-        if ($this->stopClockService->hasUnapprovedLongStopClock($tiket)) {
-            throw new Exception('Terdapat Stop Clock berdurasi lebih dari 120 menit yang belum disetujui oleh Manager Teknis/Helpdesk (AC-07).');
-        }
-
         // Defensive self-healing: Ensure team_members and catatan_tambahan columns exist on unmigrated databases
         if (! Schema::hasColumn('tiket', 'team_members') || ! Schema::hasColumn('tiket', 'catatan_tambahan')) {
             try {
