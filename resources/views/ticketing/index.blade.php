@@ -30,23 +30,17 @@
                 </div>
             </div>
 
-            <!-- Action Buttons: Buat Tiket, Rekap KPI -->
-            <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2.5 sm:pt-0 border-t border-white/10 sm:border-t-0">
-                @can('ticket.create')
+            <!-- Action Buttons: Buat Tiket -->
+            @can('ticket.create')
+            <div class="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2.5 sm:pt-0 border-t border-white/10 sm:border-t-0">
                 <a href="{{ route('tickets.create') }}"
-                   class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl font-bold text-xs text-white shadow-sm shadow-teal-950/30 border border-white/20 hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer whitespace-nowrap"
+                   class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl font-bold text-xs text-white shadow-sm shadow-teal-950/30 border border-white/20 hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer whitespace-nowrap"
                    style="background: var(--gomsn-active-bg) !important;">
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Buat Tiket</span>
                 </a>
-                @endcan
-
-                <a href="{{ route('gomsn.analytics.kpi') }}"
-                   class="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl font-semibold text-xs text-white/90 bg-white/10 hover:bg-white/15 border border-white/20 transition cursor-pointer whitespace-nowrap">
-                    <svg class="w-3.5 h-3.5 text-[#5eead4] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                    <span>Rekap KPI</span>
-                </a>
             </div>
+            @endcan
         </div>
     </div>
 
