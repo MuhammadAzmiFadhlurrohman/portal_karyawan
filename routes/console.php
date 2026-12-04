@@ -98,18 +98,32 @@ Schedule::command('ticket:handover-escalate')->everyFiveMinutes()->timezone('Asi
 Schedule::command('ticket:chronology-reminders')->everyFiveMinutes()->timezone('Asia/Jakarta')->withoutOverlapping();
 Schedule::command('ticket:active-job-reminders')->everyFifteenMinutes()->timezone('Asia/Jakarta')->withoutOverlapping();
 
-Artisan::command('ticket:active-job-reminders', function (\App\Modules\Ticketing\Services\ActiveJobNotificationService $activeJobService): void {
+Artisan::command('ticket:active-job-reminders {--force}', function (\App\Modules\Ticketing\Services\ActiveJobNotificationService $activeJobService): void {
+    $force = (bool) $this->option('force');
     $tickets = Tiket::query()
         ->whereIn('status', ['OPEN', 'PROSES'])
-        ->whereHas('assignees')
-        ->whereDoesntHave('activeStopClock')
-        ->with('assignees:id')
+        ->where(function ($q): void {
+            $q->whereHas('assignees')
+                ->orWhereNotNull('technician_id');
+        })
+        ->with(['assignees:users.id', 'activeStopClock:id,tiket_id'])
         ->get();
 
     $sentCount = 0;
     foreach ($tickets as $tiket) {
+        $noTiket = $tiket->no_tiket ?: ('#' . $tiket->id);
+
+        if ($tiket->activeStopClock !== null) {
+            $this->line("  - [{$noTiket}] dilewati: Stop Clock sedang aktif");
+            continue;
+        }
+
         $assigneeIds = $tiket->assignees->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (empty($assigneeIds) && $tiket->technician_id) {
+            $assigneeIds = [(int) $tiket->technician_id];
+        }
         if (empty($assigneeIds)) {
+            $this->line("  - [{$noTiket}] dilewati: belum ada teknisi ditugaskan");
             continue;
         }
 
@@ -117,7 +131,8 @@ Artisan::command('ticket:active-job-reminders', function (\App\Modules\Ticketing
         $isCritical = $sla['overdue'] || ($sla['remaining_minutes'] !== null && $sla['remaining_minutes'] <= 30);
         $cacheKey = ($isCritical ? 'active_job_crit_' : 'active_job_prog_') . $tiket->id;
 
-        if (\Illuminate\Support\Facades\Cache::has($cacheKey)) {
+        if (! $force && \Illuminate\Support\Facades\Cache::has($cacheKey)) {
+            $this->line("  - [{$noTiket}] dilewati: baru saja dikirim (< 30 menit lalu, gunakan --force untuk kirim ulang)");
             continue;
         }
 
@@ -125,14 +140,15 @@ Artisan::command('ticket:active-job-reminders', function (\App\Modules\Ticketing
             $tiket,
             $assigneeIds,
             $isCritical ? 'critical' : 'progress',
-            $isCritical
+            $isCritical || $force
         );
 
         \Illuminate\Support\Facades\Cache::put($cacheKey, 1, now()->addMinutes($isCritical ? 25 : 30));
+        $this->line("  ✓ [{$noTiket}] terkirim ke user ID: " . implode(',', $assigneeIds) . " ({$sla['label']})");
         $sentCount++;
     }
 
-    $this->info("Active job reminders processed: {$sentCount} ticket(s) notified.");
+    $this->info("Active job reminders processed: {$sentCount} ticket(s) notified (total active: {$tickets->count()}).");
 })->purpose('Refresh persistent active-job PWA notifications for assigned field technicians');
 use App\Services\LegacyDataMigrationService;
 use Illuminate\Support\Facades\File;
