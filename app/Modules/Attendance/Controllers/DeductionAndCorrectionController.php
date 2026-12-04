@@ -58,7 +58,7 @@ class DeductionAndCorrectionController extends Controller
             ->get();
 
         $allEmployees = ($user->can('attendance.employee.manage') || $user->can('attendance.deduction.lock_period'))
-            ? User::query()->where('is_active', true)->orderBy('name')->get()
+            ? User::query()->where('is_active', true)->attendanceActive()->orderBy('name')->get()
             : collect([$user]);
 
         return view('attendance.deductions', [
