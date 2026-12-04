@@ -154,18 +154,25 @@
         }
         .ticket-hero-bg-perf {
             position: relative;
-            width: 0;
+            width: 2px;
             flex-shrink: 0;
-            border-left: 2px dashed rgba(94, 234, 212, 0.40);
+            background:
+                repeating-linear-gradient(
+                    to bottom,
+                    rgba(94, 234, 212, 0.55) 0px,
+                    rgba(94, 234, 212, 0.55) 5px,
+                    rgba(2, 24, 34, 0.35) 5px,
+                    rgba(2, 24, 34, 0.35) 10px
+                );
             z-index: 4;
         }
         .ticket-hero-bg-stub {
             position: relative;
-            width: 340px;
+            width: 368px;
             flex-shrink: 0;
             border-top: 1px solid rgba(94, 234, 212, 0.22);
             border-bottom: 1px solid rgba(94, 234, 212, 0.22);
-            box-shadow: inset 0 1px 0 rgba(94, 234, 212, 0.30), inset 0 -2px 6px rgba(0, 0, 0, 0.28), inset 12px 0 16px -10px rgba(0, 0, 0, 0.50);
+            box-shadow: inset 0 1px 0 rgba(94, 234, 212, 0.30), inset 0 -2px 6px rgba(0, 0, 0, 0.28), inset 10px 0 14px -10px rgba(0, 0, 0, 0.45);
             overflow: hidden;
             -webkit-mask-image: radial-gradient(circle 4.5px at 100% 6px, transparent 4px, #000 4.5px);
             -webkit-mask-size: 100% 12px;
@@ -173,6 +180,16 @@
             mask-image: radial-gradient(circle 4.5px at 100% 6px, transparent 4px, #000 4.5px);
             mask-size: 100% 12px;
             mask-repeat: repeat-y;
+        }
+        .ticket-hero-stub-fg {
+            width: 100%;
+        }
+        @media (min-width: 768px) {
+            .ticket-hero-stub-fg {
+                width: 368px;
+                padding-left: 24px;
+                padding-right: 26px;
+            }
         }
         .ticket-hero-bg-stub::before {
             content: "";
@@ -196,7 +213,7 @@
         }
     </style>
 
-    <div class="ticket-hero-wrap py-4 pl-6 pr-5 sm:py-5 sm:pl-8 sm:pr-7 text-white select-none">
+    <div class="ticket-hero-wrap text-white select-none">
         <!-- Masked Cinema Ticket Background Layer (Never clips foreground dropdowns) -->
         <div class="ticket-hero-bg" aria-hidden="true">
             <div class="ticket-hero-bg-main gomsn-themed-banner" style="background: var(--gomsn-header-bg) !important;">
@@ -240,9 +257,9 @@
             <div class="ticket-hero-bg-stub gomsn-themed-banner" style="background: var(--gomsn-header-bg) !important;"></div>
         </div>
 
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-stretch justify-between">
             <!-- Left Info Area -->
-            <div class="space-y-2.5 sm:space-y-3 min-w-0 flex-1">
+            <div class="py-4 pl-7 pr-5 sm:py-5 sm:pl-9 sm:pr-6 space-y-2.5 sm:space-y-3 min-w-0 flex-1 flex flex-col justify-center">
                 <!-- Row 1: Badges & Status (Kategori, No Tiket, Status, Prioritas) -->
                 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <!-- Category Badge -->
@@ -317,11 +334,13 @@
             </div>
 
             <!-- Right Actions Stub Area (Barcode + Kembali & Menu Aksi) -->
-            <div class="flex flex-col justify-center gap-2.5 shrink-0 pt-2.5 md:pt-0 md:pl-6 border-t border-dashed border-teal-300/25 md:border-t-0 md:self-center"
-                 style="min-width: 0;">
-                <div class="hidden md:flex items-center justify-between gap-3 px-0.5 opacity-60" aria-hidden="true">
-                    <span class="text-[9.5px] font-mono font-bold tracking-widest uppercase text-teal-200">STUB #{{ str_pad($tiket->id, 4, '0', STR_PAD_LEFT) }}</span>
-                    <svg width="76" height="16" viewBox="0 0 76 16" fill="none" style="width: 76px; height: 16px;">
+            <div class="ticket-hero-stub-fg flex flex-col justify-center gap-2.5 shrink-0 px-5 pb-4 pt-3 md:py-5 border-t border-dashed border-teal-300/25 md:border-t-0">
+                <div class="hidden md:flex items-center justify-between gap-3 pb-2 border-b border-dashed border-teal-300/20" aria-hidden="true">
+                    <div class="flex flex-col leading-tight">
+                        <span class="text-[8.5px] font-mono uppercase tracking-widest text-teal-200/60">No. Seri Tiket</span>
+                        <span class="text-[11px] font-mono font-extrabold tracking-widest text-teal-100/90">#{{ str_pad($tiket->id, 4, '0', STR_PAD_LEFT) }}</span>
+                    </div>
+                    <svg width="84" height="18" viewBox="0 0 76 16" fill="none" style="width: 84px; height: 18px; opacity: 0.65;">
                         <rect x="0" y="0" width="2.5" height="16" fill="#99f6e4"/>
                         <rect x="4.5" y="0" width="1.2" height="16" fill="#99f6e4"/>
                         <rect x="7.5" y="0" width="3.5" height="16" fill="#99f6e4"/>
