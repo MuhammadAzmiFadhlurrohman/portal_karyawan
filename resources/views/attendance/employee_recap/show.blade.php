@@ -200,38 +200,6 @@
                     <p class="text-[11px] text-slate-400 mt-0.5">Rincian absensi, jam masuk-pulang, shift, dan kalkulasi potongan harian</p>
                 </div>
             </div>
-
-            <!-- Status Legend Badges & Filter Toggle -->
-            <div class="flex items-center flex-wrap gap-2 text-[10.5px]">
-                <button type="button"
-                        @click="onlyPotongan = !onlyPotongan"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold border transition cursor-pointer select-none"
-                        :class="onlyPotongan ? 'bg-rose-500 text-white border-rose-600 shadow-xs' : 'bg-rose-50 text-rose-700 border-rose-200/80 hover:bg-rose-100'">
-                    <span class="w-1.5 h-1.5 rounded-full" :class="onlyPotongan ? 'bg-white' : 'bg-rose-500'"></span>
-                    <span x-text="onlyPotongan ? 'Tampilkan Semua Hari' : 'Hanya Hari Ada Potongan'"></span>
-                </button>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200/50">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Hadir
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-semibold border border-amber-200/50">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Terlambat
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold border border-rose-200/50">
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Alpa
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-semibold border border-amber-200/50">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Sakit
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 font-semibold border border-teal-200/50">
-                    <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> Cuti
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-semibold border border-indigo-200/50">
-                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> Izin
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold border border-slate-200/60">
-                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Libur
-                </span>
-            </div>
         </div>
 
         <!-- Table Responsive -->
