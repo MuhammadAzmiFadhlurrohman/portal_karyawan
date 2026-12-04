@@ -2111,9 +2111,9 @@
                 </button>
 
                 @can('chat', $tiket)
-                <!-- Gojek-Style In-Flow "Pesan Cepat" Dock INSIDE Chat Area (Uses exact same flex+gap+avatar spacer as self chat bubble row) -->
-                <div id="quick-reply-dock" class="px-3 sm:px-4">
-                    <div class="flex justify-end items-start gap-1.5 sm:gap-2 w-full">
+                <!-- Gojek-Style In-Flow "Pesan Cepat" Dock INSIDE Chat Area -->
+                <div id="quick-reply-dock" class="px-2 sm:px-3">
+                    <div class="flex justify-end items-start w-full">
                     <div id="quick-reply-card" class="is-collapsed select-none">
                         <!-- Single Unified Header -->
                         <button type="button"
@@ -2148,8 +2148,6 @@
                             @endforeach
                         </div>
                     </div>
-                    <!-- Invisible Avatar Spacer matching self chat bubble avatar (w-7 sm:w-8) for 100% pixel-exact right alignment -->
-                    <div class="w-7 sm:w-8 shrink-0 pointer-events-none select-none" aria-hidden="true"></div>
                     </div>
                 </div>
                 @endcan
@@ -6908,14 +6906,12 @@ document.addEventListener('click', function(event) {
     }
 });
 
-// Sinkronisasi presisi posisi kanan Pesan Cepat dengan memperhitungkan lebar scrollbar #chat-stream-box
+// Sinkronisasi posisi kanan Pesan Cepat agar menempel ke ujung kanan area chat
 function syncQuickReplyAlignment() {
     const dock = document.getElementById('quick-reply-dock');
-    const scrollBox = document.getElementById('chat-stream-box');
-    if (!dock || !scrollBox) return;
-    const scrollbarWidth = Math.max(0, scrollBox.offsetWidth - scrollBox.clientWidth);
-    const basePad = window.innerWidth >= 640 ? 16 : 12;
-    dock.style.paddingRight = (basePad + scrollbarWidth) + 'px';
+    if (!dock) return;
+    const basePad = window.innerWidth >= 640 ? 12 : 8;
+    dock.style.paddingRight = basePad + 'px';
 }
 
 syncQuickReplyAlignment();
