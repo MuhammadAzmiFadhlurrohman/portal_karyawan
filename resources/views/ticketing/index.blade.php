@@ -360,27 +360,39 @@
             display: flex;
             align-items: stretch;
             position: relative;
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
-            filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.06)) drop-shadow(0 1px 2px rgba(15, 23, 42, 0.04));
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+            filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.09)) drop-shadow(0 2px 3px rgba(15, 23, 42, 0.07));
         }
         .cinema-ticket:hover {
-            transform: translateY(-2px);
-            filter: drop-shadow(0 12px 22px rgba(15, 23, 42, 0.11)) drop-shadow(0 2px 6px rgba(15, 23, 42, 0.05));
+            transform: translateY(-3px);
+            filter: drop-shadow(0 16px 28px rgba(15, 23, 42, 0.15)) drop-shadow(0 4px 8px rgba(15, 23, 42, 0.08));
         }
         .cinema-ticket-main {
             position: relative;
             flex: 1 1 0%;
             min-width: 0;
-            background: #ffffff;
+            background: linear-gradient(160deg, #ffffff 0%, #fcfdfd 62%, #f8fafc 100%);
             border: 1px solid var(--tk-border, #cbd5e1);
             border-right: 0;
             border-radius: 6px 0 0 6px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -2px 5px rgba(15, 23, 42, 0.035), inset -6px 0 10px -6px rgba(15, 23, 42, 0.06);
             overflow: hidden;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             -webkit-mask-image: radial-gradient(circle 11px at 0% 50%, transparent 10.5px, #000 11px);
             mask-image: radial-gradient(circle 11px at 0% 50%, transparent 10.5px, #000 11px);
+        }
+        .cinema-ticket-main::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(rgba(15, 23, 42, 0.038) 0.75px, transparent 0.75px),
+                repeating-linear-gradient(-45deg, rgba(15, 23, 42, 0.012) 0px, rgba(15, 23, 42, 0.012) 1px, transparent 1px, transparent 10px);
+            background-size: 9px 9px, 14px 14px;
+            pointer-events: none;
+            z-index: 1;
         }
         .cinema-ticket-main::after {
             content: "";
@@ -402,8 +414,12 @@
             left: 0;
             width: 4.5px;
             background: var(--tk-accent, #14b8a6);
+            box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.08);
+            z-index: 2;
         }
         .cinema-ticket-body {
+            position: relative;
+            z-index: 2;
             padding: 12px 12px 11px 19px;
             display: flex;
             flex-direction: column;
@@ -425,6 +441,7 @@
             background: var(--tk-stub-bg, #f8fafc);
             border-top: 1px solid var(--tk-border, #cbd5e1);
             border-bottom: 1px solid var(--tk-border, #cbd5e1);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -2px 5px rgba(15, 23, 42, 0.035), inset 8px 0 12px -8px rgba(15, 23, 42, 0.12);
             padding: 12px 13px 11px 9px;
             display: flex;
             flex-direction: column;
@@ -439,16 +456,35 @@
             mask-size: 100% 11px;
             mask-repeat: repeat-y;
         }
+        .cinema-ticket-stub::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(15, 23, 42, 0.042) 0.75px, transparent 0.75px);
+            background-size: 8px 8px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .cinema-ticket-stub > * {
+            position: relative;
+            z-index: 1;
+        }
         /* Dark Mode Overrides for Cinema Ticket */
         html.dark .cinema-ticket {
-            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.38)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.48)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.32));
         }
         html.dark .cinema-ticket:hover {
-            filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.55)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.32));
+            filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.65)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.40));
         }
         html.dark .cinema-ticket-main {
-            background: #131d31;
+            background: linear-gradient(160deg, #162238 0%, #131d31 65%, #0f172a 100%);
             border-color: var(--tk-border-dark, rgba(148, 163, 184, 0.24));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -2px 6px rgba(0, 0, 0, 0.28), inset -8px 0 12px -8px rgba(0, 0, 0, 0.45);
+        }
+        html.dark .cinema-ticket-main::before {
+            background-image:
+                radial-gradient(rgba(255, 255, 255, 0.032) 0.75px, transparent 0.75px),
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 10px);
         }
         html.dark .cinema-ticket-main::after {
             border-color: var(--tk-border-dark, rgba(148, 163, 184, 0.24));
@@ -460,6 +496,10 @@
             background: var(--tk-stub-bg-dark, #0f172a);
             border-top-color: var(--tk-border-dark, rgba(148, 163, 184, 0.24));
             border-bottom-color: var(--tk-border-dark, rgba(148, 163, 184, 0.24));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -2px 6px rgba(0, 0, 0, 0.28), inset 10px 0 14px -8px rgba(0, 0, 0, 0.52);
+        }
+        html.dark .cinema-ticket-stub::before {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.035) 0.75px, transparent 0.75px);
         }
         html.dark .cinema-ticket-strip {
             background: rgba(10, 16, 30, 0.65) !important;
