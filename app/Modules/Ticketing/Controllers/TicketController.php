@@ -213,8 +213,6 @@ class TicketController extends Controller
         $relations = [
             'assignees',
             'statusHistories.user',
-            'chronologies.user',
-            'chronologies.replyTo.user',
             'breaches',
             'stopClocks.starter',
             'stopClocks.approver',
@@ -228,11 +226,30 @@ class TicketController extends Controller
             'closingAwalUser',
             'verifierUser',
         ];
-        if (TicketChronology::ensureReadsTableExists()) {
-            $relations[] = 'chronologies.reads.user';
-        }
 
         $tiket->load($relations);
+
+        $totalChronologiesCount = $tiket->chronologies()->count();
+        $latestChronologies = $tiket->chronologies()
+            ->with(['user', 'replyTo.user'])
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get()
+            ->reverse()
+            ->values();
+        $tiket->setRelation('chronologies', $latestChronologies);
+        $hasOlderChronologies = $totalChronologiesCount > $latestChronologies->count();
+        $oldestLoadedChronologyId = (int) ($latestChronologies->first()?->id ?? 0);
+
+        $galleryPhotos = $tiket->chronologies()
+            ->where(function ($q): void {
+                $q->whereNotNull('photo_path')->orWhereNotNull('video_path');
+            })
+            ->with('user:id,name')
+            ->orderByDesc('id')
+            ->limit(60)
+            ->get();
+        $totalPhotosCount = $galleryPhotos->count();
 
         $intervalStatus = $this->chronologyService->getIntervalStatus($tiket);
         $technicians = $this->getActiveTechnicians();
@@ -291,7 +308,21 @@ class TicketController extends Controller
             'SW Core Dayeuhkolot - SW Distribusi',
         ];
 
-        return view('ticketing.show', compact('tiket', 'intervalStatus', 'technicians', 'materials', 'prerequisites', 'segments', 'nearbyRepairAlerts', 'mentionUsers'));
+        return view('ticketing.show', compact(
+            'tiket',
+            'intervalStatus',
+            'technicians',
+            'materials',
+            'prerequisites',
+            'segments',
+            'nearbyRepairAlerts',
+            'mentionUsers',
+            'totalChronologiesCount',
+            'hasOlderChronologies',
+            'oldestLoadedChronologyId',
+            'galleryPhotos',
+            'totalPhotosCount'
+        ));
     }
 
     /**

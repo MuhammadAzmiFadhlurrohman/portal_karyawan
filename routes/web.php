@@ -176,6 +176,7 @@ Route::middleware('auth')->group(function (): void {
     // Chronology & Interval Monitoring (§7.3, AC-05)
     Route::get('/tickets/{tiket}/chronologies/stream', [ChronologyController::class, 'stream'])->name('tickets.chronologies.stream');
     Route::get('/tickets/{tiket}/chronologies/poll', [ChronologyController::class, 'poll'])->name('tickets.chronologies.poll');
+    Route::get('/tickets/{tiket}/chronologies/older', [ChronologyController::class, 'older'])->name('tickets.chronologies.older');
     Route::post('/tickets/{tiket}/chronologies/mark-read', [ChronologyController::class, 'markRead'])->name('tickets.chronologies.mark-read');
     Route::post('/tickets/{tiket}/chronologies', [ChronologyController::class, 'store'])->name('tickets.chronologies.store');
     Route::get('/tickets/chronologies/{chronology}/reads', [ChronologyController::class, 'reads'])->name('tickets.chronologies.reads');

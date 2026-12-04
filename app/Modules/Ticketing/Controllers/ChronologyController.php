@@ -451,6 +451,69 @@ class ChronologyController extends Controller
     }
 
     /**
+     * Load older chronology messages before a given ID ("Muat lebih lama").
+     */
+    public function older(Request $request, Tiket $tiket): JsonResponse
+    {
+        Gate::authorize('view', $tiket);
+
+        $beforeId = (int) $request->query('before_id', 0);
+        $currentUserId = $request->user()?->id;
+
+        $query = TicketChronology::with(['user', 'replyTo.user'])
+            ->where('tiket_id', $tiket->id);
+
+        if ($beforeId > 0) {
+            $query->where('id', '<', $beforeId);
+        }
+
+        $batch = $query->orderByDesc('id')
+            ->limit(51)
+            ->get();
+
+        $hasMore = $batch->count() > 50;
+        $chronologies = $batch->take(50)->reverse()->values();
+        $oldestId = (int) ($chronologies->first()?->id ?? 0);
+
+        $messages = $chronologies->map(function ($chron) use ($currentUserId) {
+            $isSelf = $currentUserId && $chron->user_id === $currentUserId;
+            $replyMeta = $this->extractReplyMetadata($chron, $currentUserId);
+            return [
+                'id' => $chron->id,
+                'tiket_id' => $chron->tiket_id,
+                'user_id' => $chron->user_id,
+                'sender_name' => $isSelf ? 'Anda' : ($chron->user?->name ?? 'User'),
+                'real_sender_name' => $chron->user?->name ?? 'User',
+                'is_self' => $isSelf,
+                'sender_badge' => $chron->user?->chat_badge ?? ($chron->user?->division ?: 'Petugas'),
+                'sender_avatar' => $chron->user?->avatar_url,
+                'sender_initials' => $chron->user?->initials ?? 'U',
+                'message' => $replyMeta['clean_message'],
+                'category' => $chron->category ?? 'LAIN',
+                'time_str' => $chron->created_at ? $chron->created_at->format('H:i') . ' WIB' : '',
+                'date_str' => $chron->created_at ? $chron->created_at->format('d M Y, H:i') . ' WIB' : '',
+                'created_at_date' => $chron->created_at ? $chron->created_at->format('Y-m-d') : '',
+                'latitude' => $chron->latitude ? (float) $chron->latitude : null,
+                'longitude' => $chron->longitude ? (float) $chron->longitude : null,
+                'photo_url' => $chron->photo_url,
+                'video_url' => $chron->video_url,
+                'reply_to_id' => $chron->reply_to_id,
+                'reply_sender' => $replyMeta['reply_sender'],
+                'reply_snippet' => $replyMeta['reply_snippet'],
+                'is_read' => !empty($chron->read_at),
+                'read_by' => [],
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'messages' => $messages,
+            'oldest_id' => $oldestId,
+            'has_more' => $hasMore,
+        ]);
+    }
+
+    /**
      * Ekstrak metadata kutipan balasan (WhatsApp-style) baik dari relasi replyTo maupun format fallback [Balas @...].
      */
     private function extractReplyMetadata(TicketChronology $chron, ?int $currentUserId = null): array

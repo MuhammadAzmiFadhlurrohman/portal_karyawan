@@ -3013,19 +3013,9 @@ function handleIncomingLivePayload(data) {
     renderIncomingLiveMessage(data);
 }
 
-function renderIncomingLiveMessage(data) {
-    const stream = document.getElementById('chat-stream-container') || document.getElementById('chat-stream-box');
-    const scrollBox = document.getElementById('chat-stream-box');
-    if (!stream) return;
-
-    // Remove empty chat placeholder if present
-    const emptyNotice = stream.querySelector('.py-6');
-    if (emptyNotice && emptyNotice.innerText.includes('Belum ada update koordinasi')) {
-        emptyNotice.remove();
-    }
-
+function buildChronologyRowElement(data, animate = true) {
     const row = document.createElement('div');
-    const animClass = data.is_self ? 'animate-message-in' : 'animate-message-in-left';
+    const animClass = animate ? (data.is_self ? 'animate-message-in' : 'animate-message-in-left') : '';
     row.className = `flex ${data.is_self ? 'justify-end' : 'justify-start'} items-start gap-1.5 sm:gap-2 my-1 group/bubble relative ${animClass}`;
     row.id = 'chron-row-' + data.id;
 
@@ -3229,6 +3219,85 @@ function renderIncomingLiveMessage(data) {
     `;
 
     row.innerHTML = data.is_self ? (bubbleBox + avatarBox) : (avatarBox + bubbleBox);
+    return row;
+}
+
+let oldestChronologyId = Number(CFG.oldestChronologyId || 0);
+let isLoadingOlderChronologies = false;
+
+async function loadOlderChronologies() {
+    if (isLoadingOlderChronologies || !CFG.olderUrl || !oldestChronologyId) return;
+    const btn = document.getElementById('btn-load-older-chronologies');
+    const wrap = document.getElementById('load-older-chronologies-wrap');
+    const stream = document.getElementById('chat-stream-container') || document.getElementById('chat-stream-box');
+    const scrollBox = document.getElementById('chat-stream-box');
+    if (!stream) return;
+
+    isLoadingOlderChronologies = true;
+    const originalHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Memuat pesan...</span>';
+    }
+
+    try {
+        const res = await fetch(`${CFG.olderUrl}?before_id=${oldestChronologyId}`, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!res.ok) throw new Error('Failed to load older messages');
+        const data = await res.json();
+        const messages = Array.isArray(data.messages) ? data.messages : [];
+
+        const prevScrollHeight = scrollBox ? scrollBox.scrollHeight : 0;
+        const prevScrollTop = scrollBox ? scrollBox.scrollTop : 0;
+
+        if (messages.length > 0) {
+            const frag = document.createDocumentFragment();
+            messages.forEach((msg) => {
+                if (!document.getElementById('chron-row-' + msg.id)) {
+                    frag.appendChild(buildChronologyRowElement(msg, false));
+                }
+            });
+            if (wrap && wrap.parentNode === stream) {
+                wrap.after(frag);
+            } else {
+                stream.prepend(frag);
+            }
+            if (scrollBox) {
+                scrollBox.scrollTop = prevScrollTop + (scrollBox.scrollHeight - prevScrollHeight);
+            }
+        }
+
+        if (data.oldest_id && Number(data.oldest_id) > 0) {
+            oldestChronologyId = Number(data.oldest_id);
+        }
+        if (!data.has_more && wrap) {
+            wrap.remove();
+        }
+    } catch (e) {
+        if (typeof showChatToast === 'function') {
+            showChatToast('Gagal memuat pesan lama', '⚠️');
+        }
+    } finally {
+        isLoadingOlderChronologies = false;
+        if (btn && document.body.contains(btn)) {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        }
+    }
+}
+
+function renderIncomingLiveMessage(data) {
+    const stream = document.getElementById('chat-stream-container') || document.getElementById('chat-stream-box');
+    const scrollBox = document.getElementById('chat-stream-box');
+    if (!stream) return;
+
+    const emptyNotice = stream.querySelector('.py-6');
+    if (emptyNotice && emptyNotice.innerText.includes('Belum ada update koordinasi')) {
+        emptyNotice.remove();
+    }
+
+    const row = buildChronologyRowElement(data, true);
 
     const wasNearBottom = isChatNearBottom(scrollBox, 80);
     ensureChatDateDivider(data.created_at || null);
@@ -3305,6 +3374,7 @@ Object.assign(window, {
     initLiveChatSSE,
     isChatNearBottom,
     jointClosureModal,
+    loadOlderChronologies,
     openCancelModal,
     openDispatchModal,
     openEditTicketModal,

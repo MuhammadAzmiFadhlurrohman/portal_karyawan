@@ -120,7 +120,7 @@
     "src": "node_modules/@fontsource/work-sans/files/work-sans-vietnamese-600-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-LyfxJbQ3.css",
+    "file": "assets/app-BC7QYhJo.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -147,7 +147,7 @@
     ]
   },
   "resources/js/ticketing-show.js": {
-    "file": "assets/ticketing-show-B78z-svT.js",
+    "file": "assets/ticketing-show-CpFDoEAg.js",
     "name": "ticketing-show",
     "src": "resources/js/ticketing-show.js",
     "isEntry": true

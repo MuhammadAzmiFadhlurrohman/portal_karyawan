@@ -1041,7 +1041,7 @@
                     style="background: var(--gomsn-active-bg) !important;">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <span>Kronologis</span>
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white">{{ $tiket->chronologies->count() }}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white">{{ $totalChronologiesCount ?? $tiket->chronologies->count() }}</span>
             </button>
 
             <!-- Tab 2: Resume -->
@@ -1075,7 +1075,7 @@
                     class="tab-btn px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 sm:gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs sm:text-sm font-semibold">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 <span>Dokumentasi</span>
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">{{ $tiket->chronologies->whereNotNull('photo_path')->count() }}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">{{ $totalPhotosCount ?? $tiket->chronologies->whereNotNull('photo_path')->count() }}</span>
             </button>
 
             <!-- Tab 6: Stop Clock & Shift -->
@@ -1110,7 +1110,9 @@
         'reverbEnabled' => config('broadcasting.default') === 'reverb' && !empty(config('broadcasting.connections.reverb.key')),
         'reverbKey' => config('broadcasting.connections.reverb.key'),
         'highestChronologyId' => (int) ($tiket->chronologies->max('id') ?? 0),
+        'oldestChronologyId' => (int) ($oldestLoadedChronologyId ?? ($tiket->chronologies->first()?->id ?? 0)),
         'pollUrl' => route('tickets.chronologies.poll', $tiket),
+        'olderUrl' => route('tickets.chronologies.older', $tiket),
     ];
 @endphp
 <script>
@@ -1273,6 +1275,18 @@
                         </div>
                     @endif
 
+                @if(!empty($hasOlderChronologies))
+                    <div id="load-older-chronologies-wrap" class="flex justify-center my-2">
+                        <button type="button"
+                                id="btn-load-older-chronologies"
+                                onclick="loadOlderChronologies()"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-white/95 hover:bg-teal-50 text-teal-800 border border-teal-200/80 shadow-xs transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                            <span>Muat pesan lebih lama</span>
+                        </button>
+                    </div>
+                @endif
+
                 <!-- Chronology Entries List -->
                 @forelse($tiket->chronologies as $chron)
                     @php
@@ -1357,7 +1371,7 @@
                              data-message="{{ $cleanMessage }}"
                              data-time="{{ $chron->created_at->format('d M Y, H:i') }} WIB"
                              data-read="{{ $isRead ? ($chron->read_at ? $chron->read_at->format('d M Y, H:i') . ' WIB' : 'Sudah dibaca') : 'Belum dibaca' }}"
-                             data-read-by='@json($chron->formatReaders())'
+                             data-read-by='[]'
                              data-lat="{{ $chron->latitude ?? '' }}"
                              data-lng="{{ $chron->longitude ?? '' }}"
                              data-photo="{{ $chron->photo_url ?? ($chron->photo_path ? asset('storage/' . $chron->photo_path) : '') }}"
@@ -2530,7 +2544,7 @@
             </div>
 
             @php
-                $photos = $tiket->chronologies->filter(fn ($c) => !empty($c->photo_path) || !empty($c->video_path));
+                $photos = $galleryPhotos ?? $tiket->chronologies->filter(fn ($c) => !empty($c->photo_path) || !empty($c->video_path));
             @endphp
 
             @if($photos->isNotEmpty())
