@@ -435,6 +435,8 @@ function coreManeuverModal() {
         }
     };
 }
+window.jointClosureModal = jointClosureModal;
+window.coreManeuverModal = coreManeuverModal;
 
 // Copy WA Ticket Format to Clipboard
 function copyTextToClipboard(textToCopy, toastTitle, toastText) {
@@ -1763,45 +1765,47 @@ function syncQuickReplyAlignment() {
     dock.style.paddingRight = basePad + 'px';
 }
 
-syncQuickReplyAlignment();
-window.addEventListener('resize', syncQuickReplyAlignment);
-if (window.ResizeObserver) {
-    const sbEl = document.getElementById('chat-stream-box');
-    const scEl = document.getElementById('chat-stream-container');
-    const ro = new ResizeObserver(() => syncQuickReplyAlignment());
-    if (sbEl) ro.observe(sbEl);
-    if (scEl) ro.observe(scEl);
-}
+onTicketingShowReady(() => {
+    syncQuickReplyAlignment();
+    window.addEventListener('resize', syncQuickReplyAlignment);
+    if (window.ResizeObserver) {
+        const sbEl = document.getElementById('chat-stream-box');
+        const scEl = document.getElementById('chat-stream-container');
+        const ro = new ResizeObserver(() => syncQuickReplyAlignment());
+        if (sbEl) ro.observe(sbEl);
+        if (scEl) ro.observe(scEl);
+    }
 
-// Sinkronisasi Pesan Cepat Kustom dari LocalStorage jika pengguna baru saja mengubahnya di Pengaturan
-(function syncCustomQuickRepliesFromStorage() {
-    try {
-        const uid = CFG.authUserId;
-        const raw = localStorage.getItem('gomsn_quick_replies_user_' + uid);
-        if (!raw) return;
-        const list = JSON.parse(raw);
-        const body = document.getElementById('quick-reply-body');
-        if (!body || !Array.isArray(list) || list.length === 0) return;
-        body.innerHTML = '';
-        list.forEach(item => {
-            let text = typeof item === 'string' ? item.trim() : String((item && item.text) || '').trim();
-            if (text === 'Investigasi titik & pengukuran OTDR') {
-                text = 'Siap laksanakan 🫡';
-            }
-            const cat = (typeof item === 'object' && item && item.category) ? String(item.category) : 'LAIN';
-            if (!text) return;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'qr-item-btn';
-            btn.onclick = () => setQuickChip(text, cat);
-            btn.innerHTML = `
-                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM6 8h8v1.5H6V8zm0 3h5.5v1.5H6V11z" clip-rule="evenodd"/></svg>
-                <span>${formatChatMessageHtml(text)}</span>
-            `;
-            body.appendChild(btn);
-        });
-    } catch (e) {}
-})();
+    // Sinkronisasi Pesan Cepat Kustom dari LocalStorage jika pengguna baru saja mengubahnya di Pengaturan
+    (function syncCustomQuickRepliesFromStorage() {
+        try {
+            const uid = CFG.authUserId;
+            const raw = localStorage.getItem('gomsn_quick_replies_user_' + uid);
+            if (!raw) return;
+            const list = JSON.parse(raw);
+            const body = document.getElementById('quick-reply-body');
+            if (!body || !Array.isArray(list) || list.length === 0) return;
+            body.innerHTML = '';
+            list.forEach(item => {
+                let text = typeof item === 'string' ? item.trim() : String((item && item.text) || '').trim();
+                if (text === 'Investigasi titik & pengukuran OTDR') {
+                    text = 'Siap laksanakan 🫡';
+                }
+                const cat = (typeof item === 'object' && item && item.category) ? String(item.category) : 'LAIN';
+                if (!text) return;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'qr-item-btn';
+                btn.onclick = () => setQuickChip(text, cat);
+                btn.innerHTML = `
+                    <svg class="w-4 h-4 text-slate-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM6 8h8v1.5H6V8zm0 3h5.5v1.5H6V11z" clip-rule="evenodd"/></svg>
+                    <span>${formatChatMessageHtml(text)}</span>
+                `;
+                body.appendChild(btn);
+            });
+        } catch (e) {}
+    })();
+});
 
 function setQuickChip(text, category) {
     const input = document.getElementById('quick-chat-input');
@@ -2528,6 +2532,7 @@ function resumeFormModal(initialMembers) {
         }
     };
 }
+window.resumeFormModal = resumeFormModal;
 
 // Modal triggers
 function openDispatchModal() { document.getElementById('modal-dispatch').classList.remove('hidden'); }
