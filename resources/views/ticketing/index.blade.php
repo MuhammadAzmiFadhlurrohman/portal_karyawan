@@ -338,137 +338,250 @@
         </a>
     </div>
 
-    <!-- Ticket Cards Grid with Status-Colored Border & Compact Layout -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+    <style>
+        .cinema-ticket-grid {
+            display: grid;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+            gap: 16px;
+        }
+        @media (min-width: 960px) {
+            .cinema-ticket-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 20px;
+            }
+        }
+        @media (min-width: 1536px) {
+            .cinema-ticket-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 20px;
+            }
+        }
+        .cinema-ticket {
+            display: flex;
+            align-items: stretch;
+            position: relative;
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+            filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.06)) drop-shadow(0 1px 2px rgba(15, 23, 42, 0.04));
+        }
+        .cinema-ticket:hover {
+            transform: translateY(-2px);
+            filter: drop-shadow(0 12px 22px rgba(15, 23, 42, 0.11)) drop-shadow(0 2px 6px rgba(15, 23, 42, 0.05));
+        }
+        .cinema-ticket-main {
+            position: relative;
+            flex: 1 1 0%;
+            min-width: 0;
+            background: #ffffff;
+            border: 1px solid var(--tk-border, #cbd5e1);
+            border-right: 0;
+            border-radius: 6px 0 0 6px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            -webkit-mask-image: radial-gradient(circle 13px at 0% 50%, transparent 12.5px, #000 13px);
+            mask-image: radial-gradient(circle 13px at 0% 50%, transparent 12.5px, #000 13px);
+        }
+        .cinema-ticket-main::after {
+            content: "";
+            position: absolute;
+            left: -14px;
+            top: 50%;
+            width: 28px;
+            height: 28px;
+            transform: translateY(-50%);
+            border-radius: 9999px;
+            border: 1.5px solid var(--tk-border, #cbd5e1);
+            pointer-events: none;
+            z-index: 6;
+        }
+        .cinema-ticket-stripe {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 5px;
+            background: var(--tk-accent, #14b8a6);
+        }
+        .cinema-ticket-body {
+            padding: 15px 16px 14px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            flex: 1 1 auto;
+        }
+        .cinema-ticket-perf {
+            position: relative;
+            width: 0;
+            flex-shrink: 0;
+            border-left: 2px dashed var(--tk-dash, #cbd5e1);
+            z-index: 4;
+        }
+        .cinema-ticket-stub {
+            position: relative;
+            width: 124px;
+            flex-shrink: 0;
+            background: var(--tk-stub-bg, #f8fafc);
+            border-top: 1px solid var(--tk-border, #cbd5e1);
+            border-bottom: 1px solid var(--tk-border, #cbd5e1);
+            padding: 14px 16px 14px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            text-align: center;
+            -webkit-mask-image: radial-gradient(circle 4.5px at 100% 6px, transparent 4px, #000 4.5px);
+            -webkit-mask-size: 100% 12px;
+            -webkit-mask-repeat: repeat-y;
+            mask-image: radial-gradient(circle 4.5px at 100% 6px, transparent 4px, #000 4.5px);
+            mask-size: 100% 12px;
+            mask-repeat: repeat-y;
+        }
+        @media (max-width: 480px) {
+            .cinema-ticket-body {
+                padding: 12px 12px 12px 22px;
+            }
+            .cinema-ticket-stub {
+                width: 104px;
+                padding: 12px 14px 12px 9px;
+            }
+        }
+    </style>
+
+    <!-- Ticket Cards Grid: Horizontal Cinema Ticket Layout -->
+    <div class="cinema-ticket-grid">
         @forelse($tickets as $ticket)
             @php
-                // Status Theme Colors: Left Stripe, Border Accent & Live Pulsing Dot
-                $statusStripeBg = match($ticket->status) {
-                    'CLOSE' => 'bg-emerald-500',
-                    'PROSES' => 'bg-amber-400',
-                    'PENDING_VERIFIKASI' => 'bg-purple-500',
-                    'REOPENED' => 'bg-rose-500',
-                    'CANCELLED' => 'bg-slate-400',
-                    default => 'bg-teal-500', // OPEN
-                };
-
-                $statusBorderClass = match($ticket->status) {
-                    'CLOSE' => 'border-emerald-200/90 hover:border-emerald-400/90 hover:shadow-emerald-500/5',
-                    'PROSES' => 'border-amber-200/90 hover:border-amber-400/90 hover:shadow-amber-500/5',
-                    'PENDING_VERIFIKASI' => 'border-purple-200/90 hover:border-purple-400/90 hover:shadow-purple-500/5',
-                    'REOPENED' => 'border-rose-200/90 hover:border-rose-400/90 hover:shadow-rose-500/5',
-                    'CANCELLED' => 'border-slate-200/90 hover:border-slate-400/90',
-                    default => 'border-teal-200/90 hover:border-teal-400/90 hover:shadow-teal-500/5', // OPEN
-                };
-
-                $statusBadgeClass = match($ticket->status) {
-                    'CLOSE' => 'bg-emerald-50 text-emerald-800 border-emerald-200/90',
-                    'PROSES' => 'bg-amber-50 text-amber-800 border-amber-200/90',
-                    'PENDING_VERIFIKASI' => 'bg-purple-50 text-purple-800 border-purple-200/90',
-                    'REOPENED' => 'bg-rose-50 text-rose-800 border-rose-200/90',
-                    'CANCELLED' => 'bg-slate-100 text-slate-700 border-slate-200',
-                    default => 'bg-teal-50 text-teal-800 border-teal-200/90', // OPEN
-                };
-
-                $statusDotBg = match($ticket->status) {
-                    'CLOSE' => 'bg-emerald-500',
-                    'PROSES' => 'bg-amber-500',
-                    'PENDING_VERIFIKASI' => 'bg-purple-500',
-                    'REOPENED' => 'bg-rose-500',
-                    'CANCELLED' => 'bg-slate-400',
-                    default => 'bg-teal-500', // OPEN
-                };
-
-                $statusNotchStroke = match($ticket->status) {
-                    'CLOSE' => '#a7f3d0',
-                    'PROSES' => '#fde68a',
-                    'PENDING_VERIFIKASI' => '#e9d5ff',
-                    'REOPENED' => '#fecdd3',
-                    'CANCELLED' => '#e2e8f0',
-                    default => '#99f6e4', // OPEN
+                // Status Theme Tokens for Cinema Ticket
+                $ticketTheme = match($ticket->status) {
+                    'CLOSE' => [
+                        'accent' => '#10b981',
+                        'border' => '#a7f3d0',
+                        'dash' => '#6ee7b7',
+                        'stub_bg' => 'linear-gradient(180deg, #f4fdf9 0%, #ecfdf5 100%)',
+                        'badge' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                        'dot' => 'bg-emerald-500',
+                    ],
+                    'PROSES' => [
+                        'accent' => '#f59e0b',
+                        'border' => '#fde68a',
+                        'dash' => '#fcd34d',
+                        'stub_bg' => 'linear-gradient(180deg, #fffdf5 0%, #fef3c7 100%)',
+                        'badge' => 'bg-amber-50 text-amber-800 border-amber-200',
+                        'dot' => 'bg-amber-500',
+                    ],
+                    'PENDING_VERIFIKASI' => [
+                        'accent' => '#a855f7',
+                        'border' => '#e9d5ff',
+                        'dash' => '#d8b4fe',
+                        'stub_bg' => 'linear-gradient(180deg, #fcfaff 0%, #f3e8ff 100%)',
+                        'badge' => 'bg-purple-50 text-purple-800 border-purple-200',
+                        'dot' => 'bg-purple-500',
+                    ],
+                    'REOPENED' => [
+                        'accent' => '#f43f5e',
+                        'border' => '#fecdd3',
+                        'dash' => '#fda4af',
+                        'stub_bg' => 'linear-gradient(180deg, #fff5f6 0%, #ffe4e6 100%)',
+                        'badge' => 'bg-rose-50 text-rose-800 border-rose-200',
+                        'dot' => 'bg-rose-500',
+                    ],
+                    'CANCELLED' => [
+                        'accent' => '#94a3b8',
+                        'border' => '#e2e8f0',
+                        'dash' => '#cbd5e1',
+                        'stub_bg' => 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
+                        'badge' => 'bg-slate-100 text-slate-700 border-slate-200',
+                        'dot' => 'bg-slate-400',
+                    ],
+                    default => [
+                        'accent' => '#14b8a6',
+                        'border' => '#99f6e4',
+                        'dash' => '#5eead4',
+                        'stub_bg' => 'linear-gradient(180deg, #f2fdfa 0%, #e6faf6 100%)',
+                        'badge' => 'bg-teal-50 text-teal-800 border-teal-200',
+                        'dot' => 'bg-teal-500',
+                    ],
                 };
 
                 $lead = $ticket->assignees->firstWhere('pivot.role_in_team', 'lead');
                 $slaHours = round($ticket->sla_target_minutes / 60, 1);
             @endphp
-            <div class="relative flex items-stretch group transition-all duration-200 hover:-translate-y-0.5 drop-shadow-[0_2px_6px_rgba(15,23,42,0.08)] hover:drop-shadow-[0_10px_20px_rgba(15,23,42,0.12)]">
+            <div class="cinema-ticket group"
+                 style="--tk-accent: {{ $ticketTheme['accent'] }}; --tk-border: {{ $ticketTheme['border'] }}; --tk-dash: {{ $ticketTheme['dash'] }}; --tk-stub-bg: {{ $ticketTheme['stub_bg'] }};">
                 <!-- Left Main Ticket Body (With Center-Left Semicircular Notch) -->
-                <div class="relative flex-1 min-w-0 bg-white border border-r-0 {{ $statusBorderClass }} overflow-hidden flex flex-col justify-between"
-                     style="-webkit-mask-image: radial-gradient(circle 13px at 0% 50%, transparent 12.5px, black 13px); mask-image: radial-gradient(circle 13px at 0% 50%, transparent 12.5px, black 13px);">
-                    <!-- Status Accent Stripe on Left Border -->
-                    <div class="absolute top-0 bottom-0 left-0 w-1.5 {{ $statusStripeBg }}"></div>
+                <div class="cinema-ticket-main">
+                    <div class="cinema-ticket-stripe"></div>
 
-                    <!-- Curved Border Arc Around Left Notch -->
-                    <svg class="absolute left-0 top-1/2 -translate-y-1/2 w-[14px] h-[28px] pointer-events-none z-10" viewBox="0 0 14 28" fill="none" aria-hidden="true">
-                        <path d="M0.5,1 A13,13 0 0,1 0.5,27" stroke="{{ $statusNotchStroke }}" stroke-width="1.4"/>
-                    </svg>
-
-                    <div class="p-3.5 pl-5 sm:p-4 sm:pl-5.5 space-y-2.5 flex-1 flex flex-col justify-between">
+                    <div class="cinema-ticket-body">
                         <!-- Row 1: Category, Priority & Chronology Count -->
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5 min-w-0">
                                 @if($ticket->kategori_tiket === 'BACKBONE')
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9.5px] font-bold font-mono tracking-wider uppercase bg-cyan-50/90 text-cyan-800 border border-cyan-200/80">
-                                        <svg class="w-2.5 h-2.5 text-cyan-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold font-mono tracking-wider uppercase bg-cyan-50 text-cyan-800 border border-cyan-200">
+                                        <svg class="w-3 h-3 text-cyan-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                                         <span>BACKBONE</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9.5px] font-bold font-mono tracking-wider uppercase bg-emerald-50/90 text-emerald-800 border border-emerald-200/80">
-                                        <svg class="w-2.5 h-2.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold font-mono tracking-wider uppercase bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                        <svg class="w-3 h-3 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
                                         <span>BROADBAND</span>
                                     </span>
                                 @endif
 
-                                <span class="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold
-                                    {{ $ticket->priority === 'P1' ? 'bg-rose-50 text-rose-700 border border-rose-200/80' : ($ticket->priority === 'P2' ? 'bg-amber-50 text-amber-800 border border-amber-200/80' : ($ticket->priority === 'P3' ? 'bg-sky-50 text-sky-800 border border-sky-200/80' : 'bg-slate-100 text-slate-700 border border-slate-200')) }}">
+                                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold
+                                    {{ $ticket->priority === 'P1' ? 'bg-rose-50 text-rose-700 border border-rose-200' : ($ticket->priority === 'P2' ? 'bg-amber-50 text-amber-800 border border-amber-200' : ($ticket->priority === 'P3' ? 'bg-sky-50 text-sky-800 border border-sky-200' : 'bg-slate-100 text-slate-700 border border-slate-200')) }}">
                                     {{ $ticket->priority }}
                                 </span>
                             </div>
 
                             <div class="flex items-center gap-1.5 shrink-0">
                                 @if(($ticket->unread_chronologies_count ?? 0) > 0)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-500 text-white shadow-2xs" title="Ada update kronologis baru yang belum dibaca">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white shadow-xs" title="Ada update kronologis baru yang belum dibaca">
                                         <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
-                                        <span>{{ $ticket->unread_chronologies_count }} Baru</span>
+                                        <span>{{ $ticket->unread_chronologies_count }} Update Baru</span>
                                     </span>
                                 @elseif(($ticket->chronologies_count ?? 0) > 0)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-sky-50 text-sky-700 border border-sky-200" title="Total update kronologis">
-                                        <svg class="w-2.5 h-2.5 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
-                                        <span>{{ $ticket->chronologies_count }}</span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200" title="Total update kronologis">
+                                        <svg class="w-3 h-3 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                                        <span>{{ $ticket->chronologies_count }} Kronologis</span>
                                     </span>
                                 @endif
                             </div>
                         </div>
 
-                        <!-- Row 2: Ticket Number & Problem Context -->
+                        <!-- Row 2: Ticket Number & Customer / Segment -->
                         <div>
-                            <a href="{{ route('tickets.show', $ticket) }}" class="font-heading font-black text-sm sm:text-[15px] text-slate-900 group-hover:text-[#0D9488] transition tracking-tight block truncate">
+                            <a href="{{ route('tickets.show', $ticket) }}" class="font-heading font-black text-base text-slate-900 group-hover:text-teal-700 transition tracking-tight block truncate">
                                 {{ $ticket->no_tiket }}
                             </a>
-                            <p class="text-xs font-semibold text-slate-600 truncate mt-0.5">
+                            <p class="text-xs text-slate-600 truncate mt-0.5">
                                 @if($ticket->kategori_tiket === 'BACKBONE')
-                                    <span class="text-slate-400 font-normal">Segmen:</span> <span class="text-slate-800 font-medium">{{ $ticket->backbone_segment ?? '-' }}</span>
+                                    <span class="text-slate-400">Segmen:</span> <span class="text-slate-800 font-semibold">{{ $ticket->backbone_segment ?? '-' }}</span>
                                 @else
-                                    <span class="text-slate-400 font-normal">Pelanggan:</span> <span class="text-slate-800 font-medium">{{ $ticket->customer_name ?? '-' }}</span>
+                                    <span class="text-slate-400">Pelanggan:</span> <span class="text-slate-800 font-semibold">{{ $ticket->customer_name ?? '-' }}</span>
                                 @endif
                             </p>
                         </div>
 
-                        <!-- Row 3: Refined Data Strip (Dampak & Area + Waktu Buka) -->
-                        <div class="bg-slate-50/80 rounded-lg px-2.5 py-1.5 border border-slate-100 flex items-center justify-between gap-2 text-[10.5px]">
+                        <!-- Row 3: Refined Data Strip (CID / ODP + Waktu Buka) -->
+                        <div class="bg-slate-50 rounded-lg px-3 py-2 border border-slate-100 flex items-center justify-between gap-3 text-[11px]">
                             @if($ticket->kategori_tiket === 'BACKBONE')
                                 <div class="min-w-0">
-                                    <span class="text-[8.5px] uppercase font-bold text-slate-400 block leading-tight">Dampak &amp; Area</span>
-                                    <div class="flex items-center gap-1 mt-0.5 truncate">
+                                    <span class="text-[9px] uppercase font-bold tracking-wider text-slate-400 block leading-tight">Dampak &amp; Area</span>
+                                    <div class="flex items-center gap-1.5 mt-0.5 truncate">
                                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $ticket->status_link_impact === 'TOTAL_DOWN' ? 'bg-rose-500 animate-pulse' : 'bg-amber-500' }}"></span>
                                         <span class="font-bold truncate {{ $ticket->status_link_impact === 'TOTAL_DOWN' ? 'text-rose-600' : 'text-amber-600' }}">
                                             {{ str_replace('_', ' ', $ticket->status_link_impact ?? '-') }}
                                         </span>
+                                        <span class="text-slate-400 text-[10px]">({{ $ticket->wilayah ?? '-' }})</span>
                                     </div>
                                 </div>
                             @else
                                 <div class="min-w-0">
-                                    <span class="text-[8.5px] uppercase font-bold text-slate-400 block leading-tight">CID / ODP</span>
+                                    <span class="text-[9px] uppercase font-bold tracking-wider text-slate-400 block leading-tight">CID / ODP</span>
                                     <div class="font-mono font-semibold text-slate-700 truncate mt-0.5">
                                         {{ $ticket->customer_id ?? 'Non-CID' }} <span class="text-slate-300">&bull;</span> {{ $ticket->customer_odp ?? '-' }}
                                     </div>
@@ -476,87 +589,99 @@
                             @endif
 
                             <div class="text-right shrink-0">
-                                <span class="text-[8.5px] uppercase font-bold text-slate-400 block leading-tight">Waktu Buka</span>
-                                <span class="font-mono text-slate-600 text-[10px] block mt-0.5">
-                                    {{ $ticket->tanggal_open ? $ticket->tanggal_open->timezone('Asia/Jakarta')->format('d M, H:i') : '-' }}
+                                <span class="text-[9px] uppercase font-bold tracking-wider text-slate-400 block leading-tight">Waktu Buka</span>
+                                <span class="font-mono text-slate-600 text-[10.5px] block mt-0.5">
+                                    {{ $ticket->tanggal_open ? $ticket->tanggal_open->timezone('Asia/Jakarta')->format('d M, H:i') : '-' }} WIB
                                 </span>
                             </div>
                         </div>
 
-                        <!-- Row 4: SLA + PIC Teknisi -->
-                        <div class="space-y-1.5 pt-0.5">
-                            <div class="flex items-center justify-between gap-1.5 text-[10.5px]">
+                        <!-- Row 4: SLA & PIC Teknisi -->
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2 text-[11px]">
                                 <span class="text-slate-500 font-medium truncate">
-                                    SLA: <strong class="text-slate-800 font-mono font-bold">{{ $ticket->sla_target_minutes }}m</strong> <span class="text-slate-400 text-[9.5px]">({{ $slaHours }}j)</span>
+                                    Target SLA: <strong class="text-slate-800 font-mono font-bold">{{ $ticket->sla_target_minutes }}m</strong> <span class="text-slate-400 text-[10px]">({{ $slaHours }}j)</span>
                                 </span>
 
                                 @if($ticket->activeStopClock)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-[9.5px] font-bold truncate max-w-[125px]" title="Jeda: {{ $ticket->activeStopClock->reason }}">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold truncate max-w-[160px]" title="Jeda: {{ $ticket->activeStopClock->reason }}">
                                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping shrink-0"></span>
-                                        <span class="truncate">Jeda</span>
+                                        <span class="truncate">Jeda: {{ $ticket->activeStopClock->reason }}</span>
                                     </span>
                                 @elseif($ticket->isOverdue() && $ticket->status !== 'CLOSE')
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200/80 text-rose-700 text-[9.5px] font-bold shrink-0">
-                                        <span>Overdue</span>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold shrink-0">
+                                        <span>Overdue SLA</span>
                                     </span>
                                 @elseif($ticket->sla_status)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold shrink-0 {{ $ticket->sla_status === 'TEPAT' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80' : 'bg-rose-50 text-rose-700 border border-rose-200/80' }}">
-                                        <span>{{ $ticket->sla_status === 'TEPAT' ? '✓' : '✕' }} {{ $ticket->sla_status }} ({{ $ticket->net_mttr_minutes }}m)</span>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ $ticket->sla_status === 'TEPAT' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                                        <span>{{ $ticket->sla_status === 'TEPAT' ? '✓' : '✕' }} SLA {{ $ticket->sla_status }} ({{ $ticket->net_mttr_minutes }}m)</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 text-[9.5px] font-semibold shrink-0">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-semibold shrink-0">
                                         <span class="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0"></span>
                                         <span>On-Track</span>
                                     </span>
                                 @endif
                             </div>
 
-                            <div class="flex items-center gap-1.5 text-[10.5px] text-slate-600 pt-1 border-t border-dotted border-slate-200/80">
-                                <svg class="w-3 h-3 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                                <span class="font-semibold text-slate-700 truncate">
-                                    {{ $lead ? $lead->name : 'Belum ditugaskan' }}
-                                </span>
-                                @if($ticket->assignees->count() > 1)
-                                    <span class="px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 text-[9px] font-bold shrink-0">
-                                        +{{ $ticket->assignees->count() - 1 }}
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-dashed border-slate-200 text-[11px]">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                    <span class="font-semibold text-slate-700 truncate">
+                                        {{ $lead ? $lead->name : 'Belum ditugaskan' }}
                                     </span>
-                                @endif
+                                    @if($ticket->assignees->count() > 1)
+                                        <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9px] font-bold shrink-0" title="{{ $ticket->assignees->count() }} Anggota Tim">
+                                            +{{ $ticket->assignees->count() - 1 }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <span class="text-[9.5px] font-mono uppercase tracking-wider text-slate-400 shrink-0">
+                                    TIKET #{{ $ticket->id }}
+                                </span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Vertical Perforated Tear-Line (Garis Sobekan Vertikal) -->
-                <div class="relative w-0 border-l-2 border-dashed border-slate-200/95 bg-white shrink-0 z-10"></div>
+                <!-- Vertical Perforated Tear-Line -->
+                <div class="cinema-ticket-perf" aria-hidden="true"></div>
 
                 <!-- Right Ticket Stub (With Serrated / Scalloped Edge) -->
-                <div class="relative w-[96px] sm:w-[108px] shrink-0 bg-slate-50/95 border-y {{ $statusBorderClass }} pl-2.5 pr-4 py-3 flex flex-col items-center justify-between gap-2 text-center"
-                     style="-webkit-mask-image: radial-gradient(circle 4.5px at 100% 6px, transparent 4px, black 4.5px); -webkit-mask-size: 100% 12px; -webkit-mask-repeat: repeat-y; mask-image: radial-gradient(circle 4.5px at 100% 6px, transparent 4px, black 4.5px); mask-size: 100% 12px; mask-repeat: repeat-y;">
+                <div class="cinema-ticket-stub">
                     <!-- Top: Live Status Pill -->
-                    <span class="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full text-[8.5px] font-extrabold uppercase tracking-wider border w-full {{ $statusBadgeClass }}">
-                        <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $statusDotBg }} {{ $ticket->status === 'PROSES' || $ticket->status === 'OPEN' ? 'animate-pulse' : '' }}"></span>
+                    <span class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider border w-full shadow-2xs {{ $ticketTheme['badge'] }}">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $ticketTheme['dot'] }} {{ $ticket->status === 'PROSES' || $ticket->status === 'OPEN' ? 'animate-pulse' : '' }}"></span>
                         <span class="truncate">{{ str_replace('_', ' ', $ticket->status) }}</span>
                     </span>
 
-                    <!-- Middle: Mini Ticket Barcode & Serial # -->
-                    <div class="flex flex-col items-center gap-1 my-auto">
-                        <div class="flex items-center justify-center gap-[1.5px] h-7 opacity-45" aria-hidden="true">
-                            <span class="w-[2px] h-full bg-slate-700"></span>
-                            <span class="w-[1px] h-full bg-slate-700"></span>
-                            <span class="w-[3px] h-full bg-slate-700"></span>
-                            <span class="w-[1px] h-5 bg-slate-700"></span>
-                            <span class="w-[2px] h-full bg-slate-700"></span>
-                            <span class="w-[1px] h-full bg-slate-700"></span>
-                            <span class="w-[2.5px] h-6 bg-slate-700"></span>
-                            <span class="w-[1px] h-full bg-slate-700"></span>
-                            <span class="w-[2px] h-full bg-slate-700"></span>
-                        </div>
-                        <span class="text-[9.5px] font-mono font-bold text-slate-400">#{{ $ticket->id }}</span>
+                    <!-- Middle: Crisp SVG Ticket Barcode & Serial # -->
+                    <div class="flex flex-col items-center gap-1.5 my-auto">
+                        <svg width="66" height="26" viewBox="0 0 66 26" fill="none" style="width: 66px; height: 26px; opacity: 0.42;" aria-hidden="true">
+                            <rect x="0" y="0" width="2.5" height="26" rx="0.5" fill="#1e293b"/>
+                            <rect x="4.5" y="0" width="1.2" height="26" fill="#1e293b"/>
+                            <rect x="7.5" y="0" width="3.5" height="26" rx="0.5" fill="#1e293b"/>
+                            <rect x="13" y="2" width="1.2" height="22" fill="#1e293b"/>
+                            <rect x="16" y="0" width="2" height="26" rx="0.5" fill="#1e293b"/>
+                            <rect x="20" y="0" width="1.2" height="26" fill="#1e293b"/>
+                            <rect x="23" y="0" width="4" height="26" rx="0.5" fill="#1e293b"/>
+                            <rect x="29" y="3" width="1.2" height="20" fill="#1e293b"/>
+                            <rect x="32" y="0" width="2" height="26" rx="0.5" fill="#1e293b"/>
+                            <rect x="36" y="0" width="3" height="26" rx="0.5" fill="#1e293b"/>
+                            <rect x="41" y="0" width="1.2" height="26" fill="#1e293b"/>
+                            <rect x="44" y="2" width="2.5" height="22" rx="0.5" fill="#1e293b"/>
+                            <rect x="48.5" y="0" width="1.2" height="26" fill="#1e293b"/>
+                            <rect x="51.5" y="0" width="3.5" height="26" rx="0.5" fill="#1e293b"/>
+                            <rect x="57" y="0" width="1.2" height="26" fill="#1e293b"/>
+                            <rect x="60" y="0" width="2" height="26" rx="0.5" fill="#1e293b"/>
+                            <rect x="63.5" y="0" width="2.5" height="26" rx="0.5" fill="#1e293b"/>
+                        </svg>
+                        <span class="text-[10px] font-mono font-bold tracking-widest text-slate-500">#{{ str_pad($ticket->id, 4, '0', STR_PAD_LEFT) }}</span>
                     </div>
 
                     <!-- Bottom: Detail CTA -->
                     <a href="{{ route('tickets.show', $ticket) }}"
-                       class="w-full inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl font-extrabold text-[11px] text-white shadow-sm shadow-teal-950/20 hover:brightness-105 hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer"
+                       class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl font-extrabold text-xs text-white shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer"
                        style="background: var(--gomsn-active-bg) !important;">
                         <span>Detail</span>
                         <svg class="w-3.5 h-3.5 transform group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
