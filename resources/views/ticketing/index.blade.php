@@ -318,23 +318,25 @@
         $activeTicketCount = ($stats['open'] ?? 0) + ($stats['proses'] ?? 0);
         $closedTicketCount = ($stats['close'] ?? 0);
     @endphp
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
         <a href="{{ route('tickets.index', request()->except(['status', 'page'])) }}"
-           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold border transition shadow-2xs {{ $currentQuickStatus === '' ? 'bg-[#0D9488] text-white border-[#0D9488]' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
-            <span>Semua Tiket</span>
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $currentQuickStatus === '' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $stats['total'] ?? 0 }}</span>
+           class="inline-flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition shadow-2xs whitespace-nowrap {{ $currentQuickStatus === '' ? 'bg-[#0D9488] text-white border-[#0D9488]' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+            <span class="truncate">Semua</span>
+            <span class="hidden sm:inline">Tiket</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[9.5px] sm:text-[10px] shrink-0 {{ $currentQuickStatus === '' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $stats['total'] ?? 0 }}</span>
         </a>
         <a href="{{ route('tickets.index', array_merge(request()->except('page'), ['status' => 'ACTIVE'])) }}"
-           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold border transition shadow-2xs {{ $currentQuickStatus === 'ACTIVE' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50' }}">
-            <span class="w-2 h-2 rounded-full {{ $currentQuickStatus === 'ACTIVE' ? 'bg-white animate-pulse' : 'bg-amber-500 animate-pulse' }}"></span>
-            <span>Belum Selesai</span>
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $currentQuickStatus === 'ACTIVE' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900' }}">{{ $activeTicketCount }}</span>
+           class="inline-flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition shadow-2xs whitespace-nowrap {{ $currentQuickStatus === 'ACTIVE' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50' }}">
+            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0 {{ $currentQuickStatus === 'ACTIVE' ? 'bg-white animate-pulse' : 'bg-amber-500 animate-pulse' }}"></span>
+            <span class="truncate">Aktif</span>
+            <span class="hidden sm:inline">/ Belum Selesai</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[9.5px] sm:text-[10px] shrink-0 {{ $currentQuickStatus === 'ACTIVE' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900' }}">{{ $activeTicketCount }}</span>
         </a>
         <a href="{{ route('tickets.index', array_merge(request()->except('page'), ['status' => 'CLOSE'])) }}"
-           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold border transition shadow-2xs {{ $currentQuickStatus === 'CLOSE' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50' }}">
-            <span class="w-2 h-2 rounded-full {{ $currentQuickStatus === 'CLOSE' ? 'bg-white' : 'bg-emerald-500' }}"></span>
-            <span>Sudah Selesai</span>
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $currentQuickStatus === 'CLOSE' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800' }}">{{ $closedTicketCount }}</span>
+           class="inline-flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border transition shadow-2xs whitespace-nowrap {{ $currentQuickStatus === 'CLOSE' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50' }}">
+            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0 {{ $currentQuickStatus === 'CLOSE' ? 'bg-white' : 'bg-emerald-500' }}"></span>
+            <span class="truncate">Selesai</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[9.5px] sm:text-[10px] shrink-0 {{ $currentQuickStatus === 'CLOSE' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800' }}">{{ $closedTicketCount }}</span>
         </a>
     </div>
 
