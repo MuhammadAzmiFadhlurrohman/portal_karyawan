@@ -318,7 +318,7 @@
                                                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
                                                     Qty <span class="text-rose-500">*</span>
                                                 </label>
-                                                <input type="number" :name="`items[${idx}][jumlah]`" x-model.number="item.jumlah" min="1" required placeholder="1"
+                                                <input type="number" :name="`items[${idx}][jumlah]`" x-model.number="item.jumlah" min="1" required placeholder="0"
                                                        class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white py-3 px-3 min-h-[46px] focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 font-bold text-center text-slate-800 transition" />
                                             </div>
                                             <!-- Harga Satuan -->
@@ -359,7 +359,7 @@
                                                     Jumlah Ambil <span class="text-rose-500">*</span>
                                                 </label>
                                                 <div class="flex items-center gap-2">
-                                                    <input type="number" :name="`items[${idx}][jumlah]`" x-model.number="item.jumlah" min="1" required placeholder="1"
+                                                    <input type="number" :name="`items[${idx}][jumlah]`" x-model.number="item.jumlah" min="1" required placeholder="0"
                                                            class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white py-3 px-3 min-h-[46px] focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 font-bold text-center text-slate-800 transition" />
                                                     <span x-show="item.satuan" class="px-3.5 py-3 rounded-xl bg-teal-50 border border-teal-200/70 text-xs sm:text-sm text-teal-800 font-bold whitespace-nowrap" x-text="item.satuan"></span>
                                                 </div>
@@ -387,7 +387,7 @@
                                                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
                                                     Jumlah (Qty) <span class="text-rose-500">*</span>
                                                 </label>
-                                                <input type="number" :name="`items[${idx}][jumlah]`" x-model.number="item.jumlah" min="1" required placeholder="1"
+                                                <input type="number" :name="`items[${idx}][jumlah]`" x-model.number="item.jumlah" min="1" required placeholder="0"
                                                        class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white py-3 px-3 min-h-[46px] focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 font-bold text-center text-slate-800 transition" />
                                             </div>
                                         </div>
