@@ -211,6 +211,24 @@
                 width: 24px;
             }
         }
+        .ticket-detail-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .ticket-detail-card-kpi:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px -4px rgba(15, 23, 42, 0.13), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+        }
+        html.dark .ticket-detail-card {
+            background: #131d31;
+            border-color: rgba(148, 163, 184, 0.24) !important;
+            box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.28) !important;
+        }
+        html.dark .ticket-detail-card-kpi:hover {
+            box-shadow: 0 14px 26px -4px rgba(0, 0, 0, 0.56), 0 3px 8px rgba(0, 0, 0, 0.35) !important;
+        }
     </style>
 
     <div class="ticket-hero-wrap text-white select-none">
@@ -555,7 +573,7 @@
              x-transition:leave-end="opacity-0 -translate-y-2">
             
             <!-- Card 1: SEGMENT BACKBONE / PELANGGAN -->
-            <div class="relative overflow-hidden bg-white/95 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] hover:shadow-md hover:border-teal-300/60 transition-all duration-200 group flex items-start gap-3 sm:gap-3.5">
+            <div class="ticket-detail-card ticket-detail-card-kpi relative overflow-hidden rounded-2xl p-3.5 sm:p-4 group flex items-start gap-3 sm:gap-3.5" style="border-top: 3px solid #0d9488 !important;">
                 <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-teal-500/10 to-teal-500/20 text-teal-600 border border-teal-500/20 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-200">
                     @if($tiket->kategori_tiket === 'BACKBONE')
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -578,7 +596,7 @@
             </div>
 
             <!-- Card 2: WAKTU OPEN -->
-            <div class="relative overflow-hidden bg-white/95 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] hover:shadow-md hover:border-sky-300/60 transition-all duration-200 group flex items-start gap-3 sm:gap-3.5">
+            <div class="ticket-detail-card ticket-detail-card-kpi relative overflow-hidden rounded-2xl p-3.5 sm:p-4 group flex items-start gap-3 sm:gap-3.5" style="border-top: 3px solid #0284c7 !important;">
                 <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-sky-500/10 to-sky-500/20 text-sky-600 border border-sky-500/20 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-200">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
@@ -595,7 +613,7 @@
             </div>
 
             <!-- Card 3: WAKTU CLOSE -->
-            <div class="relative overflow-hidden bg-white/95 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] hover:shadow-md hover:border-slate-300/80 transition-all duration-200 group flex items-start gap-3 sm:gap-3.5">
+            <div class="ticket-detail-card ticket-detail-card-kpi relative overflow-hidden rounded-2xl p-3.5 sm:p-4 group flex items-start gap-3 sm:gap-3.5" style="border-top: 3px solid {{ $tiket->tanggal_close ? '#10b981' : '#f59e0b' }} !important;">
                 <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl {{ $tiket->tanggal_close ? 'bg-gradient-to-br from-emerald-500/10 to-emerald-500/20 text-emerald-600 border border-emerald-500/20' : 'bg-gradient-to-br from-slate-100 to-slate-200/60 text-slate-500 border border-slate-200/80' }} flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-200">
                     @if($tiket->tanggal_close)
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -629,7 +647,7 @@
                 $isClosed = in_array($tiket->status, ['CLOSE', 'CANCELLED'], true);
             @endphp
             <!-- Card 4: TARGET SLA & MTTR -->
-            <div class="relative overflow-hidden bg-white/95 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] hover:shadow-md hover:border-slate-300/80 transition-all duration-200 group flex items-start gap-3 sm:gap-3.5">
+            <div class="ticket-detail-card ticket-detail-card-kpi relative overflow-hidden rounded-2xl p-3.5 sm:p-4 group flex items-start gap-3 sm:gap-3.5" style="border-top: 3px solid {{ $isOverdue ? '#f43f5e' : ($isClosed ? '#10b981' : '#f59e0b') }} !important;">
                 <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl {{ $isOverdue ? 'bg-gradient-to-br from-rose-500/10 to-rose-500/20 text-rose-600 border border-rose-500/20' : ($isClosed ? 'bg-gradient-to-br from-emerald-500/10 to-emerald-500/20 text-emerald-600 border border-emerald-500/20' : 'bg-gradient-to-br from-amber-500/10 to-amber-500/20 text-amber-600 border border-amber-500/20') }} flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-200">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2"/></svg>
                 </div>
@@ -664,8 +682,8 @@
     <!-- ========================================================================= -->
     <!-- 2B. DAFTAR PELANGGAN BROADBAND TERDAMPAK -->
     <!-- ========================================================================= -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] overflow-hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50/90 via-teal-50/20 to-slate-50/90 border-b border-slate-100">
+    <div class="ticket-detail-card rounded-2xl overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50 via-teal-50/40 to-slate-50 border-b border-slate-200">
             <div class="flex items-center gap-2.5">
                 <div class="w-7 h-7 rounded-lg bg-teal-500/10 text-[#0D9488] flex items-center justify-center shrink-0 border border-teal-500/20">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -773,9 +791,9 @@
     @endphp
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         <!-- Card 1: Deskripsi Gangguan & Catatan Awal -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
+        <div class="ticket-detail-card rounded-2xl overflow-hidden flex flex-col">
             <!-- Header -->
-            <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50/90 via-teal-50/20 to-slate-50/90 border-b border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50 via-teal-50/40 to-slate-50 border-b border-slate-200">
                 <div class="flex items-center gap-2.5">
                     <div class="w-7 h-7 rounded-lg bg-teal-500/10 text-[#0D9488] flex items-center justify-center shrink-0 border border-teal-500/20">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
@@ -800,16 +818,16 @@
 
             <!-- Body / Content -->
             <div class="p-4 sm:p-5 flex-1">
-                <div class="rounded-xl bg-slate-50/70 border border-slate-100/90 p-3.5 sm:p-4 text-sm sm:text-base text-slate-700 leading-relaxed font-medium whitespace-pre-line h-full">{{ trim($tiket->problem_temuan ?? 'Tidak ada deskripsi awal gangguan yang dicatat.') }}</div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 sm:p-4 text-sm sm:text-base text-slate-700 leading-relaxed font-medium whitespace-pre-line h-full">{{ trim($tiket->problem_temuan ?? 'Tidak ada deskripsi awal gangguan yang dicatat.') }}</div>
             </div>
         </div>
 
         <!-- Card 2: Data Pelanggan / Segment & Link Maps (Collapsible dropdown on mobile, always open on desktop) -->
         <div x-data="{ openCustomerCard: window.innerWidth >= 1024 }"
              @resize.window="if (window.innerWidth >= 1024) openCustomerCard = true"
-             class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
+             class="ticket-detail-card rounded-2xl overflow-hidden flex flex-col">
             <div @click="if (window.innerWidth < 1024) openCustomerCard = !openCustomerCard"
-                 class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50/90 via-teal-50/20 to-slate-50/90 border-b border-slate-100 cursor-pointer lg:cursor-default select-none">
+                 class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-gradient-to-r from-slate-50 via-teal-50/40 to-slate-50 border-b border-slate-200 cursor-pointer lg:cursor-default select-none">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center shrink-0 border border-rose-500/20">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
