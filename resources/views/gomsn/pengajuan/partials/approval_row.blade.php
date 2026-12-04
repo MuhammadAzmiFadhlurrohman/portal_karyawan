@@ -44,6 +44,7 @@
         'employee' => $employeeData,
     ];
     $isApprovedStatus = in_array($item->status, ['menunggu_finance', 'menunggu_executive', 'dicairkan', 'menunggu_bukti', 'selesai']);
+    $isAdminRole = auth()->user()?->hasRole(['admin', 'super_admin']);
 @endphp
 <tr id="pengajuan-{{ $item->id }}" data-pengajuan-row="{{ $item->id }}" class="hover:bg-teal-50/40 transition-colors scroll-mt-28">
     <!-- No. Pengajuan -->
@@ -108,7 +109,29 @@
 
     <!-- Status -->
     <td class="py-3.5 px-3 text-center whitespace-nowrap" data-status-cell="{{ $item->id }}">
-        @if ($isApprovedStatus)
+        @if ($isAdminRole)
+            @if ($item->status === 'menunggu_atasan')
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span>Menunggu Atasan</span>
+                </span>
+            @elseif (in_array($item->status, ['menunggu_finance', 'menunggu_executive'], true))
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
+                    <span>Menunggu Finance</span>
+                </span>
+            @elseif ($item->status === 'ditolak')
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                    <span>✕</span>
+                    <span>Ditolak</span>
+                </span>
+            @else
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span>✓</span>
+                    <span>Disetujui</span>
+                </span>
+            @endif
+        @elseif ($isApprovedStatus)
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span>✓</span>
                 <span>Disetujui</span>

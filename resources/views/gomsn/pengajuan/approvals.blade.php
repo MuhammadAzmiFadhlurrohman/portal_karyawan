@@ -973,26 +973,21 @@
                 if (response.ok && data.success) {
                     const id = data.pengajuan_id || pengajuanId;
 
+                    const isAdminRole = @json(auth()->user()?->hasRole(['admin', 'super_admin']) ?? false);
                     // 1. Update Desktop Table Status Cell
                     const statusCell = document.querySelector(`[data-status-cell="${id}"]`);
                     if (statusCell) {
-                        statusCell.innerHTML = `
-                            <span class="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                <span>✓</span>
-                                <span>Disetujui</span>
-                            </span>
-                        `;
+                        statusCell.innerHTML = isAdminRole
+                            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200"><span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span><span>Menunggu Finance</span></span>`
+                            : `<span class="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><span>✓</span><span>Disetujui</span></span>`;
                     }
 
                     // 2. Update Mobile Card Status Cell
                     const statusCellMobile = document.querySelector(`[data-status-cell-mobile="${id}"]`);
                     if (statusCellMobile) {
-                        statusCellMobile.innerHTML = `
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                <span>✓</span>
-                                <span>Disetujui</span>
-                            </span>
-                        `;
+                        statusCellMobile.innerHTML = isAdminRole
+                            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200"><span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span><span>Menunggu Finance</span></span>`
+                            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><span>✓</span><span>Disetujui</span></span>`;
                     }
 
                     // 3. Update Desktop Table Actions Cell
