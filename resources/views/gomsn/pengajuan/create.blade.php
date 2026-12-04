@@ -118,7 +118,8 @@
                             keperluan_dana: 'Bensin Motor',
                             keperluan_lainnya: '',
                             jumlah_dana: 0,
-                            personel: []
+                            personel: [],
+                            _isNew: true
                         });
                     },
                     removeItem(idx) {
@@ -273,7 +274,8 @@
 
                     <div class="space-y-4">
                         <template x-for="(item, idx) in items" :key="idx">
-                            <div class="rounded-2xl border border-slate-200/90 bg-slate-50/40 overflow-hidden shadow-xs transition hover:border-teal-300/80">
+                            <div :class="item._isNew ? 'pengajuan-item-enter' : ''"
+                                 class="rounded-2xl border border-slate-200/90 bg-slate-50/40 overflow-hidden shadow-xs transition hover:border-teal-300/80">
                                 <!-- Item Card Header -->
                                 <div class="px-4 py-3 bg-white border-b border-slate-200/70 flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2.5">
@@ -460,7 +462,7 @@
                     <!-- Add Item Button & Total Estimasi Bar -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                         <button type="button" @click="addItem()"
-                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-dashed border-teal-500/70 bg-teal-50/50 hover:bg-teal-50 text-teal-800 text-sm font-bold transition cursor-pointer">
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-dashed border-teal-500/70 bg-teal-50/50 hover:bg-teal-50 text-teal-800 text-sm font-bold transition active:scale-[0.98] cursor-pointer">
                             <svg class="w-4.5 h-4.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                             <span>Tambah Baris Item</span>
                         </button>
@@ -550,4 +552,25 @@
             </form>
         </div>
     </div>
+    <style>
+        @keyframes pengajuanItemEnter {
+            0% {
+                opacity: 0;
+                transform: translateY(-8px) scale(0.985);
+            }
+            60% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.22);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            }
+        }
+        .pengajuan-item-enter {
+            animation: pengajuanItemEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
 </x-app-layout>
