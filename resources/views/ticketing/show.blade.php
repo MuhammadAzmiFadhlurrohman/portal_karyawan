@@ -2141,7 +2141,7 @@
             @if($hasResume)
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Team OM / Daftar Nama Teknis Lapangan -->
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2 md:col-span-2">
+                    <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-2 md:col-span-2">
                         <span class="text-[10px] uppercase font-bold text-slate-400">Team OM / Daftar Nama Teknis Lapangan</span>
                         <div class="flex flex-wrap items-center gap-2">
                             @php
@@ -2159,19 +2159,19 @@
                     </div>
 
                     <!-- Problem / Temuan Masalah -->
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                    <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1">
                         <span class="text-[10px] uppercase font-bold text-slate-400">Problem / Temuan Masalah di Lapangan</span>
                         <p class="text-xs sm:text-sm text-slate-800 font-semibold leading-relaxed">{{ $tiket->problem_temuan }}</p>
                     </div>
 
                     <!-- Action / Tindakan Perbaikan -->
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                    <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1">
                         <span class="text-[10px] uppercase font-bold text-slate-400">Action / Tindakan Perbaikan yang Dilakukan</span>
                         <p class="text-xs sm:text-sm text-slate-800 font-semibold leading-relaxed">{{ $tiket->action_taken }}</p>
                     </div>
 
                     <!-- Tipe Penanganan Fisik / Core -->
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                    <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1">
                         <span class="text-[10px] uppercase font-bold text-slate-400">Tipe Penanganan Fisik / Core</span>
                         <div class="pt-0.5">
                             <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#0D9488] text-white shadow-2xs inline-block">
@@ -2181,7 +2181,7 @@
                     </div>
 
                     <!-- Status Pemulihan Link -->
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                    <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1">
                         <span class="text-[10px] uppercase font-bold text-slate-400">Status Pemulihan Link</span>
                         <p class="text-xs sm:text-sm font-bold {{ $tiket->has_link_up ? 'text-emerald-700' : 'text-amber-700' }}">
                             {{ $tiket->has_link_up ? '✓ LINK UP RESTORED' : 'Belum Restore' }}
@@ -2190,7 +2190,7 @@
 
                     @if($tiket->catatan_tambahan)
                     <!-- Catatan Tambahan -->
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1 md:col-span-2">
+                    <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1 md:col-span-2">
                         <span class="text-[10px] uppercase font-bold text-slate-400">Catatan Tambahan</span>
                         <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">{{ $tiket->catatan_tambahan }}</p>
                     </div>
@@ -2198,7 +2198,7 @@
 
                     @if($tiket->redaman_sebelum !== null || $tiket->redaman_sesudah !== null)
                     <!-- Pengukuran Redaman Optik -->
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1 md:col-span-2">
+                    <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1 md:col-span-2">
                         <span class="text-[10px] uppercase font-bold text-slate-400">Pengukuran Redaman Optik</span>
                         <p class="text-xs sm:text-sm font-mono font-bold text-slate-800">
                             Sebelum: <span class="text-rose-600">{{ $tiket->redaman_sebelum !== null ? $tiket->redaman_sebelum . ' dBm' : '-' }}</span> &bull; 
@@ -2475,7 +2475,7 @@
     <div id="tab-materials" class="tab-pane hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- Material Usage Form & Log -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+            <div class="ticket-detail-card rounded-3xl p-6 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="font-heading font-extrabold text-sm text-slate-800 flex items-center gap-2">
                         <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
@@ -2793,7 +2793,7 @@
     <div id="tab-stopclock" class="tab-pane hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- Stop Clock Section -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+            <div class="ticket-detail-card rounded-3xl p-6 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="font-heading font-extrabold text-sm text-slate-800 flex items-center gap-2">
                         <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
