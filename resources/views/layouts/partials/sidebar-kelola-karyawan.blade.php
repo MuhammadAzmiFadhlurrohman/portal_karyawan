@@ -1,6 +1,8 @@
 @if ($canViewEmployeeRecap)
 @php
-    $totalPendingKelola = ($navPendingLeaveHrdCount ?? 0) + ($navPendingLemburCount ?? 0);
+    $totalPendingKelola = $isHrdRole
+        ? (($navPendingLeaveHrdCount ?? 0) + ($navPendingLemburCount ?? 0))
+        : 0;
 @endphp
 <div x-data="{ openKelolaKaryawan: {{ $isKelolaKaryawanActive ? 'true' : "sessionStorage.getItem('gomsn_sb_kelola_karyawan') === '1'" }} }">
     <button type="button" 
