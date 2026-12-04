@@ -4,7 +4,7 @@ function onTicketingShowReady(fn) {
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', fn);
     } else {
-        fn();
+        queueMicrotask(fn);
     }
 }
 function jointClosureModal() {
