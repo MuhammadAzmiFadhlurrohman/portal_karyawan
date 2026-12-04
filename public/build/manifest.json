@@ -128,6 +128,15 @@
       "app.css"
     ]
   },
+  "resources/css/ticketing-show.css": {
+    "file": "assets/ticketing-show-WcSlBgOo.css",
+    "src": "resources/css/ticketing-show.css",
+    "isEntry": true,
+    "name": "ticketing-show",
+    "names": [
+      "ticketing-show.css"
+    ]
+  },
   "resources/js/app.js": {
     "file": "assets/app-Dyg_VeSN.js",
     "name": "app",
@@ -136,5 +145,11 @@
     "css": [
       "assets/app-U0Zsyrl3.css"
     ]
+  },
+  "resources/js/ticketing-show.js": {
+    "file": "assets/ticketing-show-Ff1N_Ky4.js",
+    "name": "ticketing-show",
+    "src": "resources/js/ticketing-show.js",
+    "isEntry": true
   }
 }
