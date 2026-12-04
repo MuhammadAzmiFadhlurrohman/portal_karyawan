@@ -826,10 +826,20 @@
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
+                    border-left: 1px solid rgba(94, 234, 212, 0.24);
+                    border-right: 1px solid rgba(94, 234, 212, 0.24);
                     -webkit-mask-image: radial-gradient(circle 11px at 0% 50%, transparent 10.5px, #000 11px), radial-gradient(circle 11px at 100% 50%, transparent 10.5px, #000 11px);
                     -webkit-mask-composite: source-in;
                     mask-image: radial-gradient(circle 11px at 0% 50%, transparent 10.5px, #000 11px), radial-gradient(circle 11px at 100% 50%, transparent 10.5px, #000 11px);
                     mask-composite: intersect;
+                }
+                .preview-ticket-tear::before {
+                    content: "";
+                    position: absolute;
+                    inset: 0;
+                    background: linear-gradient(180deg, rgba(2, 24, 34, 0.08) 0%, rgba(2, 24, 34, 0.22) 100%);
+                    pointer-events: none;
+                    z-index: 0;
                 }
                 .preview-ticket-stub {
                     position: relative;
@@ -926,28 +936,29 @@
 
                 <!-- Horizontal Perforated Tear-Line with Left & Right Notches -->
                 <div class="preview-ticket-tear" style="background: var(--gomsn-header-bg) !important;">
-                    <svg class="w-[12px] h-[22px] shrink-0" viewBox="0 0 12 22" fill="none" aria-hidden="true">
+                    <div class="absolute top-0 bottom-0 left-0 w-1.5 bg-[#18C4C4] z-10"></div>
+                    <svg class="relative z-10 w-[12px] h-[22px] shrink-0" viewBox="0 0 12 22" fill="none" aria-hidden="true">
                         <path d="M0.5,0 A10.5,10.5 0 0,1 0.5,22" stroke="rgba(94, 234, 212, 0.35)" stroke-width="1.3"/>
                     </svg>
-                    <div class="flex-1 mx-2" style="height: 2px; background: repeating-linear-gradient(to right, rgba(94, 234, 212, 0.5) 0px, rgba(94, 234, 212, 0.5) 5px, transparent 5px, transparent 10px);"></div>
-                    <svg class="w-[12px] h-[22px] shrink-0" viewBox="0 0 12 22" fill="none" aria-hidden="true">
+                    <div class="relative z-10 flex-1 mx-2" style="height: 2px; background: repeating-linear-gradient(to right, rgba(94, 234, 212, 0.5) 0px, rgba(94, 234, 212, 0.5) 5px, transparent 5px, transparent 10px);"></div>
+                    <svg class="relative z-10 w-[12px] h-[22px] shrink-0" viewBox="0 0 12 22" fill="none" aria-hidden="true">
                         <path d="M11.5,0 A10.5,10.5 0 0,0 11.5,22" stroke="rgba(94, 234, 212, 0.35)" stroke-width="1.3"/>
                     </svg>
                 </div>
 
                 <!-- Bottom Cinema Ticket Stub (Serrated Bottom Edge + Target SLA + Barcode) -->
-                <div class="preview-ticket-stub px-6 pt-3 pb-6"
+                <div class="preview-ticket-stub px-6 pt-3.5 pb-7"
                      style="background: var(--gomsn-header-bg) !important;">
                     <div class="absolute top-0 bottom-0 left-0 w-1.5 bg-[#18C4C4] z-10"></div>
                     <div class="relative z-10 flex items-center justify-between gap-3 pl-1">
                         <div>
                             <span class="text-[9.5px] uppercase font-bold tracking-wider text-teal-200/70 block">Target SLA</span>
-                            <span class="inline-flex items-center mt-0.5 px-2.5 py-0.5 rounded-md bg-teal-400/20 border border-teal-400/30 text-[#5eead4] font-bold text-xs"
+                            <span class="inline-flex items-center mt-1 px-2.5 py-0.5 rounded-md bg-teal-400/20 border border-teal-400/30 text-[#5eead4] font-bold text-xs"
                                   x-text="(slaHours || 0) + ' Jam'">
                             </span>
                         </div>
-                        <div class="flex flex-col items-end gap-1 opacity-75" aria-hidden="true">
-                            <svg width="88" height="22" viewBox="0 0 88 22" fill="none" style="width: 88px; height: 22px;">
+                        <div class="flex flex-col items-end gap-1.5 opacity-80" aria-hidden="true">
+                            <svg width="88" height="20" viewBox="0 0 88 22" fill="none" style="width: 88px; height: 20px;">
                                 <rect x="0" y="0" width="2.5" height="22" fill="#99f6e4"/>
                                 <rect x="4.5" y="0" width="1.2" height="22" fill="#99f6e4"/>
                                 <rect x="8" y="0" width="3.5" height="22" fill="#99f6e4"/>
