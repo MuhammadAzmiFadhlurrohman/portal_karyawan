@@ -17,23 +17,19 @@ window.initGomsnEcho = function (overrideConfig = {}) {
     }
 
     const isHttps = window.location.protocol === 'https:';
-    const scheme = overrideConfig.scheme || import.meta.env.VITE_REVERB_SCHEME || (isHttps ? 'https' : 'http');
+    const scheme = overrideConfig.scheme || (isHttps ? 'https' : 'http');
     const forceTLS = scheme === 'https';
     const defaultPort = window.location.port ? Number(window.location.port) : (forceTLS ? 443 : 80);
 
     window.Echo = new Echo({
         broadcaster: 'reverb',
         key: key,
-        wsHost: overrideConfig.host || import.meta.env.VITE_REVERB_HOST || window.location.hostname,
-        wsPort: Number(overrideConfig.wsPort || import.meta.env.VITE_REVERB_PORT || defaultPort),
-        wssPort: Number(overrideConfig.wssPort || import.meta.env.VITE_REVERB_PORT || defaultPort),
+        wsHost: overrideConfig.host || window.location.hostname,
+        wsPort: Number(overrideConfig.wsPort || defaultPort),
+        wssPort: Number(overrideConfig.wssPort || defaultPort),
         forceTLS: forceTLS,
         enabledTransports: ['ws', 'wss'],
     });
 
     return window.Echo;
 };
-
-if (import.meta.env.VITE_REVERB_APP_KEY) {
-    window.initGomsnEcho();
-}
