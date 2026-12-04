@@ -188,12 +188,26 @@ class TicketController extends Controller
 
         // Mark incoming chronologies as read (§WhatsApp read receipt)
         if ($request->user()) {
-            TicketChronology::where('tiket_id', $tiket->id)
+            $markedCount = TicketChronology::where('tiket_id', $tiket->id)
                 ->where('user_id', '!=', $request->user()->id)
                 ->whereNull('read_at')
                 ->update(['read_at' => now()]);
 
             TicketChronology::recordReadsForTicket($tiket->id, $request->user()->id);
+
+            if ($markedCount > 0) {
+                try {
+                    if (config('broadcasting.default') === 'reverb') {
+                        $maxReadIncomingId = (int) TicketChronology::where('tiket_id', $tiket->id)
+                            ->where('user_id', '!=', $request->user()->id)
+                            ->whereNotNull('read_at')
+                            ->max('id');
+                        if ($maxReadIncomingId > 0) {
+                            broadcast(new \App\Events\TicketChronologyRead($tiket->id, $request->user()->id, $maxReadIncomingId))->toOthers();
+                        }
+                    }
+                } catch (\Throwable) {}
+            }
         }
 
         $relations = [

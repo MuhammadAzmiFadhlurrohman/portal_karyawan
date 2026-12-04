@@ -7977,49 +7977,96 @@ function scrollToLatestChat() {
     }
 }
 
-// Real-Time Chat Synchronization via Server-Sent Events (SSE) with Polling Fallback
-let chatEventSource = null;
+// Real-Time Chat Synchronization via Laravel Reverb (WebSocket) with Smart Polling Fallback
+const CURRENT_AUTH_USER_ID = {{ (int) (auth()->id() ?? 0) }};
+const REVERB_ENABLED = @json(config('broadcasting.default') === 'reverb' && !empty(config('broadcasting.connections.reverb.key')));
+const REVERB_KEY = @json(config('broadcasting.connections.reverb.key'));
 var highestChronologyId = {{ $tiket->chronologies->max('id') ?? 0 }};
-let sseReconnectTimer = null;
 let pollTimer = null;
+let echoConnected = false;
 
-function initLiveChatSSE() {
-    startSSEStream();
-    // Safety polling fallback every 4 seconds in case SSE is blocked by proxy/server configuration
-    if (!pollTimer) {
-        pollTimer = setInterval(pollLatestMessages, 4000);
+function startFallbackPolling() {
+    if (echoConnected || pollTimer) return;
+    pollTimer = setInterval(() => {
+        if (!document.hidden && !echoConnected) {
+            pollLatestMessages();
+        }
+    }, 5000);
+}
+
+function stopFallbackPolling() {
+    if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
     }
 }
 
-function startSSEStream() {
-    if (!window.EventSource) return;
-
-    if (chatEventSource) {
-        try { chatEventSource.close(); } catch (e) {}
+function initLiveChatSSE() {
+    let echoInstance = null;
+    if (REVERB_ENABLED && typeof window.initGomsnEcho === 'function') {
+        try {
+            echoInstance = window.initGomsnEcho({ key: REVERB_KEY });
+        } catch (e) {
+            echoInstance = null;
+        }
     }
 
-    const streamUrl = '{{ route('tickets.chronologies.stream', $tiket) }}?last_id=' + highestChronologyId;
-    chatEventSource = new EventSource(streamUrl);
-
-    chatEventSource.addEventListener('new_message', (e) => {
+    if (echoInstance && typeof echoInstance.private === 'function') {
         try {
-            const data = JSON.parse(e.data);
-            if (!data || !data.id) return;
-            handleIncomingLivePayload(data);
-        } catch (err) {
-            console.error('SSE Message parsing error:', err);
+            const pusherConn = echoInstance.connector?.pusher?.connection;
+            if (pusherConn) {
+                if (pusherConn.state === 'connected') {
+                    echoConnected = true;
+                    stopFallbackPolling();
+                }
+                pusherConn.bind('connected', () => {
+                    echoConnected = true;
+                    stopFallbackPolling();
+                    pollLatestMessages();
+                });
+                pusherConn.bind('disconnected', () => {
+                    echoConnected = false;
+                    startFallbackPolling();
+                });
+                pusherConn.bind('unavailable', () => {
+                    echoConnected = false;
+                    startFallbackPolling();
+                });
+                pusherConn.bind('failed', () => {
+                    echoConnected = false;
+                    startFallbackPolling();
+                });
+            }
+
+            echoInstance.private('ticket.{{ $tiket->id }}')
+                .listen('.chronology.created', (data) => {
+                    if (!data || !data.id) return;
+                    if (Number(data.user_id) === CURRENT_AUTH_USER_ID) return;
+                    handleIncomingLivePayload(data);
+                })
+                .listen('.chronology.read', (data) => {
+                    if (!data || !data.max_read_id) return;
+                    if (Number(data.reader_id) === CURRENT_AUTH_USER_ID) return;
+                    updateReadReceiptsUpTo(data.max_read_id);
+                });
+
+            // Start safety polling only until WebSocket confirms connected
+            if (!echoConnected) {
+                startFallbackPolling();
+            }
+        } catch (e) {
+            echoConnected = false;
+            startFallbackPolling();
+        }
+    } else {
+        startFallbackPolling();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !echoConnected) {
+            pollLatestMessages();
         }
     });
-
-    chatEventSource.onerror = () => {
-        try { chatEventSource.close(); } catch (e) {}
-        if (!sseReconnectTimer) {
-            sseReconnectTimer = setTimeout(() => {
-                sseReconnectTimer = null;
-                startSSEStream();
-            }, 3000);
-        }
-    };
 }
 
 async function pollLatestMessages() {

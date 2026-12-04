@@ -2,6 +2,8 @@
 
 namespace App\Modules\Ticketing\Controllers;
 
+use App\Events\TicketChronologyCreated;
+use App\Events\TicketChronologyRead;
 use App\Http\Controllers\Controller;
 use App\Models\TicketChronology;
 use App\Models\Tiket;
@@ -167,8 +169,40 @@ class ChronologyController extends Controller
                 }
             } catch (\Throwable) {}
 
+            $entry->load(['user', 'replyTo.user']);
+
+            try {
+                if (config('broadcasting.default') === 'reverb') {
+                    $replyMeta = $this->extractReplyMetadata($entry);
+                    $broadcastPayload = [
+                        'id' => $entry->id,
+                        'tiket_id' => $entry->tiket_id,
+                        'user_id' => $entry->user_id,
+                        'sender_name' => $entry->user?->name ?? 'User',
+                        'real_sender_name' => $entry->user?->name ?? 'User',
+                        'is_self' => false,
+                        'sender_badge' => $entry->user?->chat_badge ?? ($entry->user?->division ?: 'Petugas'),
+                        'sender_avatar' => $entry->user?->avatar_url,
+                        'sender_initials' => $entry->user?->initials ?? 'U',
+                        'message' => $replyMeta['clean_message'],
+                        'category' => $entry->category ?? 'LAIN',
+                        'time_str' => $entry->created_at ? $entry->created_at->format('H:i') . ' WIB' : '',
+                        'date_str' => $entry->created_at ? $entry->created_at->format('d M Y, H:i') . ' WIB' : '',
+                        'latitude' => $entry->latitude ? (float) $entry->latitude : null,
+                        'longitude' => $entry->longitude ? (float) $entry->longitude : null,
+                        'photo_url' => $entry->photo_url,
+                        'video_url' => $entry->video_url,
+                        'reply_to_id' => $entry->reply_to_id,
+                        'reply_sender' => $replyMeta['reply_sender'],
+                        'reply_snippet' => $replyMeta['reply_snippet'],
+                        'is_read' => false,
+                        'read_by' => [],
+                    ];
+                    broadcast(new TicketChronologyCreated($tiket->id, $broadcastPayload))->toOthers();
+                }
+            } catch (\Throwable) {}
+
             if ($request->wantsJson()) {
-                $entry->load(['user', 'replyTo.user']);
                 return response()->json([
                     'success' => true,
                     'message' => 'Pesan terkirim',
@@ -464,12 +498,26 @@ class ChronologyController extends Controller
 
         $currentUserId = $request->user()?->id;
         if ($currentUserId) {
-            TicketChronology::where('tiket_id', $tiket->id)
+            $markedCount = TicketChronology::where('tiket_id', $tiket->id)
                 ->where('user_id', '!=', $currentUserId)
                 ->whereNull('read_at')
                 ->update(['read_at' => now()]);
 
             TicketChronology::recordReadsForTicket($tiket->id, $currentUserId);
+
+            if ($markedCount > 0) {
+                try {
+                    if (config('broadcasting.default') === 'reverb') {
+                        $maxReadIncomingId = (int) TicketChronology::where('tiket_id', $tiket->id)
+                            ->where('user_id', '!=', $currentUserId)
+                            ->whereNotNull('read_at')
+                            ->max('id');
+                        if ($maxReadIncomingId > 0) {
+                            broadcast(new TicketChronologyRead($tiket->id, $currentUserId, $maxReadIncomingId))->toOthers();
+                        }
+                    }
+                } catch (\Throwable) {}
+            }
         }
 
         $maxReadSelfId = (int) TicketChronology::where('tiket_id', $tiket->id)

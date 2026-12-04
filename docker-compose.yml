@@ -15,6 +15,22 @@ services:
     networks:
       - gomsn2-network
 
+  reverb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gomsn2-reverb
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    volumes:
+      - .:/var/www/html
+      - ./docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini
+    depends_on:
+      - app
+    networks:
+      - gomsn2-network
+
   web:
     image: nginx:alpine
     container_name: gomsn2-web
