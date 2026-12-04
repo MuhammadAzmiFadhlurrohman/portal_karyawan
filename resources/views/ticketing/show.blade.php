@@ -1094,9 +1094,29 @@
     <!-- TAB 1: KRONOLOGIS (WhatsApp-Style Live Chat matching Image 2 & 3) -->
     <!-- ========================================================================= -->
 @push('styles')
-
-    @vite(['resources/css/ticketing-show.css'])
-
+@php
+    $ticketShowConfig = [
+        'tiketId' => $tiket->id,
+        'waFormatText' => $waFormatText,
+        'waClosingText' => $waClosingText,
+        'csrfToken' => csrf_token(),
+        'authUserId' => (int) (auth()->id() ?? 0),
+        'authUserName' => auth()->user()?->name ?? 'Anda',
+        'authUserBadge' => auth()->user()?->chat_badge ?? 'Staf',
+        'authAvatarUrl' => auth()->user()?->avatar_url ?? '',
+        'authInitials' => auth()->user()?->initials ?? 'A',
+        'mentionUsers' => $mentionUsers ?? [],
+        'msnLogoUrl' => asset('assets/logo/logo-msn2.png'),
+        'reverbEnabled' => config('broadcasting.default') === 'reverb' && !empty(config('broadcasting.connections.reverb.key')),
+        'reverbKey' => config('broadcasting.connections.reverb.key'),
+        'highestChronologyId' => (int) ($tiket->chronologies->max('id') ?? 0),
+        'pollUrl' => route('tickets.chronologies.poll', $tiket),
+    ];
+@endphp
+<script>
+    window.__TICKET_SHOW_CONFIG__ = @json($ticketShowConfig);
+</script>
+@vite(['resources/css/ticketing-show.css', 'resources/js/ticketing-show.js'])
 @endpush
 
     <div id="tab-chronology" class="tab-pane space-y-4">
@@ -4588,29 +4608,4 @@ function dispatchTeamModal() {
     <span id="chat-toast-text">Teks disalin</span>
 </div>
 
-@push('scripts')
-@php
-    $ticketShowConfig = [
-        'tiketId' => $tiket->id,
-        'waFormatText' => $waFormatText,
-        'waClosingText' => $waClosingText,
-        'csrfToken' => csrf_token(),
-        'authUserId' => (int) (auth()->id() ?? 0),
-        'authUserName' => auth()->user()?->name ?? 'Anda',
-        'authUserBadge' => auth()->user()?->chat_badge ?? 'Staf',
-        'authAvatarUrl' => auth()->user()?->avatar_url ?? '',
-        'authInitials' => auth()->user()?->initials ?? 'A',
-        'mentionUsers' => $mentionUsers ?? [],
-        'msnLogoUrl' => asset('assets/logo/logo-msn2.png'),
-        'reverbEnabled' => config('broadcasting.default') === 'reverb' && !empty(config('broadcasting.connections.reverb.key')),
-        'reverbKey' => config('broadcasting.connections.reverb.key'),
-        'highestChronologyId' => (int) ($tiket->chronologies->max('id') ?? 0),
-        'pollUrl' => route('tickets.chronologies.poll', $tiket),
-    ];
-@endphp
-<script>
-    window.__TICKET_SHOW_CONFIG__ = @json($ticketShowConfig);
-</script>
-@vite(['resources/js/ticketing-show.js'])
-@endpush
 @endsection
