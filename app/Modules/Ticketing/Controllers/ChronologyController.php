@@ -118,15 +118,42 @@ class ChronologyController extends Controller
                 $mentionedIds = array_values(array_unique(array_filter(array_map('intval', explode(',', $rawMentioned)))));
                 $mentionedIds = array_values(array_diff($mentionedIds, [$user->id]));
 
-                $assigneeIds = $tiket->assignees()->pluck('user_id')->toArray();
-                $chronologyUserIds = $tiket->chronologies()->pluck('user_id')->toArray();
-                $recipientIds = array_merge($assigneeIds, $chronologyUserIds);
+                $assigneeIds = $tiket->assignees()->pluck('users.id')->toArray();
+                $chronologyUserIds = $tiket->chronologies()->distinct()->pluck('user_id')->toArray();
+                $relatedRoleUserIds = User::query()
+                    ->where('is_active', true)
+                    ->where(function ($query): void {
+                        $query->whereHas('roles', fn ($q) => $q->whereIn('name', [
+                            'atasan_teknik',
+                            'manager_teknisi',
+                            'atasan_umum',
+                            'noc',
+                            'karyawan_noc',
+                            'helpdesk',
+                            'atasan_noc',
+                            'admin',
+                            'super_admin',
+                        ]))
+                        ->orWhere('division', 'like', '%NOC%');
+                    })
+                    ->pluck('id')
+                    ->toArray();
+
+                $recipientIds = array_merge($assigneeIds, $chronologyUserIds, $relatedRoleUserIds);
                 if ($tiket->created_by) {
                     $recipientIds[] = $tiket->created_by;
                 }
-                $recipientIds = array_values(array_diff(array_unique(array_filter($recipientIds)), [$user->id], $mentionedIds));
+                if ($tiket->closing_awal_by) {
+                    $recipientIds[] = $tiket->closing_awal_by;
+                }
+                $recipientIds = array_values(array_diff(
+                    array_unique(array_filter(array_map('intval', $recipientIds))),
+                    [$user->id],
+                    $mentionedIds
+                ));
 
-                $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
+                $noTiket = $tiket->no_tiket ?: ('#' . $tiket->id);
+                $targetLabel = $tiket->customer_name ?: ($tiket->backbone_segment ?: $tiket->kategori_tiket);
                 $snippet = $message ?: ($photoPath ? '📷 Lampiran Foto' : ($videoPath ? '🎥 Lampiran Video' : 'Update Lapangan'));
                 $snippetShort = \Illuminate\Support\Str::limit($snippet, 80);
                 $senderName = $user->name;
@@ -135,7 +162,7 @@ class ChronologyController extends Controller
                 $deepLink = route('tickets.show', $tiketId);
 
                 if (! empty($mentionedIds) || ! empty($recipientIds)) {
-                    dispatch(function () use ($mentionedIds, $recipientIds, $noTiket, $senderName, $snippetShort, $deepLink, $tiketId, $entryId): void {
+                    dispatch(function () use ($mentionedIds, $recipientIds, $noTiket, $targetLabel, $senderName, $snippetShort, $deepLink, $tiketId, $entryId): void {
                         try {
                             $fcm = app(\App\Services\FcmService::class);
                             if (! empty($mentionedIds)) {
@@ -143,7 +170,7 @@ class ChronologyController extends Controller
                                     userIds: $mentionedIds,
                                     eventType: 'tiket',
                                     title: "Anda Di-tag di Tiket [{$noTiket}]",
-                                    body: "{$senderName} menandai Anda: {$snippetShort}",
+                                    body: "{$senderName} menandai Anda ({$targetLabel}): {$snippetShort}",
                                     deepLink: $deepLink,
                                     extraData: [
                                         'reference_id' => $tiketId,
@@ -155,8 +182,8 @@ class ChronologyController extends Controller
                                 $fcm->sendToUsers(
                                     userIds: $recipientIds,
                                     eventType: 'tiket',
-                                    title: "Update Kronologis [{$noTiket}]",
-                                    body: "{$senderName}: {$snippetShort}",
+                                    title: "💬 Update Koordinasi [{$noTiket}]",
+                                    body: "{$senderName} ({$targetLabel}): {$snippetShort}",
                                     deepLink: $deepLink,
                                     extraData: [
                                         'reference_id' => $tiketId,
