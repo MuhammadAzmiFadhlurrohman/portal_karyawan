@@ -439,19 +439,97 @@
             mask-size: 100% 11px;
             mask-repeat: repeat-y;
         }
+        /* Dark Mode Overrides for Cinema Ticket */
+        html.dark .cinema-ticket {
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.38)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+        }
+        html.dark .cinema-ticket:hover {
+            filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.55)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.32));
+        }
+        html.dark .cinema-ticket-main {
+            background: #131d31;
+            border-color: var(--tk-border-dark, rgba(148, 163, 184, 0.24));
+        }
+        html.dark .cinema-ticket-main::after {
+            border-color: var(--tk-border-dark, rgba(148, 163, 184, 0.24));
+        }
+        html.dark .cinema-ticket-perf {
+            border-left-color: var(--tk-dash-dark, rgba(148, 163, 184, 0.32));
+        }
+        html.dark .cinema-ticket-stub {
+            background: var(--tk-stub-bg-dark, #0f172a);
+            border-top-color: var(--tk-border-dark, rgba(148, 163, 184, 0.24));
+            border-bottom-color: var(--tk-border-dark, rgba(148, 163, 184, 0.24));
+        }
+        html.dark .cinema-ticket-strip {
+            background: rgba(10, 16, 30, 0.65) !important;
+            border-color: rgba(148, 163, 184, 0.14) !important;
+        }
+        html.dark .cinema-ticket-barcode {
+            opacity: 0.55 !important;
+        }
+        html.dark .cinema-ticket-barcode rect {
+            fill: #cbd5e1;
+        }
+        html.dark .cinema-ticket .bg-emerald-50 {
+            background-color: rgba(16, 185, 129, 0.14) !important;
+            border-color: rgba(52, 211, 153, 0.30) !important;
+            color: #6ee7b7 !important;
+        }
+        html.dark .cinema-ticket .bg-cyan-50 {
+            background-color: rgba(6, 182, 212, 0.14) !important;
+            border-color: rgba(34, 211, 238, 0.30) !important;
+            color: #67e8f9 !important;
+        }
+        html.dark .cinema-ticket .bg-amber-50 {
+            background-color: rgba(245, 158, 11, 0.14) !important;
+            border-color: rgba(251, 191, 36, 0.30) !important;
+            color: #fcd34d !important;
+        }
+        html.dark .cinema-ticket .bg-sky-50 {
+            background-color: rgba(14, 165, 233, 0.14) !important;
+            border-color: rgba(56, 189, 248, 0.30) !important;
+            color: #7dd3fc !important;
+        }
+        html.dark .cinema-ticket .bg-rose-50 {
+            background-color: rgba(244, 63, 94, 0.15) !important;
+            border-color: rgba(251, 113, 133, 0.32) !important;
+            color: #fda4af !important;
+        }
+        html.dark .cinema-ticket .bg-purple-50 {
+            background-color: rgba(168, 85, 247, 0.15) !important;
+            border-color: rgba(192, 132, 252, 0.32) !important;
+            color: #d8b4fe !important;
+        }
+        html.dark .cinema-ticket .bg-teal-50 {
+            background-color: rgba(20, 184, 166, 0.14) !important;
+            border-color: rgba(45, 212, 191, 0.30) !important;
+            color: #5eead4 !important;
+        }
+        html.dark .cinema-ticket .bg-slate-100 {
+            background-color: rgba(148, 163, 184, 0.14) !important;
+            border-color: rgba(148, 163, 184, 0.25) !important;
+            color: #cbd5e1 !important;
+        }
+        html.dark .cinema-ticket .border-slate-200 {
+            border-color: rgba(148, 163, 184, 0.18) !important;
+        }
     </style>
 
     <!-- Ticket Cards Grid: Horizontal Cinema Ticket Layout -->
     <div class="cinema-ticket-grid">
         @forelse($tickets as $ticket)
             @php
-                // Status Theme Tokens for Cinema Ticket
+                // Status Theme Tokens for Cinema Ticket (Light & Dark Mode)
                 $ticketTheme = match($ticket->status) {
                     'CLOSE' => [
                         'accent' => '#10b981',
                         'border' => '#a7f3d0',
                         'dash' => '#6ee7b7',
                         'stub_bg' => 'linear-gradient(180deg, #f4fdf9 0%, #ecfdf5 100%)',
+                        'border_dark' => 'rgba(16, 185, 129, 0.32)',
+                        'dash_dark' => 'rgba(52, 211, 153, 0.35)',
+                        'stub_bg_dark' => 'linear-gradient(180deg, #10242d 0%, #0d1d26 100%)',
                         'badge' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
                         'dot' => 'bg-emerald-500',
                     ],
@@ -460,6 +538,9 @@
                         'border' => '#fde68a',
                         'dash' => '#fcd34d',
                         'stub_bg' => 'linear-gradient(180deg, #fffdf5 0%, #fef3c7 100%)',
+                        'border_dark' => 'rgba(245, 158, 11, 0.34)',
+                        'dash_dark' => 'rgba(251, 191, 36, 0.36)',
+                        'stub_bg_dark' => 'linear-gradient(180deg, #25201a 0%, #1c1816 100%)',
                         'badge' => 'bg-amber-50 text-amber-800 border-amber-200',
                         'dot' => 'bg-amber-500',
                     ],
@@ -468,6 +549,9 @@
                         'border' => '#e9d5ff',
                         'dash' => '#d8b4fe',
                         'stub_bg' => 'linear-gradient(180deg, #fcfaff 0%, #f3e8ff 100%)',
+                        'border_dark' => 'rgba(168, 85, 247, 0.34)',
+                        'dash_dark' => 'rgba(192, 132, 252, 0.36)',
+                        'stub_bg_dark' => 'linear-gradient(180deg, #1f1933 0%, #161326 100%)',
                         'badge' => 'bg-purple-50 text-purple-800 border-purple-200',
                         'dot' => 'bg-purple-500',
                     ],
@@ -476,6 +560,9 @@
                         'border' => '#fecdd3',
                         'dash' => '#fda4af',
                         'stub_bg' => 'linear-gradient(180deg, #fff5f6 0%, #ffe4e6 100%)',
+                        'border_dark' => 'rgba(244, 63, 94, 0.36)',
+                        'dash_dark' => 'rgba(251, 113, 133, 0.38)',
+                        'stub_bg_dark' => 'linear-gradient(180deg, #281724 0%, #1d121d 100%)',
                         'badge' => 'bg-rose-50 text-rose-800 border-rose-200',
                         'dot' => 'bg-rose-500',
                     ],
@@ -484,6 +571,9 @@
                         'border' => '#e2e8f0',
                         'dash' => '#cbd5e1',
                         'stub_bg' => 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
+                        'border_dark' => 'rgba(148, 163, 184, 0.25)',
+                        'dash_dark' => 'rgba(148, 163, 184, 0.32)',
+                        'stub_bg_dark' => 'linear-gradient(180deg, #161f32 0%, #0f172a 100%)',
                         'badge' => 'bg-slate-100 text-slate-700 border-slate-200',
                         'dot' => 'bg-slate-400',
                     ],
@@ -492,6 +582,9 @@
                         'border' => '#99f6e4',
                         'dash' => '#5eead4',
                         'stub_bg' => 'linear-gradient(180deg, #f2fdfa 0%, #e6faf6 100%)',
+                        'border_dark' => 'rgba(20, 184, 166, 0.34)',
+                        'dash_dark' => 'rgba(45, 212, 191, 0.36)',
+                        'stub_bg_dark' => 'linear-gradient(180deg, #0f252e 0%, #0c1d27 100%)',
                         'badge' => 'bg-teal-50 text-teal-800 border-teal-200',
                         'dot' => 'bg-teal-500',
                     ],
@@ -501,7 +594,7 @@
                 $slaHours = round($ticket->sla_target_minutes / 60, 1);
             @endphp
             <div class="cinema-ticket group"
-                 style="--tk-accent: {{ $ticketTheme['accent'] }}; --tk-border: {{ $ticketTheme['border'] }}; --tk-dash: {{ $ticketTheme['dash'] }}; --tk-stub-bg: {{ $ticketTheme['stub_bg'] }};">
+                 style="--tk-accent: {{ $ticketTheme['accent'] }}; --tk-border: {{ $ticketTheme['border'] }}; --tk-dash: {{ $ticketTheme['dash'] }}; --tk-stub-bg: {{ $ticketTheme['stub_bg'] }}; --tk-border-dark: {{ $ticketTheme['border_dark'] }}; --tk-dash-dark: {{ $ticketTheme['dash_dark'] }}; --tk-stub-bg-dark: {{ $ticketTheme['stub_bg_dark'] }};">
                 <!-- Left Main Ticket Body (With Center-Left Semicircular Notch) -->
                 <div class="cinema-ticket-main">
                     <div class="cinema-ticket-stripe"></div>
@@ -558,7 +651,7 @@
                         </div>
 
                         <!-- Row 3: Refined Data Strip (CID / ODP + Waktu Buka) -->
-                        <div class="bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100 flex items-center justify-between gap-2 text-[10px]">
+                        <div class="cinema-ticket-strip bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100 flex items-center justify-between gap-2 text-[10px]">
                             @if($ticket->kategori_tiket === 'BACKBONE')
                                 <div class="min-w-0">
                                     <span class="text-[8.5px] uppercase font-bold tracking-wider text-slate-400 block leading-tight">Dampak &amp; Area</span>
@@ -642,7 +735,7 @@
 
                     <!-- Middle: Crisp SVG Ticket Barcode & Serial # -->
                     <div class="flex flex-col items-center gap-1 my-auto">
-                        <svg width="56" height="22" viewBox="0 0 66 26" fill="none" style="width: 56px; height: 22px; opacity: 0.42;" aria-hidden="true">
+                        <svg class="cinema-ticket-barcode" width="56" height="22" viewBox="0 0 66 26" fill="none" style="width: 56px; height: 22px; opacity: 0.42;" aria-hidden="true">
                             <rect x="0" y="0" width="2.5" height="26" rx="0.5" fill="#1e293b"/>
                             <rect x="4.5" y="0" width="1.2" height="26" fill="#1e293b"/>
                             <rect x="7.5" y="0" width="3.5" height="26" rx="0.5" fill="#1e293b"/>
