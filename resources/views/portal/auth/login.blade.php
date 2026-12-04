@@ -178,10 +178,19 @@
             transition: all 0.3s ease;
         }
         html.dark .gomsn-card {
-            background: #0f172a;
+            background: #111827;
             box-shadow:
-                0 24px 60px -16px rgba(0, 0, 0, 0.65),
-                0 0 0 1px rgba(255, 255, 255, 0.08);
+                0 24px 60px -16px rgba(0, 0, 0, 0.75),
+                0 0 0 1px rgba(45, 212, 191, 0.16);
+        }
+        html.dark .gomsn-wave-solid {
+            fill: #0b0f19 !important;
+        }
+        html.dark .gomsn-wave-soft {
+            fill: rgba(20, 184, 166, 0.16) !important;
+        }
+        html.dark .gomsn-skyline-window {
+            fill: #0b0f19 !important;
         }
 
         /* Input Styling matching theme */
@@ -243,13 +252,22 @@
             color: var(--gomsn-accent, #0b5e63) !important;
             transition: color 0.3s ease;
         }
+        html.dark .gomsn-theme-text {
+            color: #2dd4bf !important;
+        }
         .gomsn-theme-icon-bg {
             background-color: var(--color-teal-50, #e3f7f5) !important;
             transition: background-color 0.3s ease;
         }
+        html.dark .gomsn-theme-icon-bg {
+            background-color: rgba(20, 184, 166, 0.14) !important;
+        }
         .gomsn-theme-icon-border {
             border-color: var(--color-teal-200, #cdeee9) !important;
             transition: border-color 0.3s ease;
+        }
+        html.dark .gomsn-theme-icon-border {
+            border-color: rgba(45, 212, 191, 0.32) !important;
         }
         .group:focus-within .gomsn-field-icon {
             color: var(--gomsn-accent, #0b5e63) !important;
@@ -340,6 +358,15 @@
             background: var(--color-teal-100, #E2F5F4);
             border-color: var(--gomsn-accent, #0B8A87);
             transform: translateY(-1px);
+        }
+        html.dark .gomsn-btn-biometric {
+            background: #1e293b;
+            border-color: rgba(45, 212, 191, 0.32);
+            color: #2dd4bf;
+        }
+        html.dark .gomsn-btn-biometric:hover:not(:disabled) {
+            background: #263549;
+            border-color: #2dd4bf;
         }
         .gomsn-btn-biometric:disabled {
             opacity: 0.6;
@@ -569,15 +596,15 @@
             <!-- Mobile/Tablet Horizontal Wave Transition -->
             <svg class="gomsn-mid-wave-mobile" viewBox="0 0 1440 220" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <path d="M0,128 C280,55 560,15 860,68 C1110,112 1300,96 1440,34 L1440,220 L0,220 Z" fill="rgba(45, 212, 191, 0.24)" />
-                <path d="M0,152 C320,76 620,42 930,92 C1165,130 1330,104 1440,56 L1440,220 L0,220 Z" fill="rgba(204, 251, 241, 0.45)" />
-                <path d="M0,174 C340,94 670,66 980,114 C1200,148 1350,122 1440,82 L1440,220 L0,220 Z" fill="#eef7f9" />
+                <path class="gomsn-wave-soft" d="M0,152 C320,76 620,42 930,92 C1165,130 1330,104 1440,56 L1440,220 L0,220 Z" fill="rgba(204, 251, 241, 0.45)" />
+                <path class="gomsn-wave-solid" d="M0,174 C340,94 670,66 980,114 C1200,148 1350,122 1440,82 L1440,220 L0,220 Z" fill="#eef7f9" />
             </svg>
 
             <!-- Desktop Vertical Curved Wave Transition (Left Teal -> Right Soft Ice-White) -->
             <svg class="gomsn-mid-wave-desktop" viewBox="0 0 160 1000" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <path d="M22,0 C78,180 96,350 62,530 C30,700 84,860 54,1000 L162,1000 L162,0 Z" fill="rgba(45, 212, 191, 0.25)" />
-                <path d="M46,0 C102,180 120,350 86,530 C54,700 108,860 78,1000 L162,1000 L162,0 Z" fill="rgba(204, 251, 241, 0.55)" />
-                <path d="M70,0 C126,180 144,350 110,530 C78,700 132,860 102,1000 L162,1000 L162,0 Z" fill="#f3f9fb" />
+                <path class="gomsn-wave-soft" d="M46,0 C102,180 120,350 86,530 C54,700 108,860 78,1000 L162,1000 L162,0 Z" fill="rgba(204, 251, 241, 0.55)" />
+                <path class="gomsn-wave-solid" d="M70,0 C126,180 144,350 110,530 C78,700 132,860 102,1000 L162,1000 L162,0 Z" fill="#f3f9fb" />
             </svg>
         </div>
 
@@ -692,10 +719,10 @@
 
                         <!-- Card Heading -->
                         <div class="text-center mb-4">
-                            <h2 style="color: #0b2333 !important;" class="font-heading text-[23px] sm:text-[26px] font-extrabold text-[#0b2333] dark:text-white tracking-tight leading-tight">
+                            <h2 class="font-heading text-[23px] sm:text-[26px] font-extrabold text-[#0b2333] dark:text-white tracking-tight leading-tight">
                                 Masuk ke Akun
                             </h2>
-                            <p style="color: #64748b !important;" class="text-[12.5px] sm:text-[13px] text-slate-500 dark:text-slate-400 mt-1">
+                            <p class="text-[12.5px] sm:text-[13px] text-slate-500 dark:text-slate-400 mt-1">
                                 Silakan login untuk mengakses layanan GOMSN
                             </p>
                         </div>
