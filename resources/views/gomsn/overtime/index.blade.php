@@ -257,7 +257,12 @@
         <!-- 1. TOP FILTER BAR (PERSIS GAMBAR 1 DENGAN PERIODE, CARI, DIVISI, EXPORT) -->
         <!-- ============================================================== -->
         <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-            <form method="GET" action="{{ route('gomsn.overtime.index') }}" class="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-4">
+            @php
+                $isViewingSelf = (! $isAtasan && ! $isFinance && ! $isHrd && ! $isSuperAdmin) || ($isHrd && $viewMode === 'saya');
+                $showEmployeeSearch = empty($selectedUserId) && ! $isViewingSelf;
+                $isCompactFilter = ! $showEmployeeSearch && ! ($canFilterDivisi && ! $isViewingSelf);
+            @endphp
+            <form method="GET" action="{{ route('gomsn.overtime.index') }}" class="flex {{ $isCompactFilter ? 'flex-row items-end' : 'flex-col lg:flex-row items-stretch lg:items-end' }} justify-between gap-3 sm:gap-4">
                 @if ($selectedUserId)
                     <input type="hidden" name="user_id" value="{{ $selectedUserId }}">
                 @endif
@@ -269,9 +274,6 @@
                 @endif
 
                 @php
-                    $isViewingSelf = (! $isAtasan && ! $isFinance && ! $isHrd && ! $isSuperAdmin) || ($isHrd && $viewMode === 'saya');
-                    $showEmployeeSearch = empty($selectedUserId) && ! $isViewingSelf;
-
                     if ($showEmployeeSearch) {
                         $gridColsClass = $canFilterDivisi ? 'sm:grid-cols-3' : 'sm:grid-cols-2 max-w-2xl';
                     } else {
@@ -335,10 +337,10 @@
                 </div>
 
                 <!-- Action Buttons: Filter & Excel Export -->
-                <div class="flex items-center gap-2 w-full sm:w-auto sm:self-end pt-1 sm:pt-0">
+                <div class="flex items-center gap-2 {{ $isCompactFilter ? 'w-auto shrink-0' : 'w-full sm:w-auto sm:self-end pt-1 sm:pt-0' }}">
                     <!-- Tombol Filter Gradient -->
                     <button type="submit" 
-                            class="flex-1 sm:flex-initial py-2.5 px-4 sm:px-5 rounded-xl text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-xs hover:opacity-95 transition cursor-pointer"
+                            class="{{ $isCompactFilter ? 'px-4 sm:px-5' : 'flex-1 sm:flex-initial px-4 sm:px-5' }} py-2.5 rounded-xl text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-xs hover:opacity-95 transition cursor-pointer whitespace-nowrap"
                             style="background: var(--gomsn-active-bg) !important;">
                         <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
