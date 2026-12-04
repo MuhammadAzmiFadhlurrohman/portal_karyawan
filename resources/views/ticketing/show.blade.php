@@ -96,54 +96,151 @@
     @endphp
 
     <!-- ========================================================================= -->
-    <!-- 1. TOP HEADER BANNER (Futuristic Metallic Ocean Teal matching Dashboard) -->
+    <!-- 1. TOP HEADER BANNER (Cinema Ticket Silhouette + Tactile Paper Texture)   -->
     <!-- ========================================================================= -->
-    <div class="gomsn-themed-banner relative rounded-2xl md:rounded-3xl p-4 sm:py-5 sm:px-6 text-white border border-white/15 shadow-[0_8px_30px_rgba(2,40,54,0.45)] select-none z-20"
-         style="background: var(--gomsn-header-bg) !important;">
-        
-        <!-- SVG Geometric Tech Contours, Diagonal Glass Bars & Dot Grids (Clipped in an absolute overlay so it never clips dropdowns) -->
-        <div class="absolute inset-0 rounded-2xl md:rounded-3xl overflow-hidden pointer-events-none z-0">
-            <svg class="w-full h-full" viewBox="0 0 1100 240" fill="none" preserveAspectRatio="none">
-                <defs>
-                    <linearGradient id="tktHdrDiag1" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.30"/>
-                        <stop offset="60%" stop-color="#14b8a6" stop-opacity="0.10"/>
-                        <stop offset="100%" stop-color="#04272a" stop-opacity="0"/>
-                    </linearGradient>
-                    <linearGradient id="tktHdrDiag2" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#5eead4" stop-opacity="0.18"/>
-                        <stop offset="100%" stop-color="#0d9488" stop-opacity="0"/>
-                    </linearGradient>
-                    <linearGradient id="tktHdrArc" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#5eead4" stop-opacity="0.40"/>
-                        <stop offset="50%" stop-color="#14b8a6" stop-opacity="0.18"/>
-                        <stop offset="100%" stop-color="#042f2e" stop-opacity="0.04"/>
-                    </linearGradient>
-                    <pattern id="tktHdrDots" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
-                        <circle cx="2" cy="2" r="1.2" fill="#5eead4" fill-opacity="0.25"/>
-                    </pattern>
-                </defs>
-                <!-- Diagonal Glass Accent Bars -->
-                <path d="M -60 -30 L 70 -30 L -15 180 L -145 180 Z" fill="url(#tktHdrDiag1)"/>
-                <path d="M -15 -30 L 35 -30 L -65 190 L -115 190 Z" fill="url(#tktHdrDiag2)"/>
-                <!-- Right Subtle Wave Flare -->
-                <path d="M 750 0 C 830 80, 910 120, 1100 160 L 1100 0 Z" fill="url(#tktHdrDiag1)" opacity="0.35"/>
-                <!-- Concentric Rims -->
-                <circle cx="950" cy="120" r="190" stroke="url(#tktHdrArc)" stroke-width="1.2" opacity="0.45"/>
-                <circle cx="950" cy="120" r="250" stroke="url(#tktHdrArc)" stroke-width="0.9" stroke-dasharray="6 5" opacity="0.3"/>
-                <!-- Dot Matrix Grids -->
-                <rect x="990" y="16" width="72" height="38" fill="url(#tktHdrDots)"/>
-                <rect x="20" y="180" width="72" height="38" fill="url(#tktHdrDots)"/>
-            </svg>
+    <style>
+        .ticket-hero-wrap {
+            position: relative;
+            z-index: 20;
+        }
+        .ticket-hero-bg {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: stretch;
+            pointer-events: none;
+            z-index: 0;
+            filter: drop-shadow(0 10px 22px rgba(2, 40, 54, 0.34)) drop-shadow(0 3px 6px rgba(2, 40, 54, 0.22));
+        }
+        html.dark .ticket-hero-bg {
+            filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.55)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.35));
+        }
+        .ticket-hero-bg-main {
+            position: relative;
+            flex: 1 1 0%;
+            min-width: 0;
+            border: 1px solid rgba(94, 234, 212, 0.22);
+            border-right: 0;
+            border-radius: 8px 0 0 8px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 0 rgba(94, 234, 212, 0.35), inset 0 -2px 6px rgba(0, 0, 0, 0.28), inset -10px 0 16px -10px rgba(0, 0, 0, 0.45);
+            -webkit-mask-image: radial-gradient(circle 14px at 0% 50%, transparent 13.5px, #000 14px);
+            mask-image: radial-gradient(circle 14px at 0% 50%, transparent 13.5px, #000 14px);
+        }
+        .ticket-hero-bg-main::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.11'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='70' viewBox='0 0 140 70'%3E%3Cpath d='M0 35 Q 35 6, 70 35 T 140 35' fill='none' stroke='%235eead4' stroke-opacity='0.09' stroke-width='1'/%3E%3Cpath d='M0 47 Q 35 18, 70 47 T 140 47' fill='none' stroke='%235eead4' stroke-opacity='0.06' stroke-width='0.9'/%3E%3Cpath d='M0 23 Q 35 -6, 70 23 T 140 23' fill='none' stroke='%235eead4' stroke-opacity='0.06' stroke-width='0.9'/%3E%3C/svg%3E"),
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 9px);
+            background-size: 140px 140px, 140px 70px, 13px 13px;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .ticket-hero-bg-main::after {
+            content: "";
+            position: absolute;
+            left: -15px;
+            top: 50%;
+            width: 30px;
+            height: 30px;
+            transform: translateY(-50%);
+            border-radius: 9999px;
+            border: 1.5px solid rgba(94, 234, 212, 0.35);
+            pointer-events: none;
+            z-index: 5;
+        }
+        .ticket-hero-bg-perf {
+            position: relative;
+            width: 0;
+            flex-shrink: 0;
+            border-left: 2px dashed rgba(94, 234, 212, 0.40);
+            z-index: 4;
+        }
+        .ticket-hero-bg-stub {
+            position: relative;
+            width: 340px;
+            flex-shrink: 0;
+            border-top: 1px solid rgba(94, 234, 212, 0.22);
+            border-bottom: 1px solid rgba(94, 234, 212, 0.22);
+            box-shadow: inset 0 1px 0 rgba(94, 234, 212, 0.30), inset 0 -2px 6px rgba(0, 0, 0, 0.28), inset 12px 0 16px -10px rgba(0, 0, 0, 0.50);
+            overflow: hidden;
+            -webkit-mask-image: radial-gradient(circle 4.5px at 100% 6px, transparent 4px, #000 4.5px);
+            -webkit-mask-size: 100% 12px;
+            -webkit-mask-repeat: repeat-y;
+            mask-image: radial-gradient(circle 4.5px at 100% 6px, transparent 4px, #000 4.5px);
+            mask-size: 100% 12px;
+            mask-repeat: repeat-y;
+        }
+        .ticket-hero-bg-stub::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: rgba(2, 24, 34, 0.24);
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.13'/%3E%3C/svg%3E"),
+                repeating-linear-gradient(45deg, rgba(94, 234, 212, 0.04) 0px, rgba(94, 234, 212, 0.04) 1px, transparent 1px, transparent 8px);
+            background-size: 140px 140px, 11px 11px;
+            pointer-events: none;
+            z-index: 1;
+        }
+        @media (max-width: 767px) {
+            .ticket-hero-bg-perf {
+                display: none;
+            }
+            .ticket-hero-bg-stub {
+                width: 24px;
+            }
+        }
+    </style>
 
-            <!-- Ambient Glow Orbs -->
-            <div class="absolute -left-16 -top-16 w-52 h-52 rounded-full bg-teal-400/15 blur-3xl"></div>
-            <div class="absolute right-1/4 -bottom-16 w-60 h-60 rounded-full bg-cyan-400/12 blur-3xl"></div>
-            <div class="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#5eead4]/70 to-transparent"></div>
-            <div class="absolute inset-x-4 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#2dd4bf]/30 to-transparent"></div>
+    <div class="ticket-hero-wrap py-4 pl-6 pr-5 sm:py-5 sm:pl-8 sm:pr-7 text-white select-none">
+        <!-- Masked Cinema Ticket Background Layer (Never clips foreground dropdowns) -->
+        <div class="ticket-hero-bg" aria-hidden="true">
+            <div class="ticket-hero-bg-main gomsn-themed-banner" style="background: var(--gomsn-header-bg) !important;">
+                <!-- Status Accent Stripe on Far Left -->
+                <div class="absolute top-0 bottom-0 left-0 w-1.5 {{ $stripeBg }} z-10"></div>
+
+                <!-- SVG Geometric Tech Contours, Diagonal Glass Bars & Dot Grids -->
+                <div class="absolute inset-0 overflow-hidden pointer-events-none z-0">
+                    <svg class="w-full h-full" viewBox="0 0 1100 240" fill="none" preserveAspectRatio="none">
+                        <defs>
+                            <linearGradient id="tktHdrDiag1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.30"/>
+                                <stop offset="60%" stop-color="#14b8a6" stop-opacity="0.10"/>
+                                <stop offset="100%" stop-color="#04272a" stop-opacity="0"/>
+                            </linearGradient>
+                            <linearGradient id="tktHdrDiag2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#5eead4" stop-opacity="0.18"/>
+                                <stop offset="100%" stop-color="#0d9488" stop-opacity="0"/>
+                            </linearGradient>
+                            <linearGradient id="tktHdrArc" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#5eead4" stop-opacity="0.40"/>
+                                <stop offset="50%" stop-color="#14b8a6" stop-opacity="0.18"/>
+                                <stop offset="100%" stop-color="#042f2e" stop-opacity="0.04"/>
+                            </linearGradient>
+                            <pattern id="tktHdrDots" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
+                                <circle cx="2" cy="2" r="1.2" fill="#5eead4" fill-opacity="0.25"/>
+                            </pattern>
+                        </defs>
+                        <path d="M -60 -30 L 70 -30 L -15 180 L -145 180 Z" fill="url(#tktHdrDiag1)"/>
+                        <path d="M -15 -30 L 35 -30 L -65 190 L -115 190 Z" fill="url(#tktHdrDiag2)"/>
+                        <circle cx="850" cy="120" r="190" stroke="url(#tktHdrArc)" stroke-width="1.2" opacity="0.40"/>
+                        <rect x="20" y="180" width="72" height="38" fill="url(#tktHdrDots)"/>
+                    </svg>
+                    <div class="absolute -left-16 -top-16 w-52 h-52 rounded-full bg-teal-400/15 blur-3xl"></div>
+                    <div class="absolute right-1/4 -bottom-16 w-60 h-60 rounded-full bg-cyan-400/12 blur-3xl"></div>
+                </div>
+            </div>
+
+            <div class="ticket-hero-bg-perf"></div>
+
+            <div class="ticket-hero-bg-stub gomsn-themed-banner" style="background: var(--gomsn-header-bg) !important;"></div>
         </div>
 
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 sm:gap-4">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <!-- Left Info Area -->
             <div class="space-y-2.5 sm:space-y-3 min-w-0 flex-1">
                 <!-- Row 1: Badges & Status (Kategori, No Tiket, Status, Prioritas) -->
@@ -219,8 +316,34 @@
                 </div>
             </div>
 
-            <!-- Right Actions Area (Kembali & Menu Aksi) -->
-            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0 pt-2 md:pt-0 border-t border-white/10 md:border-t-0 md:self-center">
+            <!-- Right Actions Stub Area (Barcode + Kembali & Menu Aksi) -->
+            <div class="flex flex-col justify-center gap-2.5 shrink-0 pt-2.5 md:pt-0 md:pl-6 border-t border-dashed border-teal-300/25 md:border-t-0 md:self-center"
+                 style="min-width: 0;">
+                <div class="hidden md:flex items-center justify-between gap-3 px-0.5 opacity-60" aria-hidden="true">
+                    <span class="text-[9.5px] font-mono font-bold tracking-widest uppercase text-teal-200">STUB #{{ str_pad($tiket->id, 4, '0', STR_PAD_LEFT) }}</span>
+                    <svg width="76" height="16" viewBox="0 0 76 16" fill="none" style="width: 76px; height: 16px;">
+                        <rect x="0" y="0" width="2.5" height="16" fill="#99f6e4"/>
+                        <rect x="4.5" y="0" width="1.2" height="16" fill="#99f6e4"/>
+                        <rect x="7.5" y="0" width="3.5" height="16" fill="#99f6e4"/>
+                        <rect x="13" y="1" width="1.2" height="14" fill="#99f6e4"/>
+                        <rect x="16" y="0" width="2" height="16" fill="#99f6e4"/>
+                        <rect x="20" y="0" width="1.2" height="16" fill="#99f6e4"/>
+                        <rect x="23" y="0" width="4" height="16" fill="#99f6e4"/>
+                        <rect x="29" y="2" width="1.2" height="12" fill="#99f6e4"/>
+                        <rect x="32" y="0" width="2.5" height="16" fill="#99f6e4"/>
+                        <rect x="36.5" y="0" width="3" height="16" fill="#99f6e4"/>
+                        <rect x="41.5" y="0" width="1.2" height="16" fill="#99f6e4"/>
+                        <rect x="44.5" y="1" width="2.5" height="14" fill="#99f6e4"/>
+                        <rect x="49" y="0" width="1.2" height="16" fill="#99f6e4"/>
+                        <rect x="52" y="0" width="3.5" height="16" fill="#99f6e4"/>
+                        <rect x="57.5" y="0" width="1.2" height="16" fill="#99f6e4"/>
+                        <rect x="60.5" y="0" width="2" height="16" fill="#99f6e4"/>
+                        <rect x="64.5" y="0" width="3.5" height="16" fill="#99f6e4"/>
+                        <rect x="70" y="0" width="1.2" height="16" fill="#99f6e4"/>
+                        <rect x="73" y="0" width="2.5" height="16" fill="#99f6e4"/>
+                    </svg>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-2.5">
                 <a href="{{ route('tickets.index') }}"
                    class="flex-1 md:flex-initial h-9 sm:h-10 inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 rounded-xl font-semibold text-xs text-teal-100 bg-white/10 hover:bg-white/20 border border-white/20 hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer shadow-xs whitespace-nowrap">
                     <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
@@ -348,6 +471,7 @@
                             @endif
                         </div>
                     </div>
+                </div>
                 </div>
             </div>
         </div>
