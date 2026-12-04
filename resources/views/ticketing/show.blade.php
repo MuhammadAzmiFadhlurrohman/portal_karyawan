@@ -207,8 +207,17 @@
             .ticket-hero-bg-perf {
                 display: none;
             }
+            .ticket-hero-bg-main {
+                box-shadow: inset 0 1px 0 rgba(94, 234, 212, 0.35), inset 0 -2px 6px rgba(0, 0, 0, 0.28);
+            }
             .ticket-hero-bg-stub {
-                width: 24px;
+                width: 16px;
+                box-shadow: inset 0 1px 0 rgba(94, 234, 212, 0.35), inset 0 -2px 6px rgba(0, 0, 0, 0.28);
+            }
+            .ticket-hero-bg-stub::before {
+                background-color: transparent;
+                background-image:
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.11'/%3E%3C/svg%3E");
             }
         }
         .ticket-detail-card {
@@ -277,7 +286,7 @@
 
         <div class="relative z-10 flex flex-col md:flex-row md:items-stretch justify-between">
             <!-- Left Info Area -->
-            <div class="py-4 pl-7 pr-5 sm:py-5 sm:pl-9 sm:pr-6 space-y-2.5 sm:space-y-3 min-w-0 flex-1 flex flex-col justify-center">
+            <div class="py-4 pl-6 pr-6 sm:py-5 sm:pl-9 sm:pr-6 space-y-2.5 sm:space-y-3 min-w-0 flex-1 flex flex-col justify-center">
                 <!-- Row 1: Badges & Status (Kategori, No Tiket, Status, Prioritas) -->
                 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <!-- Category Badge -->
@@ -298,13 +307,6 @@
                         <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full {{ $tiket->status === 'CLOSE' ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse' }}"></span>
                         <span>{{ $tiket->status }}</span>
                     </span>
-
-                    <!-- Priority Badge -->
-                    @if($tiket->priority)
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[10px] sm:text-[11px] bg-white/10 border border-white/20 text-white/90 shrink-0">
-                            {{ $tiket->priority }}
-                        </span>
-                    @endif
                 </div>
 
                 <!-- Row 2: Headline / Judul Gangguan -->
@@ -352,7 +354,7 @@
             </div>
 
             <!-- Right Actions Stub Area (Barcode + Kembali & Menu Aksi) -->
-            <div class="ticket-hero-stub-fg flex flex-col justify-center gap-2.5 shrink-0 px-5 pb-4 pt-3 md:py-5 border-t border-dashed border-teal-300/25 md:border-t-0">
+            <div class="ticket-hero-stub-fg flex flex-col justify-center gap-2.5 shrink-0 px-6 pb-4 pt-3 md:py-5 border-t border-dashed border-teal-300/25 md:border-t-0">
                 <div class="hidden md:flex items-center justify-between gap-3 pb-2 border-b border-dashed border-teal-300/20" aria-hidden="true">
                     <div class="flex flex-col leading-tight">
                         <span class="text-[8.5px] font-mono uppercase tracking-widest text-teal-200/60">No. Seri Tiket</span>
