@@ -879,19 +879,33 @@ class TicketController extends Controller
             $closedTiket = $this->stateMachine->verifyAndClose($tiket, $request->user());
 
             try {
-                app(ActiveJobNotificationService::class)->clearActiveJob($tiket);
+                $assigneeIdsForClear = $tiket->assignees()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
                 $recipientIds = $this->collectClosingNotificationRecipients($tiket, (int) $request->user()->id);
-                if (! empty($recipientIds)) {
-                    $noTiket = $tiket->no_tiket ?: $tiket->nomor_tiket;
-                    app(FcmService::class)->sendToUsers(
-                        userIds: $recipientIds,
-                        eventType: 'tiket',
-                        title: "Tiket Selesai Diverifikasi [{$noTiket}]",
-                        body: "Tiket [{$noTiket}] telah diverifikasi & DITUTUP oleh {$request->user()->name}.",
-                        deepLink: route('tickets.show', $tiket->id),
-                        extraData: ['reference_id' => $tiket->id, 'tag' => 'tiket-verify-' . $tiket->id]
-                    );
-                }
+                $noTiket = $tiket->no_tiket ?: ('#' . $tiket->id);
+                $targetLabel = $tiket->customer_name ?: ($tiket->backbone_segment ?: $tiket->kategori_tiket);
+                $actorName = $request->user()->name;
+                $tiketId = $tiket->id;
+                $deepLink = route('tickets.show', $tiketId);
+                $mttrText = $closedTiket->net_mttr_minutes !== null ? ($closedTiket->net_mttr_minutes . 'm') : '-';
+                $slaStatusText = (string) ($closedTiket->sla_status ?: '-');
+
+                dispatch(function () use ($tiket, $assigneeIdsForClear, $recipientIds, $noTiket, $targetLabel, $actorName, $tiketId, $deepLink, $mttrText, $slaStatusText): void {
+                    try {
+                        if (! empty($assigneeIdsForClear)) {
+                            app(ActiveJobNotificationService::class)->clearActiveJob($tiket, $assigneeIdsForClear);
+                        }
+                        if (! empty($recipientIds)) {
+                            app(FcmService::class)->sendToUsers(
+                                userIds: $recipientIds,
+                                eventType: 'tiket',
+                                title: "✅ Tiket Ditutup [{$noTiket}] — {$targetLabel}",
+                                body: "Tiket [{$noTiket}] ({$targetLabel}) telah ditutup (Closing NOC) oleh {$actorName}. MTTR: {$mttrText} ({$slaStatusText}).",
+                                deepLink: $deepLink,
+                                extraData: ['reference_id' => $tiketId, 'tag' => 'tiket-verify-' . $tiketId]
+                            );
+                        }
+                    } catch (\Throwable) {}
+                })->afterResponse();
             } catch (\Throwable) {}
 
             $msg = "Tiket {$tiket->no_tiket} berhasil diverifikasi & DITUTUP. MTTR Bersih: {$closedTiket->net_mttr_minutes}m, Status SLA: {$closedTiket->sla_status}.";
@@ -1116,7 +1130,9 @@ class TicketController extends Controller
     private function collectClosingNotificationRecipients(Tiket $tiket, int $actorId): array
     {
         $assigneeIds = $tiket->assignees()->pluck('users.id')->toArray();
+        $chronologyUserIds = $tiket->chronologies()->distinct()->pluck('user_id')->toArray();
         $roleIds = User::query()
+            ->where('is_active', true)
             ->where(function ($query) {
                 $query->whereHas('roles', fn ($q) => $q->whereIn('name', [
                     'atasan_teknik',
@@ -1126,15 +1142,20 @@ class TicketController extends Controller
                     'karyawan_noc',
                     'helpdesk',
                     'atasan_noc',
+                    'admin',
+                    'super_admin',
                 ]))
                 ->orWhere('division', 'like', '%NOC%');
             })
             ->pluck('id')
             ->toArray();
 
-        $all = array_merge($assigneeIds, $roleIds);
+        $all = array_merge($assigneeIds, $chronologyUserIds, $roleIds);
         if ($tiket->created_by) {
             $all[] = (int) $tiket->created_by;
+        }
+        if ($tiket->closing_awal_by) {
+            $all[] = (int) $tiket->closing_awal_by;
         }
 
         return array_values(array_diff(
