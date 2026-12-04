@@ -27,12 +27,56 @@ class EmployeeAttendanceRecapController extends Controller
             abort(403, 'Akses rekap absensi karyawan hanya untuk HRD, Administrator, dan Direksi.');
         }
 
+        $data = $this->buildRecapData($request);
+
+        return view('attendance.employee_recap.index', $data);
+    }
+
+    /**
+     * Export monthly employee attendance recap to a styled Excel (.xlsx) file.
+     */
+    public function export(Request $request): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        $actor = $request->user();
+        if (! $actor || ! $actor->hasRole(['super_admin', 'admin', 'hrd', 'ceo'])) {
+            abort(403, 'Akses export rekap absensi hanya untuk HRD, Administrator, dan Direksi.');
+        }
+
+        if (! class_exists(\ZipArchive::class)) {
+            abort(500, 'Ekstensi PHP ZipArchive tidak tersedia untuk membuat file Excel (.xlsx).');
+        }
+
+        $data = $this->buildRecapData($request);
+        $year = $data['year'];
+        $month = $data['month'];
+
+        $monthLabel = Carbon::createFromDate($year, $month, 1, 'Asia/Jakarta')->locale('id')->translatedFormat('F Y');
+        $printedAt = now('Asia/Jakarta')->locale('id')->translatedFormat('d M Y, H:i') . ' WIB';
+
+        $xlsxPath = $this->generateRecapXlsxFile($data, $monthLabel, $printedAt);
+        $monthPadded = sprintf('%02d', $month);
+        $filename = "rekap-absensi-karyawan-{$year}-{$monthPadded}.xlsx";
+
+        return response()->download(
+            $xlsxPath,
+            $filename,
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        )->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Build monthly recap data shared between index view and Excel export.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildRecapData(Request $request): array
+    {
         $now = now('Asia/Jakarta');
         $year = (int) $request->integer('year', (int) $now->format('Y'));
         $month = (int) $request->integer('month', (int) $now->format('n'));
         $search = trim((string) $request->input('q', ''));
 
-        // Query active employees
+        // Query active & attendance-required employees
         $employeesQuery = User::query()
             ->where('is_active', true)
             ->attendanceActive()
@@ -112,7 +156,7 @@ class EmployeeAttendanceRecapController extends Controller
             $userAttendances = $attendancesGrouped->get($emp->id, collect());
             $hadirCount = $userAttendances->where('status', 'present')->count();
             $terlambatCount = $userAttendances->where('status', 'late')->count();
-            $alpaCount = $userAttendances->where('status', 'alpa')->count();
+            $alpaCount = $userAttendances->whereIn('status', ['absent', 'alpa'])->count();
 
             // Calculate Fast Deductions (honor manual admin override when set)
             $lateDeduction = 0.0;
@@ -156,14 +200,15 @@ class EmployeeAttendanceRecapController extends Controller
                 'alpa' => $alpaCount,
                 'sisa_cuti' => $sisaCuti,
                 'cuti_terpakai' => $cutiTerpakai,
-                'total_potongan' => $grandTotalPotongan,
+                'late_potongan' => round($lateDeduction, 2),
                 'alpa_potongan' => $alpaDeduction,
+                'total_potongan' => $grandTotalPotongan,
             ];
         }
 
         $avgKehadiran = $totalEmployees > 0 ? round($totalPresentAll / $totalEmployees, 1) : 0;
 
-        return view('attendance.employee_recap.index', [
+        return [
             'year' => $year,
             'month' => $month,
             'search' => $search,
@@ -173,7 +218,309 @@ class EmployeeAttendanceRecapController extends Controller
             'totalCutiApprovedAll' => $totalCutiApprovedAll,
             'totalPotonganAll' => $totalPotonganAll,
             'cards' => $cards,
-        ]);
+        ];
+    }
+
+    /**
+     * Build a styled, corporate-ready .xlsx workbook for the monthly employee attendance recap.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function generateRecapXlsxFile(array $data, string $monthLabel, string $printedAt): string
+    {
+        $sharedStrings = [];
+        $sharedStringMap = [];
+        $intern = static function (string $str) use (&$sharedStrings, &$sharedStringMap): int {
+            if (isset($sharedStringMap[$str])) {
+                return $sharedStringMap[$str];
+            }
+            $idx = count($sharedStrings);
+            $sharedStrings[] = $str;
+            $sharedStringMap[$str] = $idx;
+
+            return $idx;
+        };
+
+        $escapeXml = static fn (string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $colLetters = static function (int $index): string {
+            $letters = '';
+            $n = $index;
+            while ($n >= 0) {
+                $letters = chr(ord('A') + ($n % 26)) . $letters;
+                $n = intdiv($n, 26) - 1;
+            }
+
+            return $letters;
+        };
+
+        $strCell = static function (string $ref, string $val, int $style) use ($intern): string {
+            $sIdx = $intern($val);
+
+            return "<c r=\"{$ref}\" t=\"s\" s=\"{$style}\"><v>{$sIdx}</v></c>";
+        };
+        $numCell = static function (string $ref, int|float $val, int $style): string {
+            return "<c r=\"{$ref}\" s=\"{$style}\"><v>{$val}</v></c>";
+        };
+        $formulaCell = static function (string $ref, string $formula, int $style): string {
+            return "<c r=\"{$ref}\" s=\"{$style}\"><f>{$formula}</f></c>";
+        };
+
+        $rowsXml = '';
+
+        // Row 1: Corporate Title Banner (A1:M1)
+        $r1 = '';
+        for ($c = 0; $c < 13; $c++) {
+            $ref = $colLetters($c) . '1';
+            $r1 .= $c === 0
+                ? $strCell($ref, 'REKAP ABSENSI KARYAWAN — PT. MSN', 1)
+                : "<c r=\"{$ref}\" s=\"1\"/>";
+        }
+        $rowsXml .= "<row r=\"1\" ht=\"30\" customHeight=\"1\">{$r1}</row>";
+
+        // Row 2: Subtitle Banner (A2:M2)
+        $r2 = '';
+        $subtitle = "Periode: {$monthLabel}   |   Hari Kerja: {$data['scheduledDaysCount']} hari   |   Dicetak: {$printedAt}";
+        for ($c = 0; $c < 13; $c++) {
+            $ref = $colLetters($c) . '2';
+            $r2 .= $c === 0
+                ? $strCell($ref, $subtitle, 2)
+                : "<c r=\"{$ref}\" s=\"2\"/>";
+        }
+        $rowsXml .= "<row r=\"2\" ht=\"21\" customHeight=\"1\">{$r2}</row>";
+
+        // Row 3: Spacer
+        $rowsXml .= '<row r="3" ht="8" customHeight="1"/>';
+
+        // Row 4: KPI Summary Strip (A4:M4)
+        $r4 = $strCell('A4', 'Total Karyawan:', 3)
+            . $strCell('B4', '', 3)
+            . $numCell('C4', (int) $data['totalEmployees'], 4)
+            . $strCell('D4', 'Rata-rata Hadir:', 3)
+            . $numCell('E4', (float) $data['avgKehadiran'], 16)
+            . $strCell('F4', 'Cuti Disetujui:', 3)
+            . $strCell('G4', '', 3)
+            . $numCell('H4', (int) $data['totalCutiApprovedAll'], 4)
+            . $strCell('I4', 'Total Potongan:', 3)
+            . $strCell('J4', '', 3)
+            . $numCell('K4', (float) $data['totalPotonganAll'], 5)
+            . $strCell('L4', '', 5)
+            . $strCell('M4', '', 5);
+        $rowsXml .= "<row r=\"4\" ht=\"22\" customHeight=\"1\">{$r4}</row>";
+
+        // Row 5: Spacer
+        $rowsXml .= '<row r="5" ht="10" customHeight="1"/>';
+
+        // Row 6: Table Column Headers
+        $headers = [
+            'No',
+            'Kode',
+            'Nama Karyawan',
+            'Divisi',
+            'Jabatan',
+            'Hadir',
+            'Terlambat',
+            'Alpa',
+            'Cuti Terpakai',
+            'Sisa Cuti',
+            'Potongan Terlambat',
+            'Potongan Alpa',
+            'Total Potongan',
+        ];
+        $r6 = '';
+        foreach ($headers as $cIdx => $hText) {
+            $r6 .= $strCell($colLetters($cIdx) . '6', $hText, 6);
+        }
+        $rowsXml .= "<row r=\"6\" ht=\"26\" customHeight=\"1\">{$r6}</row>";
+
+        // Data Rows starting at Row 7
+        $startRow = 7;
+        $currentRow = $startRow;
+        $cards = $data['cards'];
+
+        foreach ($cards as $idx => $card) {
+            /** @var User $emp */
+            $emp = $card['user'];
+            $isAlt = ($idx % 2 === 1);
+
+            $sCenter = $isAlt ? 8 : 7;
+            $sLeft = $isAlt ? 10 : 9;
+            $sCurrency = $isAlt ? 12 : 11;
+            $sTotalCur = $card['total_potongan'] > 0 ? 14 : ($isAlt ? 12 : 11);
+            $sAlpa = $card['alpa'] > 0 ? 13 : $sCenter;
+
+            $rowCells = ''
+                . $numCell("A{$currentRow}", $idx + 1, $sCenter)
+                . $strCell("B{$currentRow}", (string) ($emp->employee_code ?: ('KR' . $emp->id)), $sCenter)
+                . $strCell("C{$currentRow}", strtoupper((string) $emp->name), $sLeft)
+                . $strCell("D{$currentRow}", (string) ($emp->division ?: 'Umum'), $sLeft)
+                . $strCell("E{$currentRow}", (string) ($emp->position ?: 'Staff'), $sLeft)
+                . $numCell("F{$currentRow}", (int) $card['hadir'], $sCenter)
+                . $numCell("G{$currentRow}", (int) $card['terlambat'], $sCenter)
+                . $numCell("H{$currentRow}", (int) $card['alpa'], $sAlpa)
+                . $numCell("I{$currentRow}", (int) $card['cuti_terpakai'], $sCenter)
+                . $numCell("J{$currentRow}", (int) $card['sisa_cuti'], $sCenter)
+                . $numCell("K{$currentRow}", (float) $card['late_potongan'], $sCurrency)
+                . $numCell("L{$currentRow}", (float) $card['alpa_potongan'], $sCurrency)
+                . $numCell("M{$currentRow}", (float) $card['total_potongan'], $sTotalCur);
+
+            $rowsXml .= "<row r=\"{$currentRow}\" ht=\"21\" customHeight=\"1\">{$rowCells}</row>";
+            $currentRow++;
+        }
+
+        $lastDataRow = max($startRow, $currentRow - 1);
+        $totalRow = $currentRow;
+
+        // Totals Footer Row with SUM formulas
+        if (count($cards) > 0) {
+            $rTot = ''
+                . $strCell("A{$totalRow}", 'TOTAL KESELURUHAN', 15)
+                . "<c r=\"B{$totalRow}\" s=\"15\"/>"
+                . "<c r=\"C{$totalRow}\" s=\"15\"/>"
+                . "<c r=\"D{$totalRow}\" s=\"15\"/>"
+                . "<c r=\"E{$totalRow}\" s=\"15\"/>"
+                . $formulaCell("F{$totalRow}", "SUM(F{$startRow}:F{$lastDataRow})", 15)
+                . $formulaCell("G{$totalRow}", "SUM(G{$startRow}:G{$lastDataRow})", 15)
+                . $formulaCell("H{$totalRow}", "SUM(H{$startRow}:H{$lastDataRow})", 15)
+                . $formulaCell("I{$totalRow}", "SUM(I{$startRow}:I{$lastDataRow})", 15)
+                . $formulaCell("J{$totalRow}", "SUM(J{$startRow}:J{$lastDataRow})", 15)
+                . $formulaCell("K{$totalRow}", "SUM(K{$startRow}:K{$lastDataRow})", 17)
+                . $formulaCell("L{$totalRow}", "SUM(L{$startRow}:L{$lastDataRow})", 17)
+                . $formulaCell("M{$totalRow}", "SUM(M{$startRow}:M{$lastDataRow})", 17);
+            $rowsXml .= "<row r=\"{$totalRow}\" ht=\"24\" customHeight=\"1\">{$rTot}</row>";
+        }
+
+        $colsXml = '<cols>'
+            . '<col min="1" max="1" width="5" customWidth="1"/>'
+            . '<col min="2" max="2" width="12" customWidth="1"/>'
+            . '<col min="3" max="3" width="28" customWidth="1"/>'
+            . '<col min="4" max="4" width="20" customWidth="1"/>'
+            . '<col min="5" max="5" width="20" customWidth="1"/>'
+            . '<col min="6" max="6" width="9" customWidth="1"/>'
+            . '<col min="7" max="7" width="11" customWidth="1"/>'
+            . '<col min="8" max="8" width="9" customWidth="1"/>'
+            . '<col min="9" max="9" width="13" customWidth="1"/>'
+            . '<col min="10" max="10" width="11" customWidth="1"/>'
+            . '<col min="11" max="11" width="19" customWidth="1"/>'
+            . '<col min="12" max="12" width="16" customWidth="1"/>'
+            . '<col min="13" max="13" width="19" customWidth="1"/>'
+            . '</cols>';
+
+        $merges = [
+            'A1:M1',
+            'A2:M2',
+            'A4:B4',
+            'F4:G4',
+            'I4:J4',
+            'K4:M4',
+        ];
+        if (count($cards) > 0) {
+            $merges[] = "A{$totalRow}:E{$totalRow}";
+        }
+        $mergeXml = '<mergeCells count="' . count($merges) . '">';
+        foreach ($merges as $m) {
+            $mergeXml .= "<mergeCell ref=\"{$m}\"/>";
+        }
+        $mergeXml .= '</mergeCells>';
+
+        $autoFilterXml = "<autoFilter ref=\"A6:M{$lastDataRow}\"/>";
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+            . $colsXml
+            . "<sheetData>{$rowsXml}</sheetData>"
+            . $autoFilterXml
+            . $mergeXml
+            . '<pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/>'
+            . '</worksheet>';
+
+        $sstItemsXml = '';
+        foreach ($sharedStrings as $str) {
+            $sstItemsXml .= '<si><t xml:space="preserve">' . $escapeXml($str) . '</t></si>';
+        }
+        $sstCount = count($sharedStrings);
+        $sharedStringsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"{$sstCount}\" uniqueCount=\"{$sstCount}\">{$sstItemsXml}</sst>";
+
+        $stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<numFmts count="2">'
+            . '<numFmt numFmtId="164" formatCode="&quot;Rp &quot;#,##0"/>'
+            . '<numFmt numFmtId="165" formatCode="0.0"/>'
+            . '</numFmts>'
+            . '<fonts count="9">'
+            . '<font><sz val="10"/><name val="Calibri"/><color rgb="FF1E293B"/></font>'
+            . '<font><b/><sz val="14"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>'
+            . '<font><sz val="10"/><name val="Calibri"/><color rgb="FFCCFBF1"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF0F766E"/></font>'
+            . '<font><b/><sz val="11"/><name val="Calibri"/><color rgb="FF0F172A"/></font>'
+            . '<font><b/><sz val="11"/><name val="Calibri"/><color rgb="FFBE123C"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF9F1239"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF134E4A"/></font>'
+            . '</fonts>'
+            . '<fills count="10">'
+            . '<fill><patternFill patternType="none"/></fill>'
+            . '<fill><patternFill patternType="gray125"/></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF115E59"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF0FDFA"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFFF1F2"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF155E63"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFFE4E6"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFCCFBF1"/></patternFill></fill>'
+            . '</fills>'
+            . '<borders count="2">'
+            . '<border><left/><right/><top/><bottom/><diagonal/></border>'
+            . '<border>'
+            . '<left style="thin"><color rgb="FFCBD5E1"/></left>'
+            . '<right style="thin"><color rgb="FFCBD5E1"/></right>'
+            . '<top style="thin"><color rgb="FFCBD5E1"/></top>'
+            . '<bottom style="thin"><color rgb="FFCBD5E1"/></bottom>'
+            . '<diagonal/>'
+            . '</border>'
+            . '</borders>'
+            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            . '<cellXfs count="18">'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'
+            . '<xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="164" fontId="5" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+            . '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="164" fontId="0" fillId="7" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="7" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="164" fontId="7" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="8" fillId="9" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="165" fontId="4" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="164" fontId="8" fillId="9" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '</cellXfs>'
+            . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+            . '</styleSheet>';
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'recap_abs_') . '.xlsx';
+        $zip = new \ZipArchive();
+        if ($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('Gagal membuat arsip Excel (.xlsx).');
+        }
+
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Rekap Absensi" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+        $zip->addFromString('xl/sharedStrings.xml', $sharedStringsXml);
+        $zip->addFromString('xl/styles.xml', $stylesXml);
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        $zip->close();
+
+        return $tmpPath;
     }
 
     /**

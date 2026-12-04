@@ -91,6 +91,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::get('/attendance/history', [AttendanceController::class, 'history'])->name('attendance.history');
     Route::get('/attendance/employee-recap', [\App\Modules\Attendance\Controllers\EmployeeAttendanceRecapController::class, 'index'])->name('attendance.employee-recap');
+    Route::get('/attendance/employee-recap/export', [\App\Modules\Attendance\Controllers\EmployeeAttendanceRecapController::class, 'export'])->name('attendance.employee-recap.export');
     Route::get('/attendance/employee-recap/{user}', [\App\Modules\Attendance\Controllers\EmployeeAttendanceRecapController::class, 'show'])->name('attendance.employee-recap.show');
     Route::get('/attendance/reports', [AttendanceReportController::class, 'index'])->name('attendance.reports');
     Route::get('/attendance/reports/export', [AttendanceReportController::class, 'exportCsv'])->name('attendance.reports.export');
