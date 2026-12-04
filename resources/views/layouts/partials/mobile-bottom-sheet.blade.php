@@ -228,7 +228,7 @@
                                 <!-- Area Kartu Utama -->
                                 <a :href="isEditMode ? 'javascript:void(0)' : item.url" 
                                    @click="if (isEditMode) { $event.preventDefault(); if (!justDragged) openEditModal(item); }"
-                                   class="p-3 flex items-center justify-between gap-2 transition-all flex-1"
+                                   class="p-3 flex items-center justify-between gap-2 transition-all flex-1 active:scale-[0.98]"
                                    :style="isEditMode ? 'cursor: grab;' : ''"
                                    draggable="false"
                                    :title="isEditMode ? 'Tahan & tarik untuk geser urutan, atau ketuk untuk ubah' : getItemTitle(item)">
@@ -1491,14 +1491,9 @@ function mobileMenuCustomizer(userId) {
                     ? 'border: 1px solid rgba(94, 234, 212, 0.4); background: rgba(30, 41, 59, 0.85); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);'
                     : 'border: 1px solid #99f6e4; background: #ffffff; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);';
             }
-            if (this.hasCustomColor(item)) {
-                return dark
-                    ? `border: 1px solid ${p.previewHex}55; background: linear-gradient(135deg, rgba(30, 41, 59, 0.85) 55%, ${p.previewHex}22 100%);`
-                    : `border: 1px solid ${p.border}; background: linear-gradient(135deg, #ffffff 60%, ${p.bg} 100%);`;
-            }
             return dark
-                ? 'border: 1px solid rgba(148, 163, 184, 0.16); background: rgba(30, 41, 59, 0.72);'
-                : 'border: 1px solid rgba(226, 232, 240, 0.9); background: #ffffff;';
+                ? `border: 1px solid ${p.previewHex}48; background: linear-gradient(135deg, rgba(15, 23, 42, 0.88) 20%, ${p.previewHex}28 100%); box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.35);`
+                : `border: 1px solid ${p.border}; background: linear-gradient(135deg, #ffffff 15%, ${p.bg} 100%); box-shadow: 0 2px 10px -3px ${p.previewHex}1F;`;
         },
 
         getIconBoxStyle(item) {
