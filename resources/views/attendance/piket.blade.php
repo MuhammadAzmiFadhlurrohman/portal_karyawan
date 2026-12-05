@@ -4,18 +4,24 @@
 
 @section('content')
 <div class="space-y-4">
-    {{-- Header & Filter --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    {{-- Header --}}
+    <div class="gomsn-header-gradient rounded-2xl p-5 sm:p-6 text-white shadow-sm">
+        <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+            </div>
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Jadwal Piket</h1>
-                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Jadwal Piket</h1>
+                <p class="text-xs sm:text-sm text-white/80 mt-0.5">
                     Periode {{ $monthNames[$month] ?? $month }} {{ $year }} &mdash; Khusus hari Sabtu &amp; Minggu
                 </p>
             </div>
         </div>
+    </div>
 
-        <form method="GET" action="{{ route('attendance.piket') }}" class="mt-4 grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-2.5">
+    {{-- Filter --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5">
+        <form method="GET" action="{{ route('attendance.piket') }}" class="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-2.5">
             <div class="col-span-1 sm:w-36">
                 <label for="piket-month" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Bulan</label>
                 <select id="piket-month" name="month" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 focus:border-teal-500 focus:bg-white focus:outline-none">
