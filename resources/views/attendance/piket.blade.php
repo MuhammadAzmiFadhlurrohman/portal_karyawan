@@ -110,15 +110,17 @@
                                     $badgeClass = str_contains($sCode, 'PA')
                                         ? 'bg-amber-100 text-amber-800'
                                         : 'bg-indigo-100 text-indigo-700';
+                                    $startTime = $sched->custom_start_time ?? $shift->start_time ?? null;
+                                    $jamMasuk = $startTime ? substr((string) $startTime, 0, 5) : null;
                                 @endphp
                                 <li class="flex items-center justify-between gap-2 rounded-xl bg-slate-50/80 border border-slate-100 px-3 py-2">
                                     <div class="min-w-0">
                                         <div class="text-xs sm:text-sm font-semibold text-slate-800 truncate">
                                             {{ $emp->name ?? '-' }}
                                         </div>
-                                        @if ($emp && $emp->division)
-                                            <div class="text-[11px] text-slate-400 truncate">{{ $emp->division }}</div>
-                                        @endif
+                                        <div class="text-[11px] text-slate-400 truncate">
+                                            {{ $emp->division ?? '-' }}@if($jamMasuk) &middot; Masuk {{ $jamMasuk }}@endif
+                                        </div>
                                     </div>
                                     @if ($shift)
                                         <span class="shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-bold {{ $badgeClass }}" title="{{ $shift->name }}">
