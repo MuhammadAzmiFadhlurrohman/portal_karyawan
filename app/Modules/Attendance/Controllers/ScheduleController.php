@@ -1327,4 +1327,81 @@ class ScheduleController extends Controller
             'available_count' => max(1, $availableCount),
         ]);
     }
+
+    /**
+     * Tampilan Jadwal Piket read-only yang dapat diakses oleh seluruh pengguna.
+     */
+    public function piket(Request $request): View
+    {
+        $now = Carbon::now('Asia/Jakarta');
+        $year = (int) $request->input('year', $now->year);
+        $month = (int) $request->input('month', $now->month);
+        $division = $request->filled('division') ? (string) $request->input('division') : null;
+        $search = $request->filled('search') ? trim((string) $request->input('search')) : null;
+
+        $monthNames = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
+        $daysInMonth = Carbon::createFromDate($year, $month, 1, 'Asia/Jakarta')->daysInMonth;
+        $today = Carbon::now('Asia/Jakarta')->startOfDay();
+
+        $allDivisions = User::query()
+            ->where('is_active', true)
+            ->excludeAtasan()
+            ->whereNotNull('division')
+            ->where('division', '!=', '')
+            ->pluck('division')
+            ->unique()
+            ->sort()
+            ->values();
+
+        $users = User::query()
+            ->where('is_active', true)
+            ->excludeAtasan()
+            ->when($division, fn ($q) => $q->where('division', $division))
+            ->when($search, function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('division', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('division')
+            ->orderBy('name')
+            ->get();
+
+        $schedulesByUser = MonthlySchedule::query()
+            ->with('shift')
+            ->whereIn('user_id', $users->pluck('id'))
+            ->whereYear('date', $year)
+            ->whereMonth('date', $month)
+            ->get()
+            ->groupBy('user_id')
+            ->map(fn ($items) => $items->keyBy(fn (MonthlySchedule $s): int => $s->date->day));
+
+        $holidays = NationalHoliday::query()
+            ->whereYear('date', $year)
+            ->whereMonth('date', $month)
+            ->get()
+            ->keyBy(fn (NationalHoliday $h): int => $h->date->day);
+
+        $shifts = Shift::query()->orderBy('id')->get();
+
+        return view('attendance.piket', compact(
+            'year',
+            'month',
+            'division',
+            'search',
+            'monthNames',
+            'daysInMonth',
+            'today',
+            'allDivisions',
+            'users',
+            'schedulesByUser',
+            'holidays',
+            'shifts'
+        ));
+    }
 }

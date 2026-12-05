@@ -118,6 +118,16 @@
             @endif
         </a>
 
+        <a href="{{ route('attendance.piket') }}"
+           @if (request()->routeIs('attendance.piket')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif
+           class="flex items-center gap-3 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ request()->routeIs('attendance.piket') ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
+            <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+            <span>Jadwal Piket</span>
+            @if (request()->routeIs('attendance.piket'))
+            <span class="ml-auto w-2 h-2 rounded-full bg-white shadow-xs"></span>
+            @endif
+        </a>
+
         <a href="{{ route('attendance.leaves') }}"
            @if (request()->routeIs('attendance.leaves')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif
            class="flex items-center gap-3 px-3 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 {{ request()->routeIs('attendance.leaves') ? 'text-white font-bold shadow-md border border-white/25' : 'text-white/90 font-medium hover:bg-white/10 hover:text-white' }}">
