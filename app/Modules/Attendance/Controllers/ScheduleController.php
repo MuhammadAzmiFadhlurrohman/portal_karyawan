@@ -1383,8 +1383,8 @@ class ScheduleController extends Controller
                     });
             })
             ->whereHas('shift', function ($q) {
-                $q->where('is_off', false)
-                    ->whereNotIn('code', ['L', 'LIBUR', 'OFF']);
+                $q->whereNotIn('code', ['L', 'LIBUR', 'OFF'])
+                    ->where('name', 'not like', '%Libur%');
             })
             ->get()
             ->filter(fn (MonthlySchedule $s) => $s->date->isWeekend())
