@@ -1358,36 +1358,38 @@ class ScheduleController extends Controller
             ->sort()
             ->values();
 
-        $users = User::query()
-            ->where('is_active', true)
-            ->excludeAtasan()
-            ->when($division, fn ($q) => $q->where('division', $division))
-            ->when($search, function ($q) use ($search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('name', 'like', "%{$search}%")
-                        ->orWhere('division', 'like', "%{$search}%");
-                });
+        // Ambil semua tanggal Sabtu & Minggu pada bulan tersebut
+        $weekendDates = collect();
+        for ($d = 1; $d <= $daysInMonth; $d++) {
+            $dateObj = Carbon::createFromDate($year, $month, $d, 'Asia/Jakarta');
+            if ($dateObj->isWeekend()) {
+                $weekendDates->push($dateObj);
+            }
+        }
+
+        $piketSchedules = MonthlySchedule::query()
+            ->with(['user', 'shift'])
+            ->whereYear('date', $year)
+            ->whereMonth('date', $month)
+            ->whereHas('user', function ($q) use ($division, $search) {
+                $q->where('is_active', true)
+                    ->excludeAtasan()
+                    ->when($division, fn ($q2) => $q2->where('division', $division))
+                    ->when($search, function ($q2) use ($search) {
+                        $q2->where(function ($sub) use ($search) {
+                            $sub->where('name', 'like', "%{$search}%")
+                                ->orWhere('division', 'like', "%{$search}%");
+                        });
+                    });
             })
-            ->orderBy('division')
-            ->orderBy('name')
-            ->get();
-
-        $schedulesByUser = MonthlySchedule::query()
-            ->with('shift')
-            ->whereIn('user_id', $users->pluck('id'))
-            ->whereYear('date', $year)
-            ->whereMonth('date', $month)
+            ->whereHas('shift', function ($q) {
+                $q->whereIn('code', ['PK', 'PA'])
+                    ->orWhere('name', 'like', '%Piket%');
+            })
             ->get()
-            ->groupBy('user_id')
-            ->map(fn ($items) => $items->keyBy(fn (MonthlySchedule $s): int => $s->date->day));
-
-        $holidays = NationalHoliday::query()
-            ->whereYear('date', $year)
-            ->whereMonth('date', $month)
-            ->get()
-            ->keyBy(fn (NationalHoliday $h): int => $h->date->day);
-
-        $shifts = Shift::query()->orderBy('id')->get();
+            ->filter(fn (MonthlySchedule $s) => $s->date->isWeekend())
+            ->groupBy(fn (MonthlySchedule $s): string => $s->date->format('Y-m-d'))
+            ->map(fn ($items) => $items->sortBy(fn (MonthlySchedule $s) => $s->user?->name ?? '')->values());
 
         return view('attendance.piket', compact(
             'year',
@@ -1395,13 +1397,10 @@ class ScheduleController extends Controller
             'division',
             'search',
             'monthNames',
-            'daysInMonth',
             'today',
             'allDivisions',
-            'users',
-            'schedulesByUser',
-            'holidays',
-            'shifts'
+            'weekendDates',
+            'piketSchedules'
         ));
     }
 }
