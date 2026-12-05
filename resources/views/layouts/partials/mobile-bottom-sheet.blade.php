@@ -745,20 +745,7 @@ function mobileMenuCustomizer(userId) {
                         badge: null,
                         keywords: 'potongan denda gaji terlambat telat absen keuangan',
                         iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
-                    },
-                    @if (! $canViewEmployeeRecap)
-                    {
-                        id: 'leaderboard_user',
-                        defaultTitle: 'Leaderboard',
-                        defaultSubtitle: 'Peringkat Disiplin',
-                        defaultColor: 'teal',
-                        url: '{{ route('attendance.leaderboard') }}',
-                        visible: true,
-                        badge: null,
-                        keywords: 'leaderboard peringkat ranking disiplin absen rajin',
-                        iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>'
-                    },
-                    @endif
+                    }
                 ]
             },
             @if ($canViewReports)
@@ -931,6 +918,19 @@ function mobileMenuCustomizer(userId) {
                         keywords: 'kpi analitik performa laporan kerja teknisi',
                         iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>'
                     },
+                    @if (! $canViewEmployeeRecap)
+                    {
+                        id: 'leaderboard_user',
+                        defaultTitle: 'Leaderboard',
+                        defaultSubtitle: 'Peringkat Disiplin',
+                        defaultColor: 'teal',
+                        url: '{{ route('attendance.leaderboard') }}',
+                        visible: true,
+                        badge: null,
+                        keywords: 'leaderboard peringkat ranking disiplin absen rajin',
+                        iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>'
+                    },
+                    @endif
                     @if ($navIsAdmin || (auth()->user()?->can('attendance.employee.manage') && ! auth()->user()?->hasRole('hrd')))
                     {
                         id: 'notifications_admin',
