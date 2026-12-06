@@ -221,7 +221,7 @@
             </div>
 
             <!-- Collapsible Dropdown Content: Filter Selects + Full Width Action Buttons -->
-            <div x-show="openFilter" x-collapse x-cloak class="space-y-3 pt-2 border-t border-slate-100">
+            <div x-show="openFilter" x-cloak class="space-y-3 pt-2 border-t border-slate-100">
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
                     <!-- Select Kategori -->
                     <div>
