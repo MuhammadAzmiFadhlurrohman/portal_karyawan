@@ -4,10 +4,13 @@ namespace App\Modules\Gomsn\Services;
 
 use App\Models\Attendance;
 use App\Models\Lembur;
+use App\Models\NotificationLog;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\FcmService;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
 
 class OvertimeService
@@ -540,5 +543,138 @@ class OvertimeService
         );
 
         $lembur->delete();
+    }
+
+    /**
+     * Send reminder notifications to supervisors on the 13th if there are pending overtime requests
+     * before payroll disbursement on the 15th.
+     *
+     * @return array{total_pending: int, notified_supervisors: int, details: array<int, array<string, mixed>>}
+     */
+    public function sendMonthlyPendingReminders(?Carbon $now = null, bool $force = false): array
+    {
+        $evalNow = $now ? $now->copy()->setTimezone('Asia/Jakarta') : Carbon::now('Asia/Jakarta');
+        $periodKey = $evalNow->format('Y-m');
+
+        $pendingOvertimes = Lembur::query()
+            ->with(['user', 'atasan'])
+            ->where('status', 'pending')
+            ->orderBy('tanggal')
+            ->get();
+
+        if ($pendingOvertimes->isEmpty()) {
+            return [
+                'total_pending' => 0,
+                'notified_supervisors' => 0,
+                'details' => [],
+            ];
+        }
+
+        // Group pending overtimes by target supervisor user ID
+        $groupedBySupervisor = [];
+        foreach ($pendingOvertimes as $lembur) {
+            $targetIds = [];
+
+            if ($lembur->atasan_id && $lembur->atasan && $lembur->atasan->is_active) {
+                $targetIds[] = (int) $lembur->atasan_id;
+            } elseif ($lembur->user?->supervisor_id) {
+                $sup = User::query()->where('id', $lembur->user->supervisor_id)->where('is_active', true)->first();
+                if ($sup) {
+                    $targetIds[] = (int) $sup->id;
+                }
+            }
+
+            // Fallback ke atasan satu divisi jika atasan_id & supervisor_id tidak terisi
+            if (empty($targetIds) && $lembur->user?->division) {
+                $targetIds = User::query()
+                    ->where('is_active', true)
+                    ->where('division', $lembur->user->division)
+                    ->where('id', '!=', $lembur->user_id)
+                    ->whereHas('roles', fn ($q) => $q->whereIn('name', [
+                        'atasan', 'atasan_noc', 'atasan_teknik', 'atasan_umum', 'manager_teknisi', 'kepala_teknisi', 'head_of_division',
+                    ]))
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->toArray();
+            }
+
+            foreach (array_unique($targetIds) as $supId) {
+                $groupedBySupervisor[$supId][] = $lembur;
+            }
+        }
+
+        $fcmService = app(FcmService::class);
+        $notifiedCount = 0;
+        $details = [];
+
+        foreach ($groupedBySupervisor as $supervisorId => $items) {
+            $supervisor = User::query()->where('id', $supervisorId)->where('is_active', true)->first();
+            if (! $supervisor) {
+                continue;
+            }
+
+            $dedupKey = "lembur_monthly_reminder_{$supervisor->id}_{$periodKey}";
+            $alreadyNotified = ! $force && (
+                Cache::has($dedupKey) ||
+                NotificationLog::query()
+                    ->where('user_id', $supervisor->id)
+                    ->where('event_type', 'lembur')
+                    ->where('payload->title', 'Pengingat Approval Lembur (Pencairan Tgl 15)')
+                    ->whereYear('created_at', $evalNow->year)
+                    ->whereMonth('created_at', $evalNow->month)
+                    ->exists()
+            );
+
+            if ($alreadyNotified) {
+                continue;
+            }
+
+            $count = count($items);
+            $employeeNames = collect($items)
+                ->map(fn (Lembur $l) => $l->user?->name)
+                ->filter()
+                ->unique()
+                ->values();
+
+            $namesPreview = $employeeNames->take(3)->implode(', ');
+            if ($employeeNames->count() > 3) {
+                $namesPreview .= ' +' . ($employeeNames->count() - 3) . ' lainnya';
+            }
+
+            $title = 'Pengingat Approval Lembur (Pencairan Tgl 15)';
+            $body = "Halo {$supervisor->name}, terdapat {$count} pengajuan lembur karyawan"
+                . ($namesPreview !== '' ? " ({$namesPreview})" : '')
+                . ' yang belum disetujui. Mohon segera di-approve sebelum pencairan tanggal 15.';
+
+            $deepLink = route('gomsn.overtime.index', ['status' => 'pending']);
+
+            $fcmService->sendToUsers(
+                userIds: $supervisor->id,
+                eventType: 'lembur',
+                title: $title,
+                body: $body,
+                deepLink: $deepLink,
+                extraData: [
+                    'category' => 'warning',
+                    'tag' => "lembur-monthly-reminder-{$supervisor->id}-{$periodKey}",
+                    'pending_count' => (string) $count,
+                ]
+            );
+
+            Cache::put($dedupKey, true, now()->addDays(20));
+
+            $notifiedCount++;
+            $details[] = [
+                'supervisor_id' => $supervisor->id,
+                'supervisor_name' => $supervisor->name,
+                'pending_count' => $count,
+            ];
+        }
+
+        return [
+            'total_pending' => $pendingOvertimes->count(),
+            'notified_supervisors' => $notifiedCount,
+            'details' => $details,
+        ];
     }
 }

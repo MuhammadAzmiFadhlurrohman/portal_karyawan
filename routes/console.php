@@ -6,6 +6,7 @@ use App\Models\Tiket;
 use App\Modules\Attendance\Services\AttendanceService;
 use App\Modules\Attendance\Services\LeaveService;
 use App\Modules\Attendance\Services\ScheduleService;
+use App\Modules\Gomsn\Services\OvertimeService;
 use App\Modules\Ticketing\Services\ChronologyService;
 use App\Modules\Ticketing\Services\HandoverService;
 use App\Services\AuditLogger;
@@ -90,6 +91,20 @@ Artisan::command('ticket:chronology-reminders', function (ChronologyService $chr
     $this->info("Chronology reminder check: {$result['checked']} ticket(s) checked, {$result['notified']} ticket(s) notified.");
 })->purpose('Notify assigned technicians every 30 minutes if no chronology update');
 
+Artisan::command('overtime:remind-pending {--force} {--date=}', function (OvertimeService $overtimeService): void {
+    $evalNow = $this->option('date')
+        ? Carbon::parse((string) $this->option('date'), 'Asia/Jakarta')
+        : Carbon::now('Asia/Jakarta');
+
+    $force = (bool) $this->option('force');
+    $result = $overtimeService->sendMonthlyPendingReminders($evalNow, $force);
+
+    $this->info("Pending overtime check ({$evalNow->format('Y-m-d')}): {$result['total_pending']} pending overtime(s), {$result['notified_supervisors']} supervisor(s) notified.");
+    foreach ($result['details'] as $detail) {
+        $this->line("  ✓ {$detail['supervisor_name']} ({$detail['pending_count']} pengajuan pending)");
+    }
+})->purpose('Notify supervisors every 13th of the month for unapproved employee overtime before payroll on the 15th');
+
 Schedule::command('attendance:auto-close')->dailyAt('23:55')->timezone('Asia/Jakarta');
 Schedule::command('leave:sync')->dailyAt('01:15')->timezone('Asia/Jakarta');
 Schedule::command('attendance:shift-reminders')->everyFiveMinutes()->timezone('Asia/Jakarta');
@@ -97,6 +112,7 @@ Schedule::command('ticket:escalate-unassigned')->everyFiveMinutes()->timezone('A
 Schedule::command('ticket:handover-escalate')->everyFiveMinutes()->timezone('Asia/Jakarta');
 Schedule::command('ticket:chronology-reminders')->everyFiveMinutes()->timezone('Asia/Jakarta')->withoutOverlapping();
 Schedule::command('ticket:active-job-reminders')->everyFifteenMinutes()->timezone('Asia/Jakarta')->withoutOverlapping();
+Schedule::command('overtime:remind-pending')->monthlyOn(13, '08:30')->timezone('Asia/Jakarta')->withoutOverlapping();
 
 Artisan::command('ticket:active-job-reminders {--force}', function (\App\Modules\Ticketing\Services\ActiveJobNotificationService $activeJobService): void {
     $force = (bool) $this->option('force');
