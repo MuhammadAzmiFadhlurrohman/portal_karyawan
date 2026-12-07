@@ -2403,7 +2403,7 @@
 
     @php
         $isNocMonitorUser = auth()->check() && (
-            auth()->user()->hasRole(['noc', 'atasan_noc', 'karyawan_noc', 'helpdesk'])
+            auth()->user()->hasRole(['noc', 'atasan_noc', 'karyawan_noc'])
             || str_contains(strtolower(auth()->user()->division ?? ''), 'noc')
         );
     @endphp
@@ -2411,7 +2411,7 @@
     <div id="noc-chron-monitor-root" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
     <button id="noc-sound-unlock-btn" type="button"
             class="fixed bottom-4 left-4 z-[9998] hidden items-center gap-2 px-3.5 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-lg border border-amber-300 cursor-pointer animate-bounce">
-        <span>🔊 Aktifkan Suara Monitor NOC</span>
+        <span>🔊 Aktifkan Suara &amp; Notif NOC</span>
     </button>
     <script>
         (function () {
@@ -2425,6 +2425,7 @@
             let initialized = lastSeenId > 0;
             const origTitle = document.title;
             let titleFlashTimer = null;
+            const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('gomsn_noc_chron_sync') : null;
 
             function ensureAudio() {
                 const AC = window.AudioContext || window.webkitAudioContext;
@@ -2440,6 +2441,12 @@
                 return audioCtx;
             }
 
+            function ensureDesktopPermission() {
+                if ('Notification' in window && Notification.permission === 'default') {
+                    Notification.requestPermission().catch(() => {});
+                }
+            }
+
             function playNocAlertChime() {
                 const ctx = ensureAudio();
                 if (!ctx || ctx.state !== 'running') {
@@ -2452,18 +2459,36 @@
                         const osc = ctx.createOscillator();
                         const gain = ctx.createGain();
                         osc.type = 'triangle';
-                        osc.frequency.setValueAtTime(freq, ctx.currentTime + offsetSec + idx * 0.11);
-                        gain.gain.setValueAtTime(0.001, ctx.currentTime + offsetSec + idx * 0.11);
-                        gain.gain.exponentialRampToValueAtTime(0.65, ctx.currentTime + offsetSec + idx * 0.11 + 0.02);
-                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offsetSec + idx * 0.11 + 0.28);
+                        osc.frequency.setValueAtTime(freq, ctx.currentTime + offsetSec + idx * 0.10);
+                        gain.gain.setValueAtTime(0.001, ctx.currentTime + offsetSec + idx * 0.10);
+                        gain.gain.exponentialRampToValueAtTime(0.85, ctx.currentTime + offsetSec + idx * 0.10 + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offsetSec + idx * 0.10 + 0.28);
                         osc.connect(gain);
                         gain.connect(ctx.destination);
-                        osc.start(ctx.currentTime + offsetSec + idx * 0.11);
-                        osc.stop(ctx.currentTime + offsetSec + idx * 0.11 + 0.3);
+                        osc.start(ctx.currentTime + offsetSec + idx * 0.10);
+                        osc.stop(ctx.currentTime + offsetSec + idx * 0.10 + 0.30);
                     });
                 };
                 playBurst(0);
-                playBurst(0.45);
+                playBurst(0.42);
+                playBurst(0.84);
+            }
+
+            function showDesktopNotification(item) {
+                if (!('Notification' in window) || Notification.permission !== 'granted') return;
+                try {
+                    const n = new Notification(`Update Kronologi • ${item.no_tiket}`, {
+                        body: `${item.sender} (${item.target}): ${item.message}`,
+                        tag: `noc-chron-${item.id}`,
+                        renotify: true,
+                        requireInteraction: true
+                    });
+                    n.onclick = () => {
+                        window.focus();
+                        if (item.url) window.location.href = item.url;
+                        n.close();
+                    };
+                } catch (_) {}
             }
 
             ['click', 'keydown', 'touchstart'].forEach(evt => {
@@ -2472,6 +2497,7 @@
                     if (ctx && ctx.state === 'running' && unlockBtn) {
                         unlockBtn.style.display = 'none';
                     }
+                    ensureDesktopPermission();
                     if (titleFlashTimer) {
                         clearInterval(titleFlashTimer);
                         titleFlashTimer = null;
@@ -2482,6 +2508,7 @@
 
             if (unlockBtn) {
                 unlockBtn.addEventListener('click', () => {
+                    ensureDesktopPermission();
                     const ctx = ensureAudio();
                     if (ctx) {
                         ctx.resume().then(() => {
@@ -2527,8 +2554,23 @@
                 setTimeout(() => { if (el.isConnected) el.remove(); }, 25000);
             }
 
+            if (bc) {
+                bc.onmessage = (e) => {
+                    if (e?.data?.latestId && e.data.latestId > lastSeenId) {
+                        lastSeenId = e.data.latestId;
+                        if (Array.isArray(e.data.items)) {
+                            e.data.items.slice(0, 2).reverse().forEach(showToast);
+                            if (e.data.items[0]) flashTitle(e.data.items[0].no_tiket || 'TIKET');
+                        }
+                    }
+                };
+            }
+
             async function pollNoc() {
                 try {
+                    const storedId = parseInt(localStorage.getItem('gomsn_noc_last_chron_id') || '0', 10) || 0;
+                    if (storedId > lastSeenId) lastSeenId = storedId;
+
                     const res = await fetch(`${pollUrl}?since_id=${lastSeenId}`, {
                         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                         credentials: 'same-origin'
@@ -2538,21 +2580,21 @@
                     const latestId = parseInt(data.latest_id || '0', 10) || 0;
 
                     if (!initialized) {
-                        lastSeenId = latestId;
+                        lastSeenId = Math.max(lastSeenId, latestId);
                         localStorage.setItem('gomsn_noc_last_chron_id', String(lastSeenId));
                         initialized = true;
                         return;
                     }
 
-                    if (Array.isArray(data.items) && data.items.length > 0) {
-                        const newest = data.items[0];
-                        if (latestId > lastSeenId) {
-                            lastSeenId = latestId;
-                            localStorage.setItem('gomsn_noc_last_chron_id', String(lastSeenId));
-                            playNocAlertChime();
-                            data.items.slice(0, 2).reverse().forEach(showToast);
-                            flashTitle(newest.no_tiket || 'TIKET');
-                        }
+                    const currentStored = parseInt(localStorage.getItem('gomsn_noc_last_chron_id') || '0', 10) || 0;
+                    if (Array.isArray(data.items) && data.items.length > 0 && latestId > currentStored) {
+                        lastSeenId = latestId;
+                        localStorage.setItem('gomsn_noc_last_chron_id', String(lastSeenId));
+                        playNocAlertChime();
+                        showDesktopNotification(data.items[0]);
+                        data.items.slice(0, 2).reverse().forEach(showToast);
+                        flashTitle(data.items[0].no_tiket || 'TIKET');
+                        if (bc) bc.postMessage({ latestId, items: data.items });
                     } else if (latestId > lastSeenId) {
                         lastSeenId = latestId;
                         localStorage.setItem('gomsn_noc_last_chron_id', String(lastSeenId));
