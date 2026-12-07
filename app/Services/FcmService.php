@@ -234,26 +234,28 @@ class FcmService
             }
         }
 
-        // 2. Permanently prune any older duplicate tokens per user in the DB table
+        // 2. Keep up to 5 most recent device tokens per user (supports multi-device: HP + PC/PWA)
+        //    instead of deleting HP tokens whenever user logs in on PC.
         foreach ($allowedUserIds as $uid) {
-            $latestTokenId = UserFcmToken::where('user_id', $uid)
+            $keepIds = UserFcmToken::where('user_id', $uid)
                 ->orderByDesc('last_used_at')
                 ->orderByDesc('id')
-                ->value('id');
+                ->limit(5)
+                ->pluck('id')
+                ->all();
 
-            if ($latestTokenId) {
+            if (! empty($keepIds)) {
                 UserFcmToken::where('user_id', $uid)
-                    ->where('id', '!=', $latestTokenId)
+                    ->whereNotIn('id', $keepIds)
                     ->delete();
             }
         }
 
-        // 3. Fetch strictly 1 active device token per user, and deduplicate by physical token_hash
+        // 3. Fetch active device tokens for allowed users, deduplicated by physical token_hash
         $tokens = UserFcmToken::whereIn('user_id', $allowedUserIds)
             ->orderByDesc('last_used_at')
             ->orderByDesc('id')
             ->get()
-            ->unique('user_id')
             ->unique('token_hash');
 
         if ($tokens->isEmpty()) {
