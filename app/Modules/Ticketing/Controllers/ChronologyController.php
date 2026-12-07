@@ -722,4 +722,58 @@ class ChronologyController extends Controller
 
         abort(404);
     }
+
+    /**
+     * Lightweight polling endpoint for NOC monitoring accounts to detect new ticket chronologies.
+     */
+    public function nocLatest(Request $request): JsonResponse
+    {
+        /** @var \App\Models\User|null $user */
+        $user = $request->user();
+        if (! $user) {
+            return response()->json(['latest_id' => 0, 'items' => []]);
+        }
+
+        $sinceId = (int) $request->input('since_id', 0);
+
+        $query = TicketChronology::query()
+            ->with(['user:id,name', 'tiket:id,no_tiket,kategori_tiket,customer_name,backbone_segment,status'])
+            ->where('user_id', '!=', $user->id)
+            ->where('created_at', '>=', now('Asia/Jakarta')->subMinutes(30));
+
+        if ($sinceId > 0) {
+            $query->where('id', '>', $sinceId);
+        }
+
+        $entries = $query->orderByDesc('id')->limit(5)->get();
+
+        $latestId = $entries->isNotEmpty()
+            ? (int) $entries->first()->id
+            : ($sinceId > 0 ? $sinceId : (int) TicketChronology::query()->max('id'));
+
+        $items = $entries->map(function (TicketChronology $c): array {
+            $t = $c->tiket;
+            $target = $t?->customer_name ?: ($t?->backbone_segment ?: ($t?->kategori_tiket ?? 'Tiket'));
+            $msg = trim((string) $c->message);
+            if ($msg === '') {
+                $msg = $c->photo_path ? '📷 Lampiran Foto' : ($c->video_path ? '🎥 Lampiran Video' : 'Update Kronologi');
+            }
+
+            return [
+                'id' => (int) $c->id,
+                'tiket_id' => (int) $c->tiket_id,
+                'no_tiket' => $t?->no_tiket ?? ('#' . $c->tiket_id),
+                'target' => $target,
+                'sender' => $c->user?->name ?? 'Teknisi',
+                'message' => \Illuminate\Support\Str::limit($msg, 90),
+                'time' => $c->created_at?->setTimezone('Asia/Jakarta')->format('H:i') ?? '',
+                'url' => route('tickets.show', $c->tiket_id),
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'latest_id' => $latestId,
+            'items' => $items,
+        ]);
+    }
 }

@@ -2400,5 +2400,176 @@
             reader.readAsDataURL(file);
         };
     </script>
+
+    @php
+        $isNocMonitorUser = auth()->check() && (
+            auth()->user()->hasRole(['noc', 'atasan_noc', 'karyawan_noc', 'helpdesk'])
+            || str_contains(strtolower(auth()->user()->division ?? ''), 'noc')
+        );
+    @endphp
+    @if ($isNocMonitorUser)
+    <div id="noc-chron-monitor-root" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+    <button id="noc-sound-unlock-btn" type="button"
+            class="fixed bottom-4 left-4 z-[9998] hidden items-center gap-2 px-3.5 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-lg border border-amber-300 cursor-pointer animate-bounce">
+        <span>🔊 Aktifkan Suara Monitor NOC</span>
+    </button>
+    <script>
+        (function () {
+            const pollUrl = @json(route('tickets.chronologies.noc-latest'));
+            const container = document.getElementById('noc-chron-monitor-root');
+            const unlockBtn = document.getElementById('noc-sound-unlock-btn');
+            if (!container) return;
+
+            let audioCtx = null;
+            let lastSeenId = parseInt(localStorage.getItem('gomsn_noc_last_chron_id') || '0', 10) || 0;
+            let initialized = lastSeenId > 0;
+            const origTitle = document.title;
+            let titleFlashTimer = null;
+
+            function ensureAudio() {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                if (!audioCtx) audioCtx = new AC();
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().then(() => {
+                        if (unlockBtn) unlockBtn.style.display = 'none';
+                    }).catch(() => {});
+                } else if (unlockBtn) {
+                    unlockBtn.style.display = 'none';
+                }
+                return audioCtx;
+            }
+
+            function playNocAlertChime() {
+                const ctx = ensureAudio();
+                if (!ctx || ctx.state !== 'running') {
+                    if (unlockBtn) unlockBtn.style.display = 'inline-flex';
+                    return;
+                }
+                const playBurst = (offsetSec) => {
+                    const notes = [880, 1174.66, 1567.98];
+                    notes.forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, ctx.currentTime + offsetSec + idx * 0.11);
+                        gain.gain.setValueAtTime(0.001, ctx.currentTime + offsetSec + idx * 0.11);
+                        gain.gain.exponentialRampToValueAtTime(0.65, ctx.currentTime + offsetSec + idx * 0.11 + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offsetSec + idx * 0.11 + 0.28);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(ctx.currentTime + offsetSec + idx * 0.11);
+                        osc.stop(ctx.currentTime + offsetSec + idx * 0.11 + 0.3);
+                    });
+                };
+                playBurst(0);
+                playBurst(0.45);
+            }
+
+            ['click', 'keydown', 'touchstart'].forEach(evt => {
+                document.addEventListener(evt, () => {
+                    const ctx = ensureAudio();
+                    if (ctx && ctx.state === 'running' && unlockBtn) {
+                        unlockBtn.style.display = 'none';
+                    }
+                    if (titleFlashTimer) {
+                        clearInterval(titleFlashTimer);
+                        titleFlashTimer = null;
+                        document.title = origTitle;
+                    }
+                }, { passive: true });
+            });
+
+            if (unlockBtn) {
+                unlockBtn.addEventListener('click', () => {
+                    const ctx = ensureAudio();
+                    if (ctx) {
+                        ctx.resume().then(() => {
+                            unlockBtn.style.display = 'none';
+                            playNocAlertChime();
+                        });
+                    }
+                });
+            }
+
+            function flashTitle(noTiket) {
+                if (titleFlashTimer) clearInterval(titleFlashTimer);
+                let toggle = false;
+                titleFlashTimer = setInterval(() => {
+                    document.title = toggle ? `🔴 KRONOLOGI BARU [${noTiket}]` : origTitle;
+                    toggle = !toggle;
+                }, 900);
+            }
+
+            function showToast(item) {
+                const el = document.createElement('div');
+                el.className = 'pointer-events-auto rounded-2xl bg-slate-900 text-white border-2 border-amber-400 shadow-2xl p-3.5 transition-all';
+                el.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 truncate">Update Kronologi • ${item.no_tiket}</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 font-mono shrink-0">${item.time}</span>
+                    </div>
+                    <div class="mt-1.5 text-xs font-bold text-white truncate">${item.sender} (${item.target})</div>
+                    <div class="mt-0.5 text-xs text-slate-300 line-clamp-2">${item.message}</div>
+                    <div class="mt-2.5 flex items-center justify-end gap-2">
+                        <button type="button" class="noc-toast-close px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 cursor-pointer">Tutup</button>
+                        <a href="${item.url}" class="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold">Buka Tiket →</a>
+                    </div>
+                `;
+                el.querySelector('.noc-toast-close')?.addEventListener('click', () => el.remove());
+                container.prepend(el);
+                while (container.children.length > 3) {
+                    container.lastElementChild?.remove();
+                }
+                setTimeout(() => { if (el.isConnected) el.remove(); }, 25000);
+            }
+
+            async function pollNoc() {
+                try {
+                    const res = await fetch(`${pollUrl}?since_id=${lastSeenId}`, {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin'
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const latestId = parseInt(data.latest_id || '0', 10) || 0;
+
+                    if (!initialized) {
+                        lastSeenId = latestId;
+                        localStorage.setItem('gomsn_noc_last_chron_id', String(lastSeenId));
+                        initialized = true;
+                        return;
+                    }
+
+                    if (Array.isArray(data.items) && data.items.length > 0) {
+                        const newest = data.items[0];
+                        if (latestId > lastSeenId) {
+                            lastSeenId = latestId;
+                            localStorage.setItem('gomsn_noc_last_chron_id', String(lastSeenId));
+                            playNocAlertChime();
+                            data.items.slice(0, 2).reverse().forEach(showToast);
+                            flashTitle(newest.no_tiket || 'TIKET');
+                        }
+                    } else if (latestId > lastSeenId) {
+                        lastSeenId = latestId;
+                        localStorage.setItem('gomsn_noc_last_chron_id', String(lastSeenId));
+                    }
+                } catch (_) {}
+            }
+
+            setTimeout(() => {
+                const ctx = ensureAudio();
+                if (ctx && ctx.state === 'suspended' && unlockBtn) {
+                    unlockBtn.style.display = 'inline-flex';
+                }
+                pollNoc();
+                setInterval(pollNoc, 8000);
+            }, 1500);
+        })();
+    </script>
+    @endif
 </body>
 </html>

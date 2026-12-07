@@ -176,6 +176,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/tickets/{tiket}/cancel', [TicketController::class, 'cancelTicket'])->name('tickets.cancel');
 
     // Chronology & Interval Monitoring (§7.3, AC-05)
+    Route::get('/tickets/chronologies/noc-latest', [ChronologyController::class, 'nocLatest'])->name('tickets.chronologies.noc-latest');
     Route::get('/tickets/{tiket}/chronologies/stream', [ChronologyController::class, 'stream'])->name('tickets.chronologies.stream');
     Route::get('/tickets/{tiket}/chronologies/poll', [ChronologyController::class, 'poll'])->name('tickets.chronologies.poll');
     Route::get('/tickets/{tiket}/chronologies/older', [ChronologyController::class, 'older'])->name('tickets.chronologies.older');
