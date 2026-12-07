@@ -1512,6 +1512,99 @@ class ChatbotSmartResolver
             ];
         }
 
+        // 2b. Live Jadwal Piket Weekend (Sabtu & Minggu) — Dapat dilihat seluruh user
+        if (
+            preg_match('/\b(jadwal piket|siapa.*piket|saha.*piket|piket sabtu|piket minggu|piket weekend|roster piket|daftar piket)\b/iu', $normMessage . ' ' . $rawClean)
+        ) {
+            $today = Carbon::now('Asia/Jakarta')->startOfDay();
+            $sat = $today->copy();
+            if ($sat->isSunday()) {
+                $sat->subDay();
+            } elseif (! $sat->isSaturday()) {
+                $sat = $today->copy()->next(Carbon::SATURDAY);
+            }
+            $sun = $sat->copy()->addDay();
+
+            $weekendSchedules = MonthlySchedule::query()
+                ->with(['user', 'shift'])
+                ->whereHas('user', fn ($q) => $q->where('is_active', true)->excludeAtasan())
+                ->whereHas('shift', fn ($q) => $q->whereNotIn('code', ['L', 'LIBUR', 'OFF'])->where('name', 'not like', '%Libur%'))
+                ->whereBetween('date', [$sat->toDateString(), $sun->toDateString()])
+                ->get()
+                ->groupBy(fn (MonthlySchedule $s) => $s->date->format('Y-m-d'));
+
+            $lines = ["Jadwal Piket Akhir Pekan Ini (Sabtu & Minggu):"];
+            foreach ([$sat, $sun] as $dObj) {
+                $dayTitle = $dObj->locale('id')->translatedFormat('l, d M Y');
+                $items = $weekendSchedules->get($dObj->format('Y-m-d'), collect())
+                    ->sortBy(fn (MonthlySchedule $s) => $s->user?->name ?? '');
+
+                if ($items->isEmpty()) {
+                    $lines[] = "• {$dayTitle}: Belum ada petugas terjadwal.";
+                } else {
+                    $names = $items->map(function (MonthlySchedule $s) {
+                        $t = $s->custom_start_time ?? $s->shift?->start_time;
+                        $jam = $t ? substr((string) $t, 0, 5) : '-';
+                        return ($s->user?->name ?? '-') . " ({$s->shift?->code}, {$jam})";
+                    })->implode(', ');
+                    $lines[] = "• {$dayTitle}: {$names}";
+                }
+            }
+
+            return [
+                'response' => implode("\n", $lines),
+                'confidence' => 95.0,
+                'matched_intent' => 'smart_jadwal_piket_weekend',
+                'action_url' => $this->safeRoute('attendance.piket'),
+                'action_label' => '📅 Buka Jadwal Piket',
+                'suggestions' => ['Jadwal shift saya hari ini', 'Hari libur nasional terdekat'],
+                'domain' => 'jadwal',
+            ];
+        }
+
+        // 2c. Stop Clock / Jeda SLA Tiket (Langsung mulai tanpa approval)
+        if (preg_match('/\b(stop clock|stopclock|jeda sla|mulai stop clock)\b/iu', $normMessage)) {
+            $activeStopClocks = Tiket::query()
+                ->whereHas('activeStopClock')
+                ->count();
+
+            $resp = "Fitur Stop Clock (Jeda SLA) pada Tiket Gangguan langsung aktif saat Anda klik **Mulai Stop Clock** (tidak memerlukan approval atasan). "
+                . "Cukup pilih Alasan Stop Clock dan lampirkan bukti jika ada (opsional).\n\n"
+                . "• Tiket dengan Stop Clock aktif saat ini: {$activeStopClocks} tiket.";
+
+            return [
+                'response' => $resp,
+                'confidence' => 94.0,
+                'matched_intent' => 'smart_ticket_stop_clock',
+                'action_url' => $this->safeRoute('tickets.index'),
+                'action_label' => '🎫 Buka Tiket Gangguan',
+                'suggestions' => ['Berapa tiket yang sedang OPEN?', 'Cara closing tiket'],
+                'domain' => 'tiket',
+            ];
+        }
+
+        // 2d. Tiket Pasang Baru (PSB) / Instalasi User Baru
+        if (preg_match('/\b(pasang baru|tiket psb|tiket user baru|instalasi user baru|kategori psb)\b/iu', $normMessage)) {
+            $psbActive = Tiket::query()
+                ->where('kategori_tiket', 'PSB')
+                ->whereIn('status', ['OPEN', 'PROSES', 'PENDING_VERIFIKASI', 'REOPENED'])
+                ->count();
+
+            $resp = "Kategori **Pasang Baru (PSB)** digunakan untuk instalasi pelanggan FTTH baru (nomor tiket `PSB-YYYYMMDD-XXX`). "
+                . "Pada form Open Tiket kategori PSB, Anda tidak perlu mengunggah bukti gangguan karena merupakan pemasangan baru.\n\n"
+                . "• Tiket Pasang Baru (PSB) aktif saat ini: {$psbActive} tiket.";
+
+            return [
+                'response' => $resp,
+                'confidence' => 94.0,
+                'matched_intent' => 'smart_ticket_psb',
+                'action_url' => $this->safeRoute('tickets.create', ['category' => 'psb']),
+                'action_label' => '➕ Buat Tiket Pasang Baru',
+                'suggestions' => ['Ringkasan tiket gangguan saat ini', 'Berapa port ODP tersedia?'],
+                'domain' => 'tiket',
+            ];
+        }
+
         // 3. Dashboard / Comprehensive Monthly Summary (Scoped automatically by user role!)
         if (
             preg_match('/\b(ringkasan dashboard|statistik dashboard|rekap semua|ringkasan bulan ini|statistik bulan ini|statistik perusahaan|statistik divisi|laporan bulan ini|data saya bulan ini|rekap lengkap)\b/iu', $normMessage)
@@ -1730,9 +1823,9 @@ class ChatbotSmartResolver
                 . "Anjeun tiasa naroskeun cara kerja fitur, aturan perusahaan, atawa langsung ngecek data live (sapertos sisa cuti, status absen, pengajuan, tiket, stok, atawa ODP)!"
             : "GOMSN adalah Portal Operasional & HRIS Terpadu PT Media Solusi Network. Berikut cara kerja dan fitur utamanya:\n"
                 . "• Presensi & Absensi: Check-in/Check-out Biometrik Wajah & GPS (Kantor / Dinas Luar), Riwayat Absen, Koreksi Absen, Potongan Denda, serta Leaderboard Disiplin.\n"
-                . "• Jadwal & Cuti: Kalender Jadwal Shift, Tukar Shift, Cuti Tahunan/Khusus, Izin, dan Sakit (SKD).\n"
-                . "• Pengajuan & Lembur: Kasbon Dana, Pengadaan/Beli Barang, Permintaan Stok Gudang, serta Klaim Lembur & SPK.\n"
-                . "• Tiket & Jaringan FTTH: Tiket Gangguan (Backbone/Broadband), Monitoring SLA, Resume Pekerjaan, serta Database OLT, PON, ODP & Pelanggan.{$roleExtra}\n\n"
+                . "• Jadwal & Cuti: Kalender Jadwal Shift, menu **Jadwal Piket** (Sabtu & Minggu untuk semua user), Tukar Shift, Cuti Tahunan/Khusus, Izin, dan Sakit (SKD).\n"
+                . "• Pengajuan & Lembur: Kasbon Dana, Pengadaan/Beli Barang, Permintaan Stok Gudang, serta Klaim Lembur & SPK (pencairan tanggal 15 dengan pengingat otomatis ke atasan setiap tanggal 13).\n"
+                . "• Tiket & Jaringan FTTH: Tiket Backbone FO (Merah=OPEN, Kuning=PROSES, Hijau=CLOSE), Maintenance Broadband, & **Pasang Baru (PSB)**, Stop Clock SLA langsung, Resume Pekerjaan, serta Database OLT, PON, ODP & Coverage Map.{$roleExtra}\n\n"
                 . "Anda bisa menanyakan cara kerja/prosedur fitur apa pun maupun data langsung (misal: cek absen, sisa cuti, pengajuan, lembur, tiket, stok gudang, atau ODP pelanggan)!";
 
         return [
@@ -1864,8 +1957,8 @@ class ChatbotSmartResolver
         }
 
         $resp = ($isSunda
-            ? "Menu Jadwal Kerja Saya nampilkeun kalender shift gawe sabulan pinuh lengkep jeung jam asup/balik sarta fitur Tukar Shift jeung rekan sa-divisi (perlu ACC Atasan)."
-            : "Menu Jadwal Kerja Saya menampilkan kalender shift bulanan lengkap dengan jam masuk/pulang serta fitur Tukar Shift dengan rekan satu divisi (dengan persetujuan Atasan).")
+            ? "Menu Jadwal Kerja Saya nampilkeun kalender shift gawe sabulan pinuh lengkep jeung jam asup/balik sarta fitur Tukar Shift jeung rekan sa-divisi (perlu ACC Atasan). Pikeun ningali saha wae nu piket dina poe Saptu & Minggu, buka menu **Jadwal Piket**."
+            : "Menu Jadwal Kerja Saya menampilkan kalender shift bulanan lengkap dengan jam masuk/pulang serta fitur Tukar Shift (dengan ACC Atasan). Untuk melihat daftar petugas piket hari Sabtu & Minggu seluruh tim, buka menu **Jadwal Piket**.")
             . $scheduleText;
 
         return [
@@ -2110,7 +2203,7 @@ class ChatbotSmartResolver
 
         $lines = [];
         if ($includeGuide) {
-            $lines[] = "Menu Lembur digunakan untuk klaim jam kerja tambahan (minimal 60 menit, maksimal 4 jam/hari, harus memiliki absensi pada tanggal lembur) dengan approval Atasan dan pencairan Finance.\n";
+            $lines[] = "Menu Lembur digunakan untuk klaim jam kerja tambahan (minimal 60 menit, maksimal 4 jam/hari, harus memiliki absensi pada tanggal lembur) dengan approval Atasan dan pencairan Finance setiap tanggal 15 (pengingat otomatis dikirim ke atasan tiap tanggal 13 jika ada lembur pending).\n";
         }
         $lines[] = "Ringkasan Lembur {$scopeText} ({$bln}):";
         $lines[] = "• Total Pengajuan: {$total} (Disetujui: {$approved}, Dibayar/Paid: {$paid}, Menunggu: {$pending}, Ditolak: {$rejected})";
@@ -2131,6 +2224,11 @@ class ChatbotSmartResolver
     {
         $open = Tiket::query()->where('status', 'OPEN')->count();
         $proses = Tiket::query()->whereIn('status', ['PROSES', 'PENDING_VERIFIKASI', 'REOPENED'])->count();
+        $psbActive = Tiket::query()
+            ->where('kategori_tiket', 'PSB')
+            ->whereIn('status', ['OPEN', 'PROSES', 'PENDING_VERIFIKASI', 'REOPENED'])
+            ->count();
+        $stopClockActive = Tiket::query()->whereHas('activeStopClock')->count();
         $closedMonth = Tiket::query()
             ->where('status', 'CLOSE')
             ->whereMonth('updated_at', Carbon::now('Asia/Jakarta')->month)
@@ -2147,11 +2245,15 @@ class ChatbotSmartResolver
 
         $lines = [];
         if ($includeGuide) {
-            $lines[] = "Modul Tiket Gangguan digunakan NOC & Teknisi untuk mencatat, menugaskan (dispatch), memantau SLA, mengisi kronologi + redaman OPM/OTDR, hingga closing & Berita Acara.\n";
+            $lines[] = "Modul Tiket mendukung 3 kategori: **Backbone FO (BDG-)**, **Maintenance Broadband (BRD-)**, dan **Pasang Baru / PSB (PSB-)**. Warna card dibedakan per status (Merah=OPEN, Kuning=PROSES, Hijau=CLOSE) dan Stop Clock SLA bisa langsung dimulai tanpa approval.\n";
         }
-        $lines[] = "Ringkasan Tiket Gangguan Live:";
+        $lines[] = "Ringkasan Tiket Live:";
         $lines[] = "• Tiket Terbuka (OPEN): {$open}";
         $lines[] = "• Sedang Ditangani / Verifikasi: {$proses}";
+        $lines[] = "• Tiket Pasang Baru (PSB) Aktif: {$psbActive}";
+        if ($stopClockActive > 0) {
+            $lines[] = "• Sedang Jeda SLA (Stop Clock): {$stopClockActive}";
+        }
         $lines[] = "• Selesai (CLOSE) Bulan Ini: {$closedMonth}";
         if ($user) {
             $lines[] = "• Tiket Aktif Ditugaskan ke Anda: {$myActive}";

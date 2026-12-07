@@ -7,7 +7,7 @@ use Illuminate\Database\Seeder;
 
 class ChatbotKnowledgeSeeder extends Seeder
 {
-    public const KNOWLEDGE_VERSION = 'v7.0';
+    public const KNOWLEDGE_VERSION = 'v8.0';
 
     /**
      * Get the complete array of built-in chatbot intents covering:
@@ -528,7 +528,7 @@ class ChatbotKnowledgeSeeder extends Seeder
                 'intent_key' => 'q74_perbedaan_tiket_noc_vs_pasang_baru',
                 'category' => 'tiketing',
                 'keywords' => ['apa perbedaan tiket laporan dari noc dengan tiket permintaan pemasangan baru', 'apa perbedaan tiket gangguan noc dengan tiket permintaan instalasi baru', 'bedanya tiket laporan noc sama tiket pasang baru di sistem apa ya', 'klasifikasi jenis tiket', 'perbedaan kategori tiket', 'naon bedana tiket laporan gangguan noc jeung tiket permintaan pasang anyar', 'bedana tiket laporan gangguan noc jeung tiket permintaan pasang anyar'],
-                'response_text' => "Perbedaannya:\n• Tiket Gangguan NOC: Digunakan untuk penanganan perbaikan jaringan/pelanggan eksisting yang mengalami kendala koneksi dengan perhitungan target SLA.\n• Tiket Instalasi / Pasang Baru: Digunakan untuk penarikan kabel baru dan aktivasi perangkat pelanggan baru.",
+                'response_text' => "Perbedaannya:\n• Backbone FO (BDG-): Untuk gangguan transmisi kabel optik utama.\n• Maintenance Broadband (BRD-): Untuk penanganan perbaikan jaringan/pelanggan FTTH eksisting dengan target SLA & bukti gangguan.\n• Pasang Baru / PSB (PSB-): Untuk instalasi user baru FTTH (tidak perlu upload bukti gangguan).",
             ],
             [
                 'intent_key' => 'q75_cara_input_koordinat_odp',
@@ -1170,7 +1170,7 @@ class ChatbotKnowledgeSeeder extends Seeder
                 'intent_key' => 'sunda_163_jadwal_piket_noc_peuting',
                 'category' => 'tiketing',
                 'keywords' => ['saha pic noc nu keur piket jaga peuting ieu', 'pic noc nu keur piket jaga peuting ieu'],
-                'response_text' => "Kanggo ningali patugas PIC NOC anu kabagean jadwal piket shift malam dinten ieu, mangga pariksa jadwal roster divisi NOC dina menu Jadwal Kerja.",
+                'response_text' => "Kanggo ningali jadwal piket dinten Saptu & Minggu sakabeh tim (lengkep sareng jam asupna), mangga buka menu **Jadwal Piket** di sidebar atawa menu mobile.",
             ],
             [
                 'intent_key' => 'sunda_164_prosedur_reopen_tiket',
