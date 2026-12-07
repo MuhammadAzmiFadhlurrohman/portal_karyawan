@@ -24,21 +24,10 @@
                     </svg>
                 </div>
                 <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="font-heading text-base sm:text-lg font-bold text-white tracking-tight leading-snug">
-                            ODP: {{ $odp->nama_odp }}
-                        </h1>
-                        @if ($canManage)
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                                Akses Penuh: Admin & Atasan
-                            </span>
-                        @else
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
-                                Mode Monitoring (Read-Only)
-                            </span>
-                        @endif
-                    </div>
-                    <p class="text-xs sm:text-[13px] mt-0.5 leading-snug truncate" style="color: rgba(255, 255, 255, 0.88) !important;">
+                    <h1 class="font-heading text-base sm:text-lg font-bold text-white tracking-tight leading-snug">
+                        ODP: {{ $odp->nama_odp }}
+                    </h1>
+                    <p class="text-xs sm:text-[13px] mt-0.5 leading-snug" style="color: rgba(255, 255, 255, 0.85) !important;">
                         {{ $olt->nama_olt }} &rsaquo; {{ $pon->nama_pon }} &bull; Port Terpakai: {{ $customers->total() }} / {{ $odp->port_max }} Pelanggan
                     </p>
                 </div>
