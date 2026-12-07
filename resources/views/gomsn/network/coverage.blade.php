@@ -918,8 +918,8 @@
         <!-- ============================================================== -->
         <!-- 1. TOP HEADER BANNER (METALLIC OBSIDIAN & TEAL NOC)            -->
         <!-- ============================================================== -->
-        <div class="relative overflow-hidden rounded-2xl border border-cyan-400/35 shadow-[0_6px_24px_rgba(2,43,58,0.4)] p-3.5 sm:p-4 select-none"
-             style="background: linear-gradient(135deg, #022330 0%, #033644 35%, #074b59 70%, #085565 100%) !important;">
+        <div class="gomsn-themed-banner relative overflow-hidden rounded-2xl border border-white/20 shadow-lg p-3.5 sm:p-4 select-none"
+             style="background: var(--gomsn-header-bg) !important;">
 
             <!-- Subtle pattern & gloss -->
             <div class="absolute inset-0 opacity-15 bg-[radial-gradient(#2dd4bf_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none"></div>
@@ -952,7 +952,7 @@
                                 </span>
                             </h1>
                         </div>
-                        <p style="color: #a7f3d0 !important;" class="text-xs mt-0.5 truncate font-medium">
+                        <p style="color: rgba(255, 255, 255, 0.85) !important;" class="text-xs mt-0.5 truncate font-medium">
                             Jalur mengikuti jalan raya turn-by-turn, kapasitas port, estimasi dropcore &amp; status pasang baru.
                         </p>
                     </div>
