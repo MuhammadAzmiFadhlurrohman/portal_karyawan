@@ -5,7 +5,7 @@
 @section('content')
 <div class="space-y-4">
     {{-- Header --}}
-    <div style="background: linear-gradient(135deg, #04393b 0%, #064e52 55%, #0b686b 100%);" class="rounded-2xl p-5 sm:p-6 text-white shadow-sm">
+    <div style="background: var(--gomsn-header-bg) !important;" class="gomsn-themed-banner rounded-2xl p-5 sm:p-6 text-white shadow-sm">
         <div class="flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
                 <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
