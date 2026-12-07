@@ -115,28 +115,28 @@
                         Kategori Tiket Gangguan
                     </label>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <!-- Backbone FO Selector Card -->
                         <button type="button"
                                 @click="selectCategory('backbone')"
                                 :class="category === 'backbone' ? 'border-[#0D9488] bg-teal-50/50 shadow-xs ring-2 ring-teal-500/20' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'"
-                                class="p-4 rounded-2xl border-2 transition text-left cursor-pointer flex items-center justify-between group">
-                            <div class="flex items-center gap-3">
+                                class="p-3.5 rounded-2xl border-2 transition text-left cursor-pointer flex items-center justify-between gap-2.5 group">
+                            <div class="flex items-center gap-2.5 min-w-0">
                                 <div :class="category === 'backbone' ? 'bg-[#0D9488] text-white shadow-sm' : 'bg-slate-100 text-slate-500 group-hover:bg-teal-50 group-hover:text-[#0D9488]'"
-                                     class="w-11 h-11 rounded-xl flex items-center justify-center transition">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                     class="w-10 h-10 rounded-xl flex items-center justify-center transition shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                                     </svg>
                                 </div>
-                                <div>
-                                    <h3 class="font-heading font-extrabold text-sm text-slate-800">Backbone FO</h3>
-                                    <p class="text-xs text-slate-400 mt-0.5">Transmisi kabel optik utama</p>
+                                <div class="min-w-0">
+                                    <h3 class="font-heading font-extrabold text-[13px] text-slate-800 truncate">Backbone FO</h3>
+                                    <p class="text-[11px] text-slate-400 mt-0.5 truncate">Transmisi Optik Utama</p>
                                 </div>
                             </div>
                             <!-- Radio indicator -->
                             <div :class="category === 'backbone' ? 'border-[#0D9488] bg-[#0D9488] text-white' : 'border-slate-300 bg-white text-transparent'"
-                                 class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                 class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition shrink-0">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                             </div>
                         </button>
 
@@ -144,23 +144,23 @@
                         <button type="button"
                                 @click="selectCategory('broadband')"
                                 :class="category === 'broadband' ? 'border-[#0D9488] bg-teal-50/50 shadow-xs ring-2 ring-teal-500/20' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'"
-                                class="p-4 rounded-2xl border-2 transition text-left cursor-pointer flex items-center justify-between group">
-                            <div class="flex items-center gap-3">
+                                class="p-3.5 rounded-2xl border-2 transition text-left cursor-pointer flex items-center justify-between gap-2.5 group">
+                            <div class="flex items-center gap-2.5 min-w-0">
                                 <div :class="category === 'broadband' ? 'bg-[#0D9488] text-white shadow-sm' : 'bg-slate-100 text-slate-500 group-hover:bg-teal-50 group-hover:text-[#0D9488]'"
-                                     class="w-11 h-11 rounded-xl flex items-center justify-center transition">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                     class="w-10 h-10 rounded-xl flex items-center justify-center transition shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.393 9.929c5.857-5.858 15.355-5.858 21.213 0"/>
                                     </svg>
                                 </div>
-                                <div>
-                                    <h3 class="font-heading font-extrabold text-sm text-slate-800">Maintenance Broadband</h3>
-                                    <p class="text-xs text-slate-400 mt-0.5">User FTTH / Pelanggan Home</p>
+                                <div class="min-w-0">
+                                    <h3 class="font-heading font-extrabold text-[13px] text-slate-800 truncate">Maintenance Broadband</h3>
+                                    <p class="text-[11px] text-slate-400 mt-0.5 truncate">User FTTH / Home</p>
                                 </div>
                             </div>
                             <!-- Radio indicator -->
                             <div :class="category === 'broadband' ? 'border-[#0D9488] bg-[#0D9488] text-white' : 'border-slate-300 bg-white text-transparent'"
-                                 class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                 class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition shrink-0">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                             </div>
                         </button>
 
@@ -168,23 +168,23 @@
                         <button type="button"
                                 @click="selectCategory('psb')"
                                 :class="category === 'psb' ? 'border-[#0D9488] bg-teal-50/50 shadow-xs ring-2 ring-teal-500/20' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'"
-                                class="p-4 rounded-2xl border-2 transition text-left cursor-pointer flex items-center justify-between group">
-                            <div class="flex items-center gap-3">
+                                class="p-3.5 rounded-2xl border-2 transition text-left cursor-pointer flex items-center justify-between gap-2.5 group">
+                            <div class="flex items-center gap-2.5 min-w-0">
                                 <div :class="category === 'psb' ? 'bg-[#0D9488] text-white shadow-sm' : 'bg-slate-100 text-slate-500 group-hover:bg-teal-50 group-hover:text-[#0D9488]'"
-                                     class="w-11 h-11 rounded-xl flex items-center justify-center transition">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                     class="w-10 h-10 rounded-xl flex items-center justify-center transition shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
                                     </svg>
                                 </div>
-                                <div>
-                                    <h3 class="font-heading font-extrabold text-sm text-slate-800">Pasang Baru (PSB)</h3>
-                                    <p class="text-xs text-slate-400 mt-0.5">Instalasi User Baru FTTH</p>
+                                <div class="min-w-0">
+                                    <h3 class="font-heading font-extrabold text-[13px] text-slate-800 truncate">Pasang Baru (PSB)</h3>
+                                    <p class="text-[11px] text-slate-400 mt-0.5 truncate">Instalasi User Baru</p>
                                 </div>
                             </div>
                             <!-- Radio indicator -->
                             <div :class="category === 'psb' ? 'border-[#0D9488] bg-[#0D9488] text-white' : 'border-slate-300 bg-white text-transparent'"
-                                 class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                 class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition shrink-0">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                             </div>
                         </button>
                     </div>
@@ -485,7 +485,7 @@
                 </div>
 
                 <!-- Foto / Video / Dokumen PDF Bukti Gangguan / Masalah (Drag & Drop Zone) -->
-                <div>
+                <div x-show="category !== 'psb'">
                     <div class="flex items-center justify-between mb-2">
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
