@@ -139,7 +139,7 @@
         <!-- Tabel Daftar Pelanggan (Rapi & Proporsional dengan Horizontal Scrolling yang Mulus) -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
+                <table class="w-full text-left text-xs sm:text-[13px] border-collapse">
                     <thead>
                         <tr style="background: var(--gomsn-header-bg) !important; color: #ffffff !important;" 
                             class="text-[11px] font-bold tracking-wider uppercase text-white select-none whitespace-nowrap">
@@ -164,8 +164,8 @@
                                 <!-- Pelanggan: Nomor Internet, Nama, Status Badge -->
                                 <td class="py-3.5 pl-4 pr-2 sm:px-4">
                                     <div class="flex flex-col gap-0.5">
-                                        <span class="text-[10px] text-slate-400 font-mono font-medium">{{ $c->nomor_internet }}</span>
-                                        <span class="font-extrabold text-slate-900 text-[13px] sm:text-xs tracking-tight leading-snug">{{ $c->nama_user }}</span>
+                                        <span class="text-[10px] sm:text-xs text-slate-400 font-mono font-medium">{{ $c->nomor_internet }}</span>
+                                        <span class="font-extrabold text-slate-900 text-[13px] sm:text-sm tracking-tight leading-snug">{{ $c->nama_user }}</span>
                                         <div class="flex flex-wrap items-center gap-1 mt-0.5">
                                             @php
                                                 $st = strtolower(trim($c->status ?? 'aktif'));
@@ -176,7 +176,7 @@
                                                     default => 'bg-slate-50 text-slate-600 border border-slate-200/60',
                                                 };
                                             @endphp
-                                            <span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-extrabold uppercase {{ $badgeClass }}">
+                                            <span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase {{ $badgeClass }}">
                                                 {{ $c->status ?: 'AKTIF' }}
                                             </span>
                                             @if ($c->nomor)
@@ -199,20 +199,20 @@
                                 </td>
 
                                 <!-- Nomor / Bandwidth -->
-                                <td class="hidden md:table-cell py-3.5 px-4 text-slate-700 font-mono text-xs">
+                                <td class="hidden md:table-cell py-3.5 px-4 text-slate-700 font-mono text-xs sm:text-[13px]">
                                     {{ $c->nomor ?: '-' }}
                                 </td>
 
                                 <!-- OLT Badge -->
                                 <td class="hidden lg:table-cell py-3.5 px-3 text-center">
                                     <span style="background: #2563eb !important; color: #ffffff !important;" 
-                                          class="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase shadow-2xs">
+                                          class="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-extrabold uppercase shadow-2xs">
                                         {{ $c->olt_name ?: $olt->kode ?: 'MSN' }}
                                     </span>
                                 </td>
 
                                 <!-- Note ZTE/Port (styled red text like original) -->
-                                <td class="py-3.5 px-2 sm:px-4 text-center sm:text-left text-rose-600 font-mono text-[11px] font-semibold break-words">
+                                <td class="py-3.5 px-2 sm:px-4 text-center sm:text-left text-rose-600 font-mono text-[11px] sm:text-xs font-semibold break-words">
                                     {{ $c->note ?: '-' }}
                                 </td>
 
