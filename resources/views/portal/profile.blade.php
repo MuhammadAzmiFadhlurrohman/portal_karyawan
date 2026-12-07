@@ -38,8 +38,8 @@
         <!-- HERO PROFILE CARD -->
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-[0_8px_30px_rgb(15,23,42,0.05)] overflow-hidden">
             <!-- Top Decorative Banner -->
-            <div class="relative h-32 sm:h-40 w-full overflow-hidden"
-                 style="background: linear-gradient(135deg, #062c30 0%, #0e5257 52%, #0a383c 100%) !important;">
+            <div class="gomsn-themed-banner relative h-32 sm:h-40 w-full overflow-hidden"
+                 style="background: var(--gomsn-header-bg) !important;">
                 <!-- Decorative Glow & Pattern -->
                 <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-teal-400/15 blur-2xl pointer-events-none"></div>
                 <div class="absolute -bottom-20 left-1/4 w-72 h-72 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"></div>
