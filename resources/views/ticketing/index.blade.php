@@ -34,7 +34,7 @@
             @can('ticket.create')
             <div class="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2.5 sm:pt-0 border-t border-white/10 sm:border-t-0">
                 <a href="{{ route('tickets.create') }}"
-                   class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl font-bold text-xs text-white shadow-sm shadow-teal-950/30 border border-white/20 hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer whitespace-nowrap"
+                   class="w-full sm:w-auto sm:min-w-[145px] inline-flex items-center justify-center gap-1.5 px-6 py-2 rounded-xl font-bold text-xs text-white shadow-sm shadow-teal-950/30 border border-white/20 hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer whitespace-nowrap"
                    style="background: var(--gomsn-active-bg) !important;">
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     <span>Buat Tiket</span>
