@@ -61,8 +61,14 @@ class AuthController extends Controller
                 actorId: $user?->id
             );
 
+            if (! $user) {
+                return back()->withInput($request->only('identifier'))->withErrors([
+                    'identifier' => 'Username salah.',
+                ]);
+            }
+
             return back()->withInput($request->only('identifier'))->withErrors([
-                'identifier' => 'Kredensial tidak valid (cek kembali NIK/Kode Karyawan, Username, Email, No. HP, atau Password).',
+                'password' => 'Password salah.',
             ]);
         }
 
