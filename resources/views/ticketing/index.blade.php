@@ -610,6 +610,17 @@
                         'badge' => 'bg-slate-100 text-slate-700 border-slate-200',
                         'dot' => 'bg-slate-400',
                     ],
+                    'OPEN' => [
+                        'accent' => '#ef4444',
+                        'border' => '#fecaca',
+                        'dash' => '#fca5a5',
+                        'stub_bg' => 'linear-gradient(180deg, #fff5f5 0%, #fee2e2 100%)',
+                        'border_dark' => 'rgba(239, 68, 68, 0.36)',
+                        'dash_dark' => 'rgba(248, 113, 113, 0.38)',
+                        'stub_bg_dark' => 'linear-gradient(180deg, #2a161b 0%, #1e1116 100%)',
+                        'badge' => 'bg-rose-50 text-rose-700 border-rose-200',
+                        'dot' => 'bg-rose-500',
+                    ],
                     default => [
                         'accent' => '#14b8a6',
                         'border' => '#99f6e4',
