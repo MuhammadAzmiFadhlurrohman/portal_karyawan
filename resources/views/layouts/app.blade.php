@@ -1161,7 +1161,7 @@
                         @if ($isRiwayatActive)
                             sessionStorage.setItem('gomsn_sb_riwayat', '1');
                         @endif
-                        @if ($isTiketingActive || $isNocRole)
+                        @if ($isTiketingActive || $isNocRole || $isAtasanTeknikSidebar)
                             sessionStorage.setItem('gomsn_sb_tiketing', '1');
                         @else
                             sessionStorage.removeItem('gomsn_sb_tiketing');
@@ -1188,7 +1188,7 @@
                         }
                         var elTiketing = document.getElementById('sb-menu-tiketing');
                         if (elTiketing) {
-                            @if ($isTiketingActive || $isNocRole)
+                            @if ($isTiketingActive || $isNocRole || $isAtasanTeknikSidebar)
                                 elTiketing.style.display = '';
                             @else
                                 elTiketing.style.display = 'none';

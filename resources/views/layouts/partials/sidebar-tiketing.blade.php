@@ -1,7 +1,7 @@
 @php
     $isOdpActive = (request()->routeIs('gomsn.network.*') && !request()->routeIs('gomsn.network.coverage')) && !request()->routeIs('coverage');
     $isCoverageActive = request()->routeIs('gomsn.network.coverage') || request()->routeIs('coverage');
-    $openTiketingDefault = $isTiketingActive || ($isNocRole ?? false);
+    $openTiketingDefault = $isTiketingActive || ($isNocRole ?? false) || ($isAtasanTeknikSidebar ?? false);
 @endphp
 <div x-data="{ openTiketing: {{ $openTiketingDefault ? 'true' : 'false' }} }">
     <button type="button" 
