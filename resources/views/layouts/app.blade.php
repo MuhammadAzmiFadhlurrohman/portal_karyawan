@@ -1125,10 +1125,11 @@
                     $isLainnyaActive = request()->routeIs('gomsn.analytics.*') || request()->routeIs('portal.sessions') || request()->routeIs('portal.notifications.*') || request()->routeIs('portal.settings') || request()->routeIs('portal.audit');
 
                     $isNocRole = $sidebarUser && ($sidebarUser->hasRole(['noc', 'atasan_noc', 'karyawan_noc']) || str_contains(strtolower($sidebarUser->division ?? ''), 'noc'));
+                    $isAtasanTeknikSidebar = $sidebarUser && ($sidebarUser->isAtasanTeknik() || $sidebarUser->hasRole('atasan_teknik'));
                 @endphp
 
-                @if ($isNocRole)
-                    <!-- Role NOC: Menu Pekerjaan & Tiketing berada di atas Absensi & Cuti -->
+                @if ($isNocRole || $isAtasanTeknikSidebar)
+                    <!-- Role NOC & Atasan Teknik: Menu Pekerjaan & Tiketing berada di atas Absensi & Cuti -->
                     @include('layouts.partials.sidebar-tiketing')
                     @include('layouts.partials.sidebar-absensi')
                     @include('layouts.partials.sidebar-kelola-karyawan')
