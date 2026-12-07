@@ -210,20 +210,18 @@
                     });
                     this.canvasRenderer = L.canvas({ padding: 0.5 });
 
-                    // Define Tile Providers
-                    this.tileLayers.street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 19,
-                        attribution: '&copy; OpenStreetMap'
+                    // Define Tile Providers (Google Maps Street & Hybrid)
+                    this.tileLayers.street = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&hl=id&x={x}&y={y}&z={z}', {
+                        subdomains: ['0', '1', '2', '3'],
+                        maxZoom: 21,
+                        attribution: '&copy; Google Maps'
                     });
 
-                    this.tileLayers.satellite = L.layerGroup([
-                        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-                            maxZoom: 19
-                        }),
-                        L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-                            maxZoom: 19
-                        })
-                    ]);
+                    this.tileLayers.satellite = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=id&x={x}&y={y}&z={z}', {
+                        subdomains: ['0', '1', '2', '3'],
+                        maxZoom: 21,
+                        attribution: '&copy; Google Maps'
+                    });
 
                     this.tileLayers.dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
                         maxZoom: 19,
