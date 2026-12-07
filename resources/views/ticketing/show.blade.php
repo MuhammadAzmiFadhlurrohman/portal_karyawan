@@ -15,7 +15,7 @@
         $crew = $tiket->assignees->where('pivot.role_in_team', 'member');
 
         // Prerequisites calculation for Closing Readiness Checklist (matching Image 2)
-        $isBroadband = ($tiket->kategori_tiket === 'BROADBAND');
+        $isBroadband = in_array($tiket->kategori_tiket, ['BROADBAND', 'PSB'], true);
         $hasBasicResume = !empty(trim((string)$tiket->problem_temuan)) && !empty(trim((string)$tiket->action_taken));
         $hasOptical = !$isBroadband || ($tiket->redaman_sesudah !== null && (float)$tiket->redaman_sesudah >= -40.0 && (float)$tiket->redaman_sesudah <= 0.0);
         $hasResume = $hasBasicResume && $hasOptical;

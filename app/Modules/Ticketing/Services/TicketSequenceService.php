@@ -16,7 +16,7 @@ class TicketSequenceService
     public function generate(string $prefix, ?string $date = null): string
     {
         $prefix = strtoupper(trim($prefix));
-        if (! in_array($prefix, ['BDG', 'BRD'], true)) {
+        if (! in_array($prefix, ['BDG', 'BRD', 'PSB'], true)) {
             $prefix = 'BRD';
         }
 

@@ -7,6 +7,7 @@
     initialCategory: '{{ $initialCategory ?? 'backbone' }}',
     backbonePreview: '{{ $backbonePreview }}',
     broadbandPreview: '{{ $broadbandPreview }}',
+    psbPreview: '{{ $psbPreview ?? 'PSB-' . date('Ymd') . '-XXX' }}',
     creatorName: '{{ addslashes(auth()->user()->name) }}',
     backboneStoreUrl: '{{ route('tickets.backbone.store') }}',
     broadbandStoreUrl: '{{ route('tickets.broadband.store') }}',
@@ -96,7 +97,7 @@
 
                 <!-- Preview Number Badge -->
                 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-teal-50 border border-teal-200 text-[#0D9488]">
-                    <span x-text="category === 'backbone' ? backbonePreview : broadbandPreview"></span>
+                    <span x-text="category === 'backbone' ? backbonePreview : (category === 'psb' ? psbPreview : broadbandPreview)"></span>
                 </div>
             </div>
 
@@ -106,6 +107,7 @@
                   enctype="multipart/form-data"
                   class="space-y-6">
                 @csrf
+                <input type="hidden" name="kategori_tiket" :value="category === 'psb' ? 'PSB' : 'BROADBAND'">
 
                 <!-- 1. Kategori Tiket Gangguan (Selector Tiles) -->
                 <div>
@@ -113,7 +115,7 @@
                         Kategori Tiket Gangguan
                     </label>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                         <!-- Backbone FO Selector Card -->
                         <button type="button"
                                 @click="selectCategory('backbone')"
@@ -157,6 +159,30 @@
                             </div>
                             <!-- Radio indicator -->
                             <div :class="category === 'broadband' ? 'border-[#0D9488] bg-[#0D9488] text-white' : 'border-slate-300 bg-white text-transparent'"
+                                 class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </div>
+                        </button>
+
+                        <!-- Pasang Baru (User Baru) Selector Card -->
+                        <button type="button"
+                                @click="selectCategory('psb')"
+                                :class="category === 'psb' ? 'border-[#0D9488] bg-teal-50/50 shadow-xs ring-2 ring-teal-500/20' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'"
+                                class="p-4 rounded-2xl border-2 transition text-left cursor-pointer flex items-center justify-between group">
+                            <div class="flex items-center gap-3">
+                                <div :class="category === 'psb' ? 'bg-[#0D9488] text-white shadow-sm' : 'bg-slate-100 text-slate-500 group-hover:bg-teal-50 group-hover:text-[#0D9488]'"
+                                     class="w-11 h-11 rounded-xl flex items-center justify-center transition">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="font-heading font-extrabold text-sm text-slate-800">Pasang Baru (PSB)</h3>
+                                    <p class="text-xs text-slate-400 mt-0.5">Instalasi User Baru FTTH</p>
+                                </div>
+                            </div>
+                            <!-- Radio indicator -->
+                            <div :class="category === 'psb' ? 'border-[#0D9488] bg-[#0D9488] text-white' : 'border-slate-300 bg-white text-transparent'"
                                  class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                             </div>
@@ -234,7 +260,7 @@
                 <!-- ========================================================= -->
                 <!-- SECTION: FIELDS FOR MAINTENANCE BROADBAND -->
                 <!-- ========================================================= -->
-                <div x-show="category === 'broadband'" class="space-y-4" style="display: none;">
+                <div x-show="category === 'broadband' || category === 'psb'" class="space-y-4" style="display: none;">
                     <!-- Hidden primary fields for backward compatibility -->
                     <input type="hidden" name="customer_id" :value="customers[0]?.cid || ''">
                     <input type="hidden" name="customer_name" :value="customers[0]?.name || ''">
@@ -333,7 +359,7 @@
                                     <input type="text"
                                            :name="'customers[' + idx + '][customer_name]'"
                                            x-model="cust.name"
-                                           :required="category === 'broadband'"
+                                           :required="category === 'broadband' || category === 'psb'"
                                            placeholder="Nama lengkap pelanggan"
                                            class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
                                 </div>
@@ -348,7 +374,7 @@
                                     <input type="text"
                                            :name="'customers[' + idx + '][customer_phone]'"
                                            x-model="cust.phone"
-                                           :required="category === 'broadband'"
+                                           :required="category === 'broadband' || category === 'psb'"
                                            placeholder="08123456789"
                                            class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:border-teal-500 focus:ring-teal-500 px-3.5 py-2.5 text-slate-800 transition">
                                 </div>
@@ -877,7 +903,7 @@
                             <div class="flex items-center justify-between text-xs">
                                 <span class="text-slate-300 font-medium">Kategori:</span>
                                 <span class="px-2.5 py-0.5 rounded-md font-extrabold text-[11px] tracking-wider uppercase bg-[#18C4C4] text-slate-900"
-                                      x-text="category === 'backbone' ? 'BACKBONE' : 'BROADBAND'">
+                                      x-text="category === 'backbone' ? 'BACKBONE' : (category === 'psb' ? 'PASANG BARU' : 'BROADBAND')">
                                 </span>
                             </div>
 
@@ -888,7 +914,7 @@
                                     Nomor Tiket Otomatis:
                                 </p>
                                 <p class="font-mono text-xl sm:text-2xl font-black text-[#5eead4] tracking-wider"
-                                   x-text="category === 'backbone' ? backbonePreview : broadbandPreview">
+                                   x-text="category === 'backbone' ? backbonePreview : (category === 'psb' ? psbPreview : broadbandPreview)">
                                 </p>
                             </div>
 
@@ -1055,6 +1081,7 @@ function openTicketForm(config) {
         category: config.initialCategory || 'backbone',
         backbonePreview: config.backbonePreview,
         broadbandPreview: config.broadbandPreview,
+        psbPreview: config.psbPreview,
         creatorName: config.creatorName,
         backboneStoreUrl: config.backboneStoreUrl,
         broadbandStoreUrl: config.broadbandStoreUrl,

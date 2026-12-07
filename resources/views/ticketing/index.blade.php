@@ -230,6 +230,7 @@
                             <option value="">Semua Kategori</option>
                             <option value="BACKBONE" {{ request('kategori') === 'BACKBONE' ? 'selected' : '' }}>Backbone (BDG-)</option>
                             <option value="BROADBAND" {{ request('kategori') === 'BROADBAND' ? 'selected' : '' }}>Broadband (BRD-)</option>
+                            <option value="PSB" {{ request('kategori') === 'PSB' ? 'selected' : '' }}>Pasang Baru (PSB-)</option>
                         </select>
                     </div>
 
@@ -639,6 +640,11 @@
                                     <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9.5px] font-bold font-mono tracking-wider uppercase bg-cyan-50 text-cyan-800 border border-cyan-200">
                                         <svg class="w-2.5 h-2.5 text-cyan-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                                         <span>BACKBONE</span>
+                                    </span>
+                                @elseif($ticket->kategori_tiket === 'PSB')
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9.5px] font-bold font-mono tracking-wider uppercase bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                        <svg class="w-2.5 h-2.5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                                        <span>PASANG BARU</span>
                                     </span>
                                 @else
                                     <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9.5px] font-bold font-mono tracking-wider uppercase bg-emerald-50 text-emerald-800 border border-emerald-200">

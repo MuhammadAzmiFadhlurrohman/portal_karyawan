@@ -132,6 +132,7 @@ class TicketController extends Controller
         $today = Carbon::now('Asia/Jakarta')->format('Ymd');
         $backbonePreview = 'BDG-' . $today . '-XXX';
         $broadbandPreview = 'BRD-' . $today . '-XXX';
+        $psbPreview = 'PSB-' . $today . '-XXX';
 
         $segments = [
             'BDG-SRE-01 (Soreang - Banjaran)',
@@ -148,7 +149,7 @@ class TicketController extends Controller
         ];
 
         $initialCategory = strtolower($request->query('category', 'backbone'));
-        if (! in_array($initialCategory, ['backbone', 'broadband'])) {
+        if (! in_array($initialCategory, ['backbone', 'broadband', 'psb'])) {
             $initialCategory = 'backbone';
         }
 
@@ -161,7 +162,7 @@ class TicketController extends Controller
             'position' => (string) ($t->position ?? 'Teknisi Lapangan'),
         ])->values();
 
-        return view('ticketing.create', compact('slaMatrix', 'backbonePreview', 'broadbandPreview', 'segments', 'initialCategory', 'availableOdps', 'availableOlts', 'technicians', 'techniciansData'));
+        return view('ticketing.create', compact('slaMatrix', 'backbonePreview', 'broadbandPreview', 'psbPreview', 'segments', 'initialCategory', 'availableOdps', 'availableOlts', 'technicians', 'techniciansData'));
     }
 
     /**
@@ -619,20 +620,30 @@ class TicketController extends Controller
 
         $priority = $validated['priority'] ?? 'P2';
 
+        $kategoriTiket = strtoupper((string) $request->input('kategori_tiket', 'BROADBAND')) === 'PSB' ? 'PSB' : 'BROADBAND';
+        $ticketPrefix = $kategoriTiket === 'PSB' ? 'PSB' : 'BRD';
+        $categoryLabel = $kategoriTiket === 'PSB' ? 'Pasang Baru (PSB)' : 'Broadband';
+
         // Duplicate active check (§7.1)
         $existingActive = null;
         if ($cid) {
             $existingActive = Tiket::query()
-                ->where('kategori_tiket', 'BROADBAND')
+                ->where('kategori_tiket', $kategoriTiket)
                 ->where('customer_id', $cid)
                 ->whereIn('status', ['OPEN', 'PROSES', 'PENDING_VERIFIKASI'])
                 ->first();
         }
 
         $sla = MasterSla::query()
-            ->where('kategori_tiket', 'BROADBAND')
+            ->where('kategori_tiket', $kategoriTiket)
             ->where('priority', $priority)
             ->first();
+        if (! $sla && $kategoriTiket === 'PSB') {
+            $sla = MasterSla::query()
+                ->where('kategori_tiket', 'BROADBAND')
+                ->where('priority', $priority)
+                ->first();
+        }
         if ($request->filled('sla_target_hours')) {
             $slaMinutes = (int) round((float) $request->input('sla_target_hours') * 60);
         } else {
@@ -641,13 +652,13 @@ class TicketController extends Controller
                 : ($sla ? $sla->sla_minutes : 240); // Default 240 min (§7.1)
         }
 
-        $noTiket = $this->sequenceService->generate('BRD');
+        $noTiket = $this->sequenceService->generate($ticketPrefix);
         $now = Carbon::now('Asia/Jakarta');
         $tanggalOpen = ! empty($validated['tanggal_open']) ? Carbon::parse($validated['tanggal_open']) : $now;
 
         $tiket = Tiket::query()->create([
             'no_tiket' => $noTiket,
-            'kategori_tiket' => 'BROADBAND',
+            'kategori_tiket' => $kategoriTiket,
             'priority' => $priority,
             'status' => 'OPEN',
             'sla_target_minutes' => $slaMinutes,
@@ -669,7 +680,7 @@ class TicketController extends Controller
             'from_status' => null,
             'to_status' => 'OPEN',
             'changed_by' => $user->id,
-            'reason' => 'Tiket Broadband dibuat oleh ' . ($user->name ?? 'Helpdesk/NOC') . ($isValidated ? '' : ' (Data manual / belum tervalidasi IMS - AC-11)'),
+            'reason' => "Tiket {$categoryLabel} dibuat oleh " . ($user->name ?? 'Helpdesk/NOC') . ($isValidated ? '' : ' (Data manual / belum tervalidasi IMS - AC-11)'),
             'created_at' => $now,
         ]);
 
@@ -710,7 +721,7 @@ class TicketController extends Controller
                 app(ActiveJobNotificationService::class)->notifyActiveJob($tiket, $assignedUserIds, 'dispatch', true);
             } catch (\Throwable) {}
 
-            $msg = "Tiket Broadband {$noTiket} berhasil dibuat dan langsung ditugaskan ke teknisi.";
+            $msg = "Tiket {$categoryLabel} {$noTiket} berhasil dibuat dan langsung ditugaskan ke teknisi.";
             if (! empty($dispatchResult['overload_warnings'])) {
                 $msg .= ' Catatan beban: ' . implode(' | ', $dispatchResult['overload_warnings']);
             }
