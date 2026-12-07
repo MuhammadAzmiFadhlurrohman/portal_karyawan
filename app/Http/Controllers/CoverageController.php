@@ -7,6 +7,7 @@ use App\Models\Olt;
 use App\Models\Pon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class CoverageController extends Controller
@@ -16,51 +17,62 @@ class CoverageController extends Controller
      */
     public function coverage(Request $request): View|JsonResponse
     {
-        // Ambil seluruh data ODP beserta relasi PON dan OLT
-        $odpRecords = Odp::query()
-            ->with(['pon.olt'])
-            ->orderBy('nama_odp')
-            ->get();
+        $payload = Cache::remember('coverage_odps_payload_v1', 180, function (): array {
+            $odpRecords = Odp::query()
+                ->with(['pon.olt'])
+                ->orderBy('nama_odp')
+                ->get();
 
-        $cleanOdps = [];
-        $totalPorts = 0;
-        $totalUsedPorts = 0;
+            $cleanOdps = [];
+            $totalPorts = 0;
+            $totalUsedPorts = 0;
 
-        foreach ($odpRecords as $odp) {
-            $coords = self::sanitizeCoordinate($odp->latitude, $odp->longitude);
-            if (! $coords) {
-                continue;
+            foreach ($odpRecords as $odp) {
+                $coords = self::sanitizeCoordinate($odp->latitude, $odp->longitude);
+                if (! $coords) {
+                    continue;
+                }
+
+                [$lat, $lng] = $coords;
+                $maxPort = max(1, (int) ($odp->port_max ?: 8));
+                $usedPort = max(0, (int) $odp->port_terpakai);
+                $availablePort = max(0, $maxPort - $usedPort);
+                $hasSlot = $availablePort > 0;
+
+                $totalPorts += $maxPort;
+                $totalUsedPorts += min($usedPort, $maxPort);
+
+                $cleanOdps[] = [
+                    'id' => $odp->id,
+                    'nama_odp' => trim($odp->nama_odp),
+                    'lat' => $lat,
+                    'lng' => $lng,
+                    'port_max' => $maxPort,
+                    'port_terpakai' => $usedPort,
+                    'port_tersedia' => $availablePort,
+                    'status_port' => $hasSlot ? 'available' : 'full',
+                    'has_slot' => $hasSlot,
+                    'nama_pon' => $odp->pon?->nama_pon ?? 'PON Umum',
+                    'nama_olt' => $odp->pon?->olt?->nama_olt ?? 'OLT MSN',
+                    'kode_olt' => $odp->pon?->olt?->kode ?? 'MSN',
+                    'lokasi_olt' => $odp->pon?->olt?->lokasi ?? 'Bandung',
+                    'keterangan' => $odp->keterangan ?: 'ODP Pole FTTH',
+                    'url_detail' => ($odp->pon && $odp->pon->olt)
+                        ? route('gomsn.network.odps.show', [$odp->pon->olt_id, $odp->pon_id, $odp->id])
+                        : null,
+                ];
             }
 
-            [$lat, $lng] = $coords;
-            $maxPort = max(1, (int) ($odp->port_max ?: 8));
-            $usedPort = max(0, (int) $odp->port_terpakai);
-            $availablePort = max(0, $maxPort - $usedPort);
-            $hasSlot = $availablePort > 0;
-
-            $totalPorts += $maxPort;
-            $totalUsedPorts += min($usedPort, $maxPort);
-
-            $cleanOdps[] = [
-                'id' => $odp->id,
-                'nama_odp' => trim($odp->nama_odp),
-                'lat' => $lat,
-                'lng' => $lng,
-                'port_max' => $maxPort,
-                'port_terpakai' => $usedPort,
-                'port_tersedia' => $availablePort,
-                'status_port' => $hasSlot ? 'available' : 'full',
-                'has_slot' => $hasSlot,
-                'nama_pon' => $odp->pon?->nama_pon ?? 'PON Umum',
-                'nama_olt' => $odp->pon?->olt?->nama_olt ?? 'OLT MSN',
-                'kode_olt' => $odp->pon?->olt?->kode ?? 'MSN',
-                'lokasi_olt' => $odp->pon?->olt?->lokasi ?? 'Bandung',
-                'keterangan' => $odp->keterangan ?: 'ODP Pole FTTH',
-                'url_detail' => ($odp->pon && $odp->pon->olt)
-                    ? route('gomsn.network.odps.show', [$odp->pon->olt_id, $odp->pon_id, $odp->id])
-                    : null,
+            return [
+                'cleanOdps' => $cleanOdps,
+                'totalPorts' => $totalPorts,
+                'totalUsedPorts' => $totalUsedPorts,
             ];
-        }
+        });
+
+        $cleanOdps = $payload['cleanOdps'];
+        $totalPorts = $payload['totalPorts'];
+        $totalUsedPorts = $payload['totalUsedPorts'];
 
         // Hitung centroid default (rata-rata koordinat atau default Bandung Pusat)
         $defaultLat = -6.917464;

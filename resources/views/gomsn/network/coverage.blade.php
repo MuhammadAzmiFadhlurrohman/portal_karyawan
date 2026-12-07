@@ -205,8 +205,10 @@
                         center: defaultCenter,
                         zoom: 15,
                         zoomControl: true,
-                        attributionControl: false
+                        attributionControl: false,
+                        preferCanvas: true
                     });
+                    this.canvasRenderer = L.canvas({ padding: 0.5 });
 
                     // Define Tile Providers
                     this.tileLayers.street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -239,15 +241,23 @@
                         this.setTargetLocation(e.latlng.lat, e.latlng.lng, 'Titik Pilihan Peta');
                     });
 
+                    let coordRaf = null;
                     this.map.on('mousemove', (e) => {
-                        this.mouseCoordText = e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5);
+                        if (coordRaf) return;
+                        const latStr = e.latlng.lat.toFixed(5);
+                        const lngStr = e.latlng.lng.toFixed(5);
+                        coordRaf = requestAnimationFrame(() => {
+                            this.mouseCoordText = latStr + ', ' + lngStr;
+                            coordRaf = null;
+                        });
                     });
 
-                    this.renderAllOdpMarkers();
+                    requestAnimationFrame(() => {
+                        this.renderAllOdpMarkers();
+                    });
 
                     // Force Leaflet to recalculate container geometry
                     setTimeout(() => { if (this.map) this.map.invalidateSize(); }, 200);
-                    setTimeout(() => { if (this.map) this.map.invalidateSize(); }, 600);
                 },
 
                 setTileLayer(type, manual = true) {
@@ -291,28 +301,21 @@
                 renderAllOdpMarkers() {
                     if (!this.odpMarkersGroup) return;
                     this.odpMarkersGroup.clearLayers();
+                    const renderer = this.canvasRenderer || L.canvas({ padding: 0.5 });
 
                     this.allOdps.forEach(odp => {
                         const isAvailable = odp.has_slot;
                         const bgColor = isAvailable ? '#10b981' : '#f43f5e';
-                        const pulseColor = isAvailable ? 'rgba(16, 185, 129, 0.45)' : 'rgba(244, 63, 94, 0.45)';
 
-                        const odpIcon = L.divIcon({
-                            className: 'ftth-odp-marker',
-                            html: `
-                                <div style="position: relative; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
-                                    <svg viewBox="0 0 24 24" style="width: 28px; height: 28px; filter: drop-shadow(0 2px 5px ${pulseColor});">
-                                        <path fill="${bgColor}" stroke="#ffffff" stroke-width="1.8" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-                                        <circle cx="12" cy="9" r="3.2" fill="#ffffff"/>
-                                    </svg>
-                                </div>
-                            `,
-                            iconSize: [28, 28],
-                            iconAnchor: [14, 28],
-                            popupAnchor: [0, -26]
+                        const marker = L.circleMarker([odp.lat, odp.lng], {
+                            renderer,
+                            radius: 7,
+                            fillColor: bgColor,
+                            color: '#ffffff',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 0.92
                         });
-
-                        const marker = L.marker([odp.lat, odp.lng], { icon: odpIcon });
 
                         marker.bindTooltip(odp.nama_odp, {
                             permanent: false,
