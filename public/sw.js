@@ -1,5 +1,5 @@
-// PT MSN Portal - Unified PWA & Background Web Push Service Worker (v11)
-const CACHE_NAME = 'msn-portal-v11-shell';
+// PT MSN Portal - Unified PWA & Background Web Push Service Worker (v12)
+const CACHE_NAME = 'msn-portal-v12-shell';
 const OFFLINE_ASSETS = [
     '/',
     '/login',
@@ -58,8 +58,8 @@ self.addEventListener('push', (event) => {
 
     const options = {
         body: body,
-        icon: n.icon || d.icon || '/assets/logo/icon-192.png',
-        badge: n.badge || d.badge || '/assets/logo/favicon-32x32.png',
+        icon: '/assets/logo/icon-192.png',
+        badge: '/assets/logo/favicon-32x32.png',
         vibrate: d.action === 'CLOSE_ACTIVE_JOB' ? [] : [200, 100, 200],
         tag: tag,
         renotify: d.renotify === 'false' ? false : true,
@@ -85,7 +85,17 @@ self.addEventListener('push', (event) => {
                 const existing = await self.registration.getNotifications({ tag });
                 existing.forEach((item) => item.close());
             }
-            await self.registration.showNotification(title, options);
+            try {
+                await self.registration.showNotification(title, options);
+            } catch (err) {
+                // Fallback with minimal standard options (e.g. iOS Safari strict mode)
+                await self.registration.showNotification(title, {
+                    body: body,
+                    icon: '/assets/logo/icon-192.png',
+                    tag: tag,
+                    data: { deep_link: deepLink }
+                });
+            }
             if (d.action === 'CLOSE_ACTIVE_JOB') {
                 setTimeout(() => {
                     self.registration.getNotifications({ tag }).then((list) => list.forEach((item) => item.close())).catch(() => {});
