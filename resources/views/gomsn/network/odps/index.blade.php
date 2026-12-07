@@ -154,8 +154,7 @@
                             <th class="py-3 px-2 sm:px-4 w-16 sm:w-64 text-center">
                                 <div class="flex items-center justify-center gap-1">
                                     <svg class="w-3.5 h-3.5 hidden sm:inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                                    <span class="sm:hidden">PORT</span>
-                                    <span class="hidden sm:inline">USER TERHUBUNG &amp; KAPASITAS</span>
+                                    <span>PORT</span>
                                 </div>
                             </th>
                             <th class="hidden md:table-cell py-3 px-4 w-36 text-center">STATUS</th>
@@ -204,17 +203,17 @@
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
                                         </div>
                                         <div class="min-w-0">
-                                            <div class="font-extrabold text-slate-900 text-[13px] sm:text-xs tracking-tight uppercase leading-snug">
+                                            <div class="font-extrabold text-slate-900 text-[13px] sm:text-sm tracking-tight uppercase leading-snug">
                                                 {{ $odp->nama_odp }}
                                             </div>
                                             @if ($odp->latitude && $odp->longitude && ($odp->latitude != 0 || $odp->longitude != 0))
                                                 <a href="https://www.google.com/maps?q={{ $odp->latitude }},{{ $odp->longitude }}" target="_blank"
-                                                   class="text-[10px] sm:text-[11px] text-teal-600 hover:text-teal-700 hover:underline inline-flex items-center gap-1 mt-0.5">
-                                                    <svg class="w-3 h-3 text-teal-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                                   class="text-[10px] sm:text-xs text-teal-600 hover:text-teal-700 hover:underline inline-flex items-center gap-1 mt-0.5">
+                                                    <svg class="w-3.5 h-3.5 text-teal-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                                     <span class="truncate max-w-[120px] sm:max-w-none">{{ $odp->latitude }}, {{ $odp->longitude }}</span>
                                                 </a>
                                             @else
-                                                <div class="hidden sm:block text-[11px] text-slate-400 mt-0.5">
+                                                <div class="hidden sm:block text-xs text-slate-400 mt-0.5">
                                                     {{ $pon->nama_pon }} &bull; Koordinat belum diset
                                                 </div>
                                             @endif
