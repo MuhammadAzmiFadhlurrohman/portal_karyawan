@@ -1462,16 +1462,6 @@
                                 </svg>
                                 <span>Satelit</span>
                             </button>
-
-                            <button type="button"
-                                    @click="setTileLayer('dark')"
-                                    :class="currentTile === 'dark' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'"
-                                    class="py-1 px-2.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 text-xs">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
-                                </svg>
-                                <span>Dark NOC</span>
-                            </button>
                         </div>
 
                         <!-- Map View Toggles & Actions -->
