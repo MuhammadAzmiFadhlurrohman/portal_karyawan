@@ -15,6 +15,7 @@
         $crew = $tiket->assignees->where('pivot.role_in_team', 'member');
 
         // Prerequisites calculation for Closing Readiness Checklist (matching Image 2)
+        $isPsb = ($tiket->kategori_tiket === 'PSB');
         $isBroadband = in_array($tiket->kategori_tiket, ['BROADBAND', 'PSB'], true);
         $hasBasicResume = !empty(trim((string)$tiket->problem_temuan)) && !empty(trim((string)$tiket->action_taken));
         $hasOptical = !$isBroadband || ($tiket->redaman_sesudah !== null && (float)$tiket->redaman_sesudah >= -40.0 && (float)$tiket->redaman_sesudah <= 0.0);
@@ -67,9 +68,12 @@
 
         $waProblem = $tiket->problem_temuan ?: ($tiket->deskripsi_gangguan ?: '-');
         $waProblemClean = preg_replace('/^indikasi\s*[:\-]?\s*/i', '', trim((string)$waProblem));
-        $waIndikasi = "*Indikasi :* " . ($waProblemClean ?: '-');
+        $waIndikasi = ($isPsb ? "*Kebutuhan / Lokasi :* " : "*Indikasi :* ") . ($waProblemClean ?: '-');
 
-        $waFormatText = "*-Open Tiket Maintenance-*\n"
+        $waOpenHeader = $isPsb ? "*-Open Tiket Pasang Baru (PSB)-*" : "*-Open Tiket Maintenance-*";
+        $waCloseHeader = $isPsb ? "*-Closing Tiket Pasang Baru (PSB)-*" : "*-Closing Tiket Maintenance-*";
+
+        $waFormatText = "{$waOpenHeader}\n"
             . "No Tiket : *" . $tiket->no_tiket . "*\n"
             . "Tanggal : " . $waDate . "\n\n"
             . $waTargetBlock . "\n\n"
@@ -84,13 +88,13 @@
             ->timezone('Asia/Jakarta')
             ->translatedFormat('d M Y, H:i') . ' WIB';
         $waActionTaken = trim((string) ($tiket->action_taken ?: '-'));
-        $waClosingText = "*-Closing Tiket Maintenance-*\n"
+        $waClosingText = "{$waCloseHeader}\n"
             . "No Tiket : *" . $tiket->no_tiket . "*\n"
             . "Status : *" . str_replace('_', ' ', $tiket->status) . "*\n"
             . "Waktu Selesai : " . $waCloseTime . "\n\n"
             . $waTargetBlock . "\n\n"
-            . "*Problem :* " . ($waProblemClean ?: '-') . "\n"
-            . "*Tindakan :* " . $waActionTaken
+            . ($isPsb ? "*Lokasi / Tarikan :* " : "*Problem :* ") . ($waProblemClean ?: '-') . "\n"
+            . ($isPsb ? "*Instalasi & Aktivasi :* " : "*Tindakan :* ") . $waActionTaken
             . ($waTeamNames !== '' ? "\n*Tim Teknisi :* " . $waTeamNames : '')
             . "\n\n*Link Tiket :*\n";
     @endphp
@@ -2128,8 +2132,8 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     </div>
                     <div>
-                        <h3 class="font-heading font-extrabold text-base text-slate-800">Resume Akhir Pekerjaan</h3>
-                        <p class="text-xs text-slate-400">Rangkuman temuan masalah, tindakan perbaikan, dan tim pelaksana</p>
+                        <h3 class="font-heading font-extrabold text-base text-slate-800">{{ $isPsb ? 'Resume Instalasi User Baru (PSB)' : 'Resume Akhir Pekerjaan' }}</h3>
+                        <p class="text-xs text-slate-400">{{ $isPsb ? 'Rangkuman tarikan kabel, aktivasi ONT, redaman aktif, dan tim pelaksana' : 'Rangkuman temuan masalah, tindakan perbaikan, dan tim pelaksana' }}</p>
                     </div>
                 </div>
 
@@ -2162,33 +2166,37 @@
                         </div>
                     </div>
 
-                    <!-- Problem / Temuan Masalah -->
+                    <!-- Problem / Lokasi Tarikan -->
                     <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1">
-                        <span class="text-[10px] uppercase font-bold text-slate-400">Problem / Temuan Masalah di Lapangan</span>
+                        <span class="text-[10px] uppercase font-bold text-slate-400">{{ $isPsb ? 'Lokasi Tarikan & ODP Sumber' : 'Problem / Temuan Masalah di Lapangan' }}</span>
                         <p class="text-xs sm:text-sm text-slate-800 font-semibold leading-relaxed">{{ $tiket->problem_temuan }}</p>
                     </div>
 
-                    <!-- Action / Tindakan Perbaikan -->
+                    <!-- Action / Proses Instalasi -->
                     <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1">
-                        <span class="text-[10px] uppercase font-bold text-slate-400">Action / Tindakan Perbaikan yang Dilakukan</span>
+                        <span class="text-[10px] uppercase font-bold text-slate-400">{{ $isPsb ? 'Proses Instalasi & Aktivasi Perangkat' : 'Action / Tindakan Perbaikan yang Dilakukan' }}</span>
                         <p class="text-xs sm:text-sm text-slate-800 font-semibold leading-relaxed">{{ $tiket->action_taken }}</p>
                     </div>
 
-                    <!-- Tipe Penanganan Fisik / Core -->
+                    <!-- Tipe Penanganan Fisik / Jenis Pekerjaan -->
                     <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1">
-                        <span class="text-[10px] uppercase font-bold text-slate-400">Tipe Penanganan Fisik / Core</span>
+                        <span class="text-[10px] uppercase font-bold text-slate-400">{{ $isPsb ? 'Jenis Pekerjaan' : 'Tipe Penanganan Fisik / Core' }}</span>
                         <div class="pt-0.5">
                             <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#0D9488] text-white shadow-2xs inline-block">
-                                Jointing Lurus &amp; Manuver Core
+                                {{ $isPsb ? 'Instalasi & Aktivasi User Baru (PSB)' : 'Jointing Lurus & Manuver Core' }}
                             </span>
                         </div>
                     </div>
 
-                    <!-- Status Pemulihan Link -->
+                    <!-- Status Pemulihan Link / Aktivasi -->
                     <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1">
-                        <span class="text-[10px] uppercase font-bold text-slate-400">Status Pemulihan Link</span>
+                        <span class="text-[10px] uppercase font-bold text-slate-400">{{ $isPsb ? 'Status Aktivasi User' : 'Status Pemulihan Link' }}</span>
                         <p class="text-xs sm:text-sm font-bold {{ $tiket->has_link_up ? 'text-emerald-700' : 'text-amber-700' }}">
-                            {{ $tiket->has_link_up ? '✓ LINK UP RESTORED' : 'Belum Restore' }}
+                            @if($isPsb)
+                                {{ $tiket->has_link_up ? '✓ TERPASANG & ONLINE' : 'Belum Online' }}
+                            @else
+                                {{ $tiket->has_link_up ? '✓ LINK UP RESTORED' : 'Belum Restore' }}
+                            @endif
                         </p>
                     </div>
 
@@ -2203,10 +2211,14 @@
                     @if($tiket->redaman_sebelum !== null || $tiket->redaman_sesudah !== null)
                     <!-- Pengukuran Redaman Optik -->
                     <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 shadow-xs space-y-1 md:col-span-2">
-                        <span class="text-[10px] uppercase font-bold text-slate-400">Pengukuran Redaman Optik</span>
+                        <span class="text-[10px] uppercase font-bold text-slate-400">{{ $isPsb ? 'Pengukuran Redaman Aktif Pemasangan' : 'Pengukuran Redaman Optik' }}</span>
                         <p class="text-xs sm:text-sm font-mono font-bold text-slate-800">
-                            Sebelum: <span class="text-rose-600">{{ $tiket->redaman_sebelum !== null ? $tiket->redaman_sebelum . ' dBm' : '-' }}</span> &bull; 
-                            Sesudah: <span class="text-emerald-600">{{ $tiket->redaman_sesudah !== null ? $tiket->redaman_sesudah . ' dBm' : '-' }}</span>
+                            @if($isPsb)
+                                Redaman Aktif: <span class="text-emerald-600">{{ $tiket->redaman_sesudah !== null ? $tiket->redaman_sesudah . ' dBm' : '-' }}</span>
+                            @else
+                                Sebelum: <span class="text-rose-600">{{ $tiket->redaman_sebelum !== null ? $tiket->redaman_sebelum . ' dBm' : '-' }}</span> &bull; 
+                                Sesudah: <span class="text-emerald-600">{{ $tiket->redaman_sesudah !== null ? $tiket->redaman_sesudah . ' dBm' : '-' }}</span>
+                            @endif
                         </p>
                     </div>
                     @elseif($isBroadband)
@@ -2224,9 +2236,9 @@
                     <div class="w-14 h-14 rounded-2xl bg-white shadow-xs border border-slate-200 flex items-center justify-center mx-auto text-teal-600">
                         <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     </div>
-                    <h4 class="font-heading font-extrabold text-slate-800 text-sm">Resume Pekerjaan Belum Diinput</h4>
+                    <h4 class="font-heading font-extrabold text-slate-800 text-sm">{{ $isPsb ? 'Resume Instalasi Belum Diinput' : 'Resume Pekerjaan Belum Diinput' }}</h4>
                     <p class="text-xs text-slate-400 max-w-md mx-auto">
-                        Rangkuman penanganan teknis, akar penyebab gangguan, dan tindakan pemulihan di lapangan belum dicatat untuk tiket ini.
+                        {{ $isPsb ? 'Rangkuman tarikan kabel, aktivasi ONT/perangkat, dan hasil ukur redaman pemasangan user baru belum dicatat.' : 'Rangkuman penanganan teknis, akar penyebab gangguan, dan tindakan pemulihan di lapangan belum dicatat untuk tiket ini.' }}
                     </p>
                     <button type="button" onclick="openResumeModal()"
                             class="px-5 py-2.5 rounded-xl font-bold text-xs text-white shadow-md shadow-teal-950/20 cursor-pointer transition inline-flex items-center gap-2"
@@ -4469,37 +4481,37 @@ function dispatchTeamModal() {
                     </div>
                 </div>
 
-                <!-- 2. Problem / Temuan Masalah di Lapangan * -->
+                <!-- 2. Problem / Lokasi Tarikan * -->
                 <div>
                     <label class="block text-xs font-bold text-slate-800 mb-1.5">
-                        Problem / Temuan Masalah di Lapangan <span class="text-rose-500">*</span>
+                        {{ $isPsb ? 'Lokasi Tarikan & ODP Sumber' : 'Problem / Temuan Masalah di Lapangan' }} <span class="text-rose-500">*</span>
                     </label>
                     <textarea name="problem_temuan"
                               rows="3"
                               required
-                              placeholder="Contoh: Kabel Tertarik Truk di Crossingan Jalan span KM 12+400"
+                              placeholder="{{ $isPsb ? 'Contoh: Tarikan baru dari ODP-BABAN-01 ke rumah pelanggan ± 120m' : 'Contoh: Kabel Tertarik Truk di Crossingan Jalan span KM 12+400' }}"
                               class="w-full p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-teal-600 focus:ring-1 focus:ring-teal-600 text-xs sm:text-sm text-slate-800 outline-none transition leading-relaxed">{{ old('problem_temuan', $tiket->problem_temuan) }}</textarea>
                 </div>
 
-                <!-- 3. Action / Tindakan Perbaikan yang Dilakukan * -->
+                <!-- 3. Action / Proses Instalasi * -->
                 <div>
                     <label class="block text-xs font-bold text-slate-800 mb-1.5">
-                        Action / Tindakan Perbaikan yang Dilakukan <span class="text-rose-500">*</span>
+                        {{ $isPsb ? 'Proses Instalasi & Aktivasi Perangkat' : 'Action / Tindakan Perbaikan yang Dilakukan' }} <span class="text-rose-500">*</span>
                     </label>
                     <textarea name="action_taken"
                               rows="3"
                               required
-                              placeholder="Contoh: Jumper Kabel 150 meter, Pemasangan New JC 2 Titik (JC1 dan JC2)..."
+                              placeholder="{{ $isPsb ? 'Contoh: Penarikan dropcore 120m, pasang fast connector, instalasi & aktivasi ONT ZTE...' : 'Contoh: Jumper Kabel 150 meter, Pemasangan New JC 2 Titik (JC1 dan JC2)...' }}"
                               class="w-full p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-teal-600 focus:ring-1 focus:ring-teal-600 text-xs sm:text-sm text-slate-800 outline-none transition leading-relaxed">{{ old('action_taken', $tiket->action_taken) }}</textarea>
                 </div>
 
-                <!-- 4. Tipe Penanganan Fisik / Core -->
+                <!-- 4. Tipe Penanganan Fisik / Jenis Pekerjaan -->
                 <div class="p-3.5 sm:px-4 sm:py-3 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div class="flex items-center gap-2 min-w-0">
                         <svg class="w-4 h-4 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                        <span class="text-xs font-bold text-slate-700 shrink-0">Tipe Penanganan Fisik / Core:</span>
+                        <span class="text-xs font-bold text-slate-700 shrink-0">{{ $isPsb ? 'Jenis Pekerjaan:' : 'Tipe Penanganan Fisik / Core:' }}</span>
                         <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#0D9488] text-white shadow-2xs">
-                            Jointing Lurus &amp; Manuver Core
+                            {{ $isPsb ? 'Instalasi & Aktivasi User Baru (PSB)' : 'Jointing Lurus & Manuver Core' }}
                         </span>
                     </div>
                     <span class="text-[11px] text-slate-400 sm:text-right">Dikelola di menu <b class="text-slate-600 font-semibold">Penanganan Core &amp; JC</b></span>
@@ -4526,7 +4538,8 @@ function dispatchTeamModal() {
                         <span class="text-[10.5px] text-slate-500 font-medium">Rentang standar: <b>-40.00</b> s.d. <b>0.00 dBm</b></span>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div class="grid grid-cols-1 {{ $isPsb ? '' : 'sm:grid-cols-2' }} gap-3 pt-1">
+                        @if(!$isPsb)
                         <!-- Redaman Sebelum -->
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -4544,11 +4557,12 @@ function dispatchTeamModal() {
                                 <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 font-mono pointer-events-none">dBm</span>
                             </div>
                         </div>
+                        @endif
 
-                        <!-- Redaman Sesudah -->
+                        <!-- Redaman Sesudah / Redaman Aktif -->
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                                Redaman Sesudah (dBm) @if($isBroadband)<span class="text-rose-500 font-bold">* (Wajib Broadband)</span>@else<span class="text-slate-400 font-normal">(Opsional)</span>@endif
+                                {{ $isPsb ? 'Redaman Aktif Pemasangan (dBm)' : 'Redaman Sesudah (dBm)' }} @if($isBroadband)<span class="text-rose-500 font-bold">* ({{ $isPsb ? 'Wajib PSB' : 'Wajib Broadband' }})</span>@else<span class="text-slate-400 font-normal">(Opsional)</span>@endif
                             </label>
                             <div class="relative">
                                 <input type="number"
