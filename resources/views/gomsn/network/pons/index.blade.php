@@ -224,10 +224,10 @@
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                                         </div>
                                         <div class="min-w-0">
-                                            <div class="font-extrabold text-slate-900 text-[13px] sm:text-xs tracking-tight uppercase leading-snug">
+                                            <div class="font-extrabold text-slate-900 text-[13px] sm:text-sm tracking-tight uppercase leading-snug">
                                                 {{ $pon->nama_pon }}
                                             </div>
-                                            <div class="hidden sm:block text-[11px] text-slate-400 mt-0.5">
+                                            <div class="hidden sm:block text-xs text-slate-400 mt-0.5">
                                                 {{ $selectedOlt->nama_olt }} &bull; <span class="font-medium text-slate-500">{{ $usage }} ODP terhubung</span>
                                             </div>
                                         </div>
