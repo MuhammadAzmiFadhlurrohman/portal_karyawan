@@ -154,8 +154,7 @@
                             <th class="py-3 px-2 sm:px-4 w-16 sm:w-64 text-center">
                                 <div class="flex items-center justify-center gap-1">
                                     <svg class="w-3.5 h-3.5 hidden sm:inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                                    <span class="sm:hidden">PORT</span>
-                                    <span class="hidden sm:inline">KAPASITAS &amp; UTILISASI PORT</span>
+                                    <span>PORT</span>
                                 </div>
                             </th>
                             <th class="hidden md:table-cell py-3 px-4 w-36 text-center">STATUS</th>
