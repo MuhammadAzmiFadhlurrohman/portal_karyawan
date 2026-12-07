@@ -171,17 +171,37 @@ class Tiket extends Model
     }
 
     /**
+     * Resolve when MTTR starts: earliest technician assignment time, or null if no technician assigned yet.
+     */
+    public function getMttrStartTime(): ?Carbon
+    {
+        $assignees = $this->relationLoaded('assignees') ? $this->assignees : $this->assignees()->get();
+        if ($assignees->isEmpty()) {
+            return null;
+        }
+
+        $earliest = $assignees
+            ->map(fn ($u) => $u->pivot?->assigned_at ? Carbon::parse($u->pivot->assigned_at) : null)
+            ->filter()
+            ->sortBy(fn (Carbon $dt) => $dt->timestamp)
+            ->first();
+
+        return $earliest ?? $this->first_response_at ?? $this->tanggal_open ?? $this->created_at;
+    }
+
+    /**
      * Compute current net elapsed minutes up to a reference time (or now).
+     * Does not run if no technician has been assigned yet.
      */
     public function currentNetMinutes(?Carbon $referenceTime = null): int
     {
         $ref = $referenceTime ?? now();
-        $start = $this->tanggal_open ?? $this->created_at;
+        $start = $this->getMttrStartTime();
         if (! $start) {
             return 0;
         }
 
-        $gross = (int) $start->diffInMinutes($ref);
+        $gross = (int) max(0, $start->diffInMinutes($ref, false));
         $stopClock = $this->total_stop_clock_minutes;
 
         // If currently in active stop clock, subtract active ongoing portion too
@@ -205,6 +225,10 @@ class Tiket extends Model
 
         if (in_array($this->status, ['CLOSE', 'CANCELLED'], true)) {
             return $this->sla_status === 'LEBIH';
+        }
+
+        if (! $this->getMttrStartTime()) {
+            return false;
         }
 
         return $this->currentNetMinutes($referenceTime) > $this->sla_target_minutes;

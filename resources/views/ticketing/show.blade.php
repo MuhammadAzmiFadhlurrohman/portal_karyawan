@@ -647,10 +647,11 @@
             @php
                 $isOverdue = $tiket->isOverdue();
                 $isClosed = in_array($tiket->status, ['CLOSE', 'CANCELLED'], true);
+                $hasAssignedTech = $tiket->assignees->isNotEmpty();
             @endphp
             <!-- Card 4: TARGET SLA & MTTR -->
-            <div class="ticket-detail-card ticket-detail-card-kpi relative overflow-hidden rounded-2xl p-3.5 sm:p-4 group flex items-start gap-3 sm:gap-3.5" style="border-top: 3px solid {{ $isOverdue ? '#f43f5e' : ($isClosed ? '#10b981' : '#f59e0b') }} !important;">
-                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl {{ $isOverdue ? 'bg-gradient-to-br from-rose-500/10 to-rose-500/20 text-rose-600 border border-rose-500/20' : ($isClosed ? 'bg-gradient-to-br from-emerald-500/10 to-emerald-500/20 text-emerald-600 border border-emerald-500/20' : 'bg-gradient-to-br from-amber-500/10 to-amber-500/20 text-amber-600 border border-amber-500/20') }} flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-200">
+            <div class="ticket-detail-card ticket-detail-card-kpi relative overflow-hidden rounded-2xl p-3.5 sm:p-4 group flex items-start gap-3 sm:gap-3.5" style="border-top: 3px solid {{ $isOverdue ? '#f43f5e' : ($isClosed ? '#10b981' : ($hasAssignedTech ? '#f59e0b' : '#94a3b8')) }} !important;">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl {{ $isOverdue ? 'bg-gradient-to-br from-rose-500/10 to-rose-500/20 text-rose-600 border border-rose-500/20' : ($isClosed ? 'bg-gradient-to-br from-emerald-500/10 to-emerald-500/20 text-emerald-600 border border-emerald-500/20' : ($hasAssignedTech ? 'bg-gradient-to-br from-amber-500/10 to-amber-500/20 text-amber-600 border border-amber-500/20' : 'bg-slate-100 text-slate-500 border border-slate-200')) }} flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform duration-200">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2"/></svg>
                 </div>
                 <div class="min-w-0 flex-1">
@@ -665,6 +666,9 @@
                         @elseif($isClosed)
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                             <span class="text-emerald-600 truncate">MTTR: {{ $tiket->net_mttr_minutes ? round($tiket->net_mttr_minutes / 60, 1) . 'j' : round($tiket->currentNetMinutes() / 60, 1) . 'j' }}</span>
+                        @elseif(!$hasAssignedTech)
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+                            <span class="text-slate-500 truncate">MTTR: <span class="text-slate-600 font-bold">Belum berjalan</span></span>
                         @else
                             <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
                             <span class="text-slate-500 truncate">MTTR: <span class="text-amber-600 font-bold">Berjalan...</span></span>

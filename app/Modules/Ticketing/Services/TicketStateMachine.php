@@ -186,9 +186,9 @@ class TicketStateMachine
 
         return DB::transaction(function () use ($tiket, $verifier, $closeTime): Tiket {
             $now = $closeTime ?? Carbon::now();
-            $openTime = $tiket->tanggal_open ?? $tiket->created_at;
+            $openTime = $tiket->getMttrStartTime() ?? $tiket->tanggal_open ?? $tiket->created_at;
 
-            // MTTR bersih = max(0, menit(tanggal_close - tanggal_open) - total_stop_clock_minutes) (§7.7)
+            // MTTR bersih = max(0, menit(tanggal_close - assigned_at) - total_stop_clock_minutes) (§7.7)
             $grossMinutes = (int) abs($openTime->diffInMinutes($now));
             $netMttr = max(0, $grossMinutes - (int) $tiket->total_stop_clock_minutes);
 

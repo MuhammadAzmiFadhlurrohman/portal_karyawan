@@ -748,6 +748,11 @@
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold shrink-0 {{ $ticket->sla_status === 'TEPAT' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
                                         <span>{{ $ticket->sla_status === 'TEPAT' ? '✓' : '✕' }} {{ $ticket->sla_status }} ({{ $ticket->net_mttr_minutes }}m)</span>
                                     </span>
+                                @elseif($ticket->assignees->isEmpty())
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[9.5px] font-semibold shrink-0">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+                                        <span>Menunggu Teknisi</span>
+                                    </span>
                                 @else
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[9.5px] font-semibold shrink-0">
                                         <span class="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0"></span>
