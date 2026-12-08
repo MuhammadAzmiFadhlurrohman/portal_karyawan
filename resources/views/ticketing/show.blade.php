@@ -4802,4 +4802,96 @@ function dispatchTeamModal() {
     <span id="chat-toast-text">Teks disalin</span>
 </div>
 
+<script>
+    (function () {
+        const chatForm = document.getElementById('quick-chat-form');
+        const chatInput = document.getElementById('quick-chat-input');
+        const inputContainer = document.getElementById('chat-input-container');
+        const mediaInput = document.getElementById('input_upload_media');
+        const tabKronologi = document.getElementById('tab-kronologi');
+        if (!chatForm || !mediaInput) return;
+
+        function attachFileToChat(file) {
+            if (!file) return;
+            let finalFile = file;
+            if (!file.name || file.name === 'image.png') {
+                const ext = (file.type && file.type.split('/')[1]) ? file.type.split('/')[1].replace('jpeg', 'jpg') : 'png';
+                finalFile = new File([file], `gambar-${Date.now()}.${ext}`, { type: file.type || 'image/png', lastModified: Date.now() });
+            }
+            const dt = new DataTransfer();
+            dt.items.add(finalFile);
+            mediaInput.files = dt.files;
+
+            if (typeof window.handleFileChosen === 'function') {
+                window.handleFileChosen(mediaInput, 'Gambar');
+            } else {
+                mediaInput.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (chatInput) chatInput.focus();
+        }
+
+        // Copy-paste gambar (Ctrl+V screenshot / gambar)
+        const handlePaste = (e) => {
+            const items = e.clipboardData?.items;
+            if (!items) return;
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                if (item.kind === 'file' && item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (file) {
+                        e.preventDefault();
+                        attachFileToChat(file);
+                        return;
+                    }
+                }
+            }
+        };
+        if (chatInput) chatInput.addEventListener('paste', handlePaste);
+        chatForm.addEventListener('paste', handlePaste);
+
+        // Drag & drop gambar ke area chat / input koordinasi
+        const dropZone = tabKronologi || chatForm;
+        let dragCounter = 0;
+
+        const setDropHighlight = (active) => {
+            if (!inputContainer) return;
+            if (active) {
+                inputContainer.classList.add('ring-2', 'ring-teal-500', 'border-teal-500', 'bg-teal-50/40');
+            } else {
+                inputContainer.classList.remove('ring-2', 'ring-teal-500', 'border-teal-500', 'bg-teal-50/40');
+            }
+        };
+
+        dropZone.addEventListener('dragenter', (e) => {
+            if (e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes('Files')) {
+                e.preventDefault();
+                dragCounter++;
+                setDropHighlight(true);
+            }
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            if (e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes('Files')) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+            }
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dragCounter = Math.max(0, dragCounter - 1);
+            if (dragCounter === 0) setDropHighlight(false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer?.files;
+            dragCounter = 0;
+            setDropHighlight(false);
+            if (files && files.length > 0) {
+                e.preventDefault();
+                attachFileToChat(files[0]);
+            }
+        });
+    })();
+</script>
+
 @endsection
