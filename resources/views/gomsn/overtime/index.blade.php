@@ -5,6 +5,7 @@
         $isHrd = $isHrd ?? false;
         $isSuperAdmin = $isSuperAdmin ?? false;
         $isAdminOnly = $isAdminOnly ?? (auth()->user()?->hasRole(['super_admin', 'admin']) ?? false);
+        $hideOvertimeMoney = $isAtasan && ! $isFinance && ! $isHrd && ! $isSuperAdmin;
         $pendingLemburCount = $pendingLemburCount ?? 0;
         $selectedBulan = $selectedBulan ?? \Carbon\Carbon::now()->month;
         $selectedTahun = $selectedTahun ?? \Carbon\Carbon::now()->year;
@@ -729,6 +730,15 @@
                         <!-- Baris 3: Total Uang & Tombol Detail (Lega, Rapi, Bebas Tabrakan) -->
                         <div class="rounded-xl p-2 px-2.5 flex items-center justify-between gap-1.5"
                              style="background-color: #eaf6f4; border: 1px solid #d1ede8;">
+                            @if ($hideOvertimeMoney)
+                            <!-- Total Lembur (Khusus Atasan: tanpa nominal uang) -->
+                            <div class="min-w-0 flex-1">
+                                <div class="text-[8px] font-bold text-teal-800 uppercase tracking-wider leading-none">TOTAL LEMBUR</div>
+                                <div class="text-[12.5px] font-black text-teal-950 truncate leading-tight mt-0.5">
+                                    {{ $stat['total_count'] }} Lembur
+                                </div>
+                            </div>
+                            @else
                             <!-- Total Uang -->
                             <div class="min-w-0 flex-1">
                                 <div class="text-[8px] font-bold text-teal-800 uppercase tracking-wider leading-none">TOTAL UANG</div>
@@ -736,6 +746,7 @@
                                     Rp {{ number_format($stat['total_nominal'], 0, ',', '.') }}
                                 </div>
                             </div>
+                            @endif
 
                             <!-- Tombol Detail / Setujui -->
                             @if (auth()->user() && auth()->user()->hasRole('ceo'))
@@ -792,7 +803,11 @@
                             TOTAL LEMBUR
                         </span>
                         <span class="text-base sm:text-2xl font-black text-slate-900 block mt-0.5 truncate">
-                            Rp {{ number_format($totalNominalLembur, 0, ',', '.') }}
+                            @if ($hideOvertimeMoney)
+                                {{ $totalCountLembur }} Lembur
+                            @else
+                                Rp {{ number_format($totalNominalLembur, 0, ',', '.') }}
+                            @endif
                         </span>
                     </div>
                 </div>
@@ -885,9 +900,11 @@
                                     {{ $durasiStr }}
                                 </span>
                             </div>
+                            @if (! $hideOvertimeMoney)
                             <span class="font-extrabold text-teal-700 font-mono text-sm whitespace-nowrap shrink-0">
                                 Rp {{ number_format($uangLembur, 0, ',', '.') }}
                             </span>
+                            @endif
                         </div>
 
                         <!-- Row 3: Alasan Lembur -->
@@ -994,7 +1011,9 @@
                                 <th class="py-4 px-4">JAM</th>
                                 <th class="py-4 px-4">DURASI</th>
                                 <th class="py-4 px-4">ALASAN</th>
+                                @if (! $hideOvertimeMoney)
                                 <th class="py-4 px-4 text-right">UANG LEMBUR</th>
+                                @endif
                                 <th class="py-4 px-4 text-center">AKSI</th>
                             </tr>
                         </thead>
@@ -1046,10 +1065,12 @@
                                     </p>
                                 </td>
 
+                                @if (! $hideOvertimeMoney)
                                 <!-- UANG LEMBUR (Persis Gambar 2) -->
                                 <td class="py-4 px-4 text-right whitespace-nowrap font-bold text-blue-600 text-sm sm:text-base">
                                     Rp {{ number_format($uangLembur, 0, ',', '.') }}
                                 </td>
+                                @endif
 
                                 <!-- AKSI APPROVAL / BAYAR / EDIT -->
                                 <td class="py-4 px-4 text-center whitespace-nowrap">
@@ -1130,7 +1151,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="8" class="p-8 text-center text-slate-400 text-sm">
+                                <td colspan="{{ $hideOvertimeMoney ? 7 : 8 }}" class="p-8 text-center text-slate-400 text-sm">
                                     <div class="max-w-sm mx-auto space-y-2.5">
                                         <p>Tidak ada data rincian lembur untuk periode yang dipilih.</p>
                                         @if ((! $isAtasan && ! $isFinance && ! $isSuperAdmin && ! $isHrd) || ($viewMode === 'saya'))
