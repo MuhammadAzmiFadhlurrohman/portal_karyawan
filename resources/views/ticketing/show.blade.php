@@ -244,7 +244,7 @@
         }
     </style>
 
-    <div class="ticket-hero-wrap text-white select-none">
+    <div id="live-ticket-banner" class="ticket-hero-wrap text-white select-none">
         <!-- Masked Cinema Ticket Background Layer (Never clips foreground dropdowns) -->
         <div class="ticket-hero-bg" aria-hidden="true">
             <div class="ticket-hero-bg-main gomsn-themed-banner" style="background: var(--gomsn-header-bg) !important;">
@@ -310,6 +310,12 @@
                         {{ $tiket->status === 'CLOSE' ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/50' : ($tiket->status === 'PENDING_VERIFIKASI' ? 'bg-purple-500/25 text-purple-200 border border-purple-400/50' : ($tiket->status === 'PROSES' ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50' : 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50')) }}">
                         <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full {{ $tiket->status === 'CLOSE' ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse' }}"></span>
                         <span>{{ $tiket->status }}</span>
+                    </span>
+
+                    <!-- Live Sync Pill -->
+                    <span id="live-sync-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-mono font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 shrink-0" title="Halaman tersinkronisasi secara real-time">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span>LIVE</span>
                     </span>
                 </div>
 
@@ -547,7 +553,7 @@
     <!-- ========================================================================= -->
     <!-- 2. FOUR KEY INFO METRIC CARDS (Tertutup Default di Mobile dengan Dropdown Toggle) -->
     <!-- ========================================================================= -->
-    <div x-data="{ showParamCards: window.innerWidth >= 640 }" class="space-y-2.5">
+    <div id="live-ticket-kpis" x-data="{ showParamCards: window.innerWidth >= 640 }" class="space-y-2.5">
         <!-- Mobile Dropdown / Accordion Bar (hanya di layar mobile < sm) -->
         <div class="sm:hidden">
             <button type="button" 
@@ -674,8 +680,14 @@
                             <span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
                             <span class="text-slate-500 truncate">MTTR: <span class="text-slate-600 font-bold">Belum berjalan</span></span>
                         @else
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
-                            <span class="text-slate-500 truncate">MTTR: <span class="text-amber-600 font-bold">Berjalan...</span></span>
+                            @php
+                                $liveNetMins = (int) $tiket->currentNetMinutes();
+                                $liveH = intdiv($liveNetMins, 60);
+                                $liveM = $liveNetMins % 60;
+                                $liveStr = $liveH > 0 ? "{$liveH}j {$liveM}m" : "{$liveM}m";
+                            @endphp
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 {{ $tiket->activeStopClock ? '' : 'animate-pulse' }} shrink-0"></span>
+                            <span class="text-slate-500 truncate">MTTR: <span id="live-mttr-elapsed" data-mttr-minutes="{{ $liveNetMins }}" data-mttr-running="{{ $tiket->activeStopClock ? '0' : '1' }}" class="text-amber-600 font-bold">{{ $tiket->activeStopClock ? "Jeda ({$liveStr})" : "Berjalan ({$liveStr})" }}</span></span>
                         @endif
                     </div>
                 </div>
@@ -925,7 +937,7 @@
     <!-- ========================================================================= -->
     <!-- 4. GARIS ALUR SLA & SIKLUS HIDUP TIKET (5 Stage Stepper matching Image 1) -->
     <!-- ========================================================================= -->
-    <div class="ticket-detail-card rounded-3xl p-4 sm:p-6 space-y-5 sm:space-y-6">
+    <div id="live-ticket-stepper" class="ticket-detail-card rounded-3xl p-4 sm:p-6 space-y-5 sm:space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center shrink-0">
@@ -1128,7 +1140,7 @@
     <!-- ========================================================================= -->
     <!-- 6. KESIAPAN CLOSING TIKET BACKBONE (Checklist 4 Syarat - matching Image 2) -->
     <!-- ========================================================================= -->
-    <div class="ticket-detail-card rounded-3xl p-4 sm:p-6 space-y-4">
+    <div id="live-ticket-readiness" class="ticket-detail-card rounded-3xl p-4 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-teal-50 text-[#0D9488] flex items-center justify-center shrink-0">
@@ -1208,7 +1220,7 @@
     <!-- ========================================================================= -->
     <!-- 7. THE 6 STRUCTURED TABS (matching Image 2, 4, 5) -->
     <!-- ========================================================================= -->
-    <div class="ticket-detail-card rounded-2xl p-1.5 overflow-x-auto scrollbar-none" style="scrollbar-width: none; -ms-overflow-style: none;">
+    <div id="live-ticket-tabs-header" class="ticket-detail-card rounded-2xl p-1.5 overflow-x-auto scrollbar-none" style="scrollbar-width: none; -ms-overflow-style: none;">
         <nav class="flex space-x-1 min-w-max text-xs sm:text-sm font-semibold" aria-label="Tabs">
             <!-- Tab 1: Kronologis -->
             <button type="button" onclick="switchTab('tab-chronology')" id="btn-tab-chronology"
@@ -1284,6 +1296,7 @@
         'msnLogoUrl' => asset('assets/logo/logo-msn2.png'),
         'reverbEnabled' => config('broadcasting.default') === 'reverb' && !empty(config('broadcasting.connections.reverb.key')),
         'reverbKey' => config('broadcasting.connections.reverb.key'),
+        'ticketStateHash' => $tiket->liveStateHash(),
         'highestChronologyId' => (int) ($tiket->chronologies->max('id') ?? 0),
         'oldestChronologyId' => (int) ($oldestLoadedChronologyId ?? ($tiket->chronologies->first()?->id ?? 0)),
         'pollUrl' => route('tickets.chronologies.poll', $tiket),

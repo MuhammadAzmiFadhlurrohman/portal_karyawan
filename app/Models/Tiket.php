@@ -297,4 +297,37 @@ class Tiket extends Model
             default => 'blue',
         };
     }
+
+    /**
+     * Fingerprint of ticket detail state for live UI synchronization.
+     */
+    public function liveStateHash(): string
+    {
+        $assigneeIds = $this->assignees()->pluck('users.id')->sort()->implode(',');
+        $activeStopClockId = $this->activeStopClock()->value('id');
+
+        return md5(implode('|', [
+            (string) $this->status,
+            (string) ($this->updated_at?->timestamp ?? 0),
+            (string) ($this->first_response_at?->timestamp ?? 0),
+            (string) ($this->closing_awal_at?->timestamp ?? 0),
+            (string) ($this->tanggal_close?->timestamp ?? 0),
+            (string) ($this->total_stop_clock_minutes ?? 0),
+            (string) ($this->net_mttr_minutes ?? ''),
+            $assigneeIds,
+            (string) ($activeStopClockId ?? ''),
+            (string) $this->chronologies()->count(),
+            (string) $this->jointClosures()->count(),
+            (string) $this->coreManeuvers()->count(),
+            (string) $this->materials()->count(),
+            (string) $this->repairPoints()->count(),
+        ]));
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (Tiket $tiket): void {
+            \App\Events\TicketUpdated::broadcastSafely($tiket->id);
+        });
+    }
 }

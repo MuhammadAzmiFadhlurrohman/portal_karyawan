@@ -474,6 +474,7 @@ class ChronologyController extends Controller
             'success' => true,
             'messages' => $newChronologies,
             'max_read_self_id' => $maxReadSelfId,
+            'ticket_state_hash' => $tiket->liveStateHash(),
         ]);
     }
 

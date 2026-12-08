@@ -788,6 +788,8 @@ class TicketController extends Controller
             $user
         );
 
+        \App\Events\TicketUpdated::broadcastSafely($tiket->id);
+
         try {
             $assignedUserIds = array_filter(array_unique(array_merge([$leadId], (array) $memberIds)));
             app(ActiveJobNotificationService::class)->notifyActiveJob($tiket, $assignedUserIds, 'dispatch', true);

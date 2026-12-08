@@ -2842,7 +2842,10 @@ const CURRENT_AUTH_USER_ID = CFG.authUserId;
 const REVERB_ENABLED = CFG.reverbEnabled;
 const REVERB_KEY = CFG.reverbKey;
 var highestChronologyId = CFG.highestChronologyId;
+let currentTicketStateHash = CFG.ticketStateHash || '';
 let pollTimer = null;
+let liveStateTimer = null;
+let isRefreshingLiveSections = false;
 let echoConnected = false;
 
 function startFallbackPolling() {
@@ -2852,6 +2855,80 @@ function startFallbackPolling() {
             pollLatestMessages();
         }
     }, 5000);
+}
+
+function startLiveTicketSyncTimer() {
+    if (!liveStateTimer) {
+        // Periodic safety sync for ticket metadata/KPIs/relative times even when WebSocket is active
+        liveStateTimer = setInterval(() => {
+            if (!document.hidden) {
+                pollLatestMessages();
+            }
+        }, 20000);
+    }
+    // Live 1-minute ticker for active running MTTR display
+    setInterval(() => {
+        const mttrEl = document.getElementById('live-mttr-elapsed');
+        if (!mttrEl || mttrEl.dataset.mttrRunning !== '1') return;
+        const nextMins = (parseInt(mttrEl.dataset.mttrMinutes || '0', 10) || 0) + 1;
+        mttrEl.dataset.mttrMinutes = String(nextMins);
+        const h = Math.floor(nextMins / 60);
+        const m = nextMins % 60;
+        mttrEl.textContent = 'Berjalan (' + (h > 0 ? `${h}j ${m}m` : `${m}m`) + ')';
+    }, 60000);
+}
+
+async function refreshLiveTicketSections() {
+    if (isRefreshingLiveSections) return;
+    isRefreshingLiveSections = true;
+    try {
+        const res = await fetch(window.location.href, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+            cache: 'no-store'
+        });
+        if (!res.ok) return;
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+
+        // Preserve active tab ID before swapping tabs header
+        const activeTabPane = document.querySelector('.tab-pane:not(.hidden)');
+        const activeTabId = activeTabPane ? activeTabPane.id : 'tab-chronology';
+
+        const sectionIds = [
+            'live-ticket-banner',
+            'live-ticket-kpis',
+            'live-ticket-stepper',
+            'live-ticket-readiness',
+            'live-ticket-tabs-header'
+        ];
+
+        sectionIds.forEach((id) => {
+            const currentEl = document.getElementById(id);
+            const nextEl = doc.getElementById(id);
+            if (!currentEl || !nextEl) return;
+
+            // Do not clobber banner if user currently has Menu Aksi dropdown open
+            if (id === 'live-ticket-banner') {
+                const openMenu = currentEl.querySelector('[x-show="open"]');
+                if (openMenu && openMenu.style.display !== 'none') return;
+            }
+
+            currentEl.innerHTML = nextEl.innerHTML;
+            if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+                try {
+                    window.Alpine.initTree(currentEl);
+                } catch (e) {}
+            }
+        });
+
+        if (typeof window.switchTab === 'function' && activeTabId) {
+            window.switchTab(activeTabId);
+        }
+    } catch (e) {
+        // Silent fail on background refresh
+    } finally {
+        isRefreshingLiveSections = false;
+    }
 }
 
 function stopFallbackPolling() {
@@ -2901,13 +2978,23 @@ function initLiveChatSSE() {
             echoInstance.private('ticket.' + CFG.tiketId)
                 .listen('.chronology.created', (data) => {
                     if (!data || !data.id) return;
-                    if (Number(data.user_id) === CURRENT_AUTH_USER_ID) return;
+                    if (Number(data.user_id) === CURRENT_AUTH_USER_ID) {
+                        pollLatestMessages();
+                        return;
+                    }
                     handleIncomingLivePayload(data);
+                    pollLatestMessages();
                 })
                 .listen('.chronology.read', (data) => {
                     if (!data || !data.max_read_id) return;
                     if (Number(data.reader_id) === CURRENT_AUTH_USER_ID) return;
                     updateReadReceiptsUpTo(data.max_read_id);
+                })
+                .listen('.ticket.updated', (data) => {
+                    if (data && data.state_hash) {
+                        currentTicketStateHash = data.state_hash;
+                    }
+                    refreshLiveTicketSections();
                 });
 
             // Start safety polling only until WebSocket confirms connected
@@ -2922,8 +3009,10 @@ function initLiveChatSSE() {
         startFallbackPolling();
     }
 
+    startLiveTicketSyncTimer();
+
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && !echoConnected) {
+        if (!document.hidden) {
             pollLatestMessages();
         }
     });
@@ -2946,6 +3035,11 @@ async function pollLatestMessages() {
             // Real-time update read receipts (double blue checkmarks) for self messages read by others
             if (data.max_read_self_id && data.max_read_self_id > 0) {
                 updateReadReceiptsUpTo(data.max_read_self_id);
+            }
+
+            if (data.ticket_state_hash && data.ticket_state_hash !== currentTicketStateHash) {
+                currentTicketStateHash = data.ticket_state_hash;
+                refreshLiveTicketSections();
             }
         }
     } catch (e) {
