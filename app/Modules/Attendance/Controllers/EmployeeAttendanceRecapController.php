@@ -648,6 +648,13 @@ class EmployeeAttendanceRecapController extends Controller
                 );
             });
 
+            $schedShift = $sched?->shift;
+            $isScheduledOff = $schedShift && (
+                (bool) ($schedShift->is_day_off ?? false)
+                || in_array(strtoupper((string) ($schedShift->code ?? '')), ['L', 'LIBUR', 'OFF'], true)
+                || str_contains(strtolower((string) ($schedShift->name ?? '')), 'libur')
+            );
+
             if ($att) {
                 $status = $att->status; // present, late, alpa, leave, etc.
                 if (strtolower((string) $status) === 'incomplete') {
@@ -687,14 +694,14 @@ class EmployeeAttendanceRecapController extends Controller
                     'annual' => 'cuti',
                     default => 'izin',
                 };
-            } elseif ($isSunday) {
+            } elseif ($isSunday || $isScheduledOff) {
                 $status = 'Libur';
             } elseif ($cDate->isPast() && ! $isSunday) {
                 // If it was in the past and no attendance recorded
                 if ($dItem && (float) $dItem['alpa_deduction'] > 0) {
                     $status = 'alpa';
                 } else {
-                    $status = $sched ? 'alpa' : 'Libur';
+                    $status = ($sched && ! $isScheduledOff) ? 'alpa' : 'Libur';
                 }
             } else {
                 $status = '-';
