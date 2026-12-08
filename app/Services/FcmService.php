@@ -99,13 +99,7 @@ class FcmService
             ->where('user_id', '!=', $user->id)
             ->delete();
 
-        // 2. Prune older tokens for this user on the same platform so a user never accumulates duplicate tokens.
-        UserFcmToken::where('user_id', $user->id)
-            ->where('platform', $platform)
-            ->where('token_hash', '!=', $tokenHash)
-            ->delete();
-
-        return UserFcmToken::updateOrCreate(
+        $record = UserFcmToken::updateOrCreate(
             [
                 'user_id' => $user->id,
                 'token_hash' => $tokenHash,
@@ -117,6 +111,31 @@ class FcmService
                 'last_used_at' => now(),
             ]
         );
+
+        // 2. Keep up to 5 most recent tokens per user so multiple devices (e.g. HP Android + PC Desktop)
+        //    both remain active without overwriting each other.
+        $this->pruneExcessTokens($user->id, 5);
+
+        return $record;
+    }
+
+    /**
+     * Keep only the most recent N device tokens for a user.
+     */
+    protected function pruneExcessTokens(int $userId, int $limit = 5): void
+    {
+        $keepIds = UserFcmToken::where('user_id', $userId)
+            ->orderByDesc('last_used_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->pluck('id')
+            ->all();
+
+        if (! empty($keepIds)) {
+            UserFcmToken::where('user_id', $userId)
+                ->whereNotIn('id', $keepIds)
+                ->delete();
+        }
     }
 
     /**
@@ -237,18 +256,7 @@ class FcmService
         // 2. Keep up to 5 most recent device tokens per user (supports multi-device: HP + PC/PWA)
         //    instead of deleting HP tokens whenever user logs in on PC.
         foreach ($allowedUserIds as $uid) {
-            $keepIds = UserFcmToken::where('user_id', $uid)
-                ->orderByDesc('last_used_at')
-                ->orderByDesc('id')
-                ->limit(5)
-                ->pluck('id')
-                ->all();
-
-            if (! empty($keepIds)) {
-                UserFcmToken::where('user_id', $uid)
-                    ->whereNotIn('id', $keepIds)
-                    ->delete();
-            }
+            $this->pruneExcessTokens((int) $uid, 5);
         }
 
         // 3. Fetch active device tokens for allowed users, deduplicated by physical token_hash

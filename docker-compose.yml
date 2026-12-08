@@ -31,6 +31,22 @@ services:
     networks:
       - gomsn2-network
 
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gomsn2-scheduler
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: php artisan schedule:work
+    volumes:
+      - .:/var/www/html
+      - ./docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini
+    depends_on:
+      - app
+    networks:
+      - gomsn2-network
+
   web:
     image: nginx:alpine
     container_name: gomsn2-web
