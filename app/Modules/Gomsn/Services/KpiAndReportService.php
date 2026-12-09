@@ -30,8 +30,8 @@ class KpiAndReportService
         $tickets = $query->with(['breaches', 'statusHistories'])->get();
         $totalTickets = $tickets->count();
 
-        // Edge case (§7.7): Data less than 5 tickets returns 'DATA_TIDAK_CUKUP'
-        if ($totalTickets < 5) {
+        // Edge case: No closed tickets yet returns 'DATA_TIDAK_CUKUP'
+        if ($totalTickets < 1) {
             return [
                 'status' => 'DATA_TIDAK_CUKUP',
                 'score' => null,

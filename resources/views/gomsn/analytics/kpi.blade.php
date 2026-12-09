@@ -493,13 +493,13 @@
 
                                 <!-- Tiket -->
                                 <td class="py-3.5 px-4 text-center">
-                                    @if ($kpi['total_tickets'] >= 5)
+                                    @if ($kpi['total_tickets'] > 0)
                                         <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-50 text-[#155E63] border border-teal-200 tabular-nums">
                                             {{ $kpi['total_tickets'] }}
                                         </span>
                                     @else
                                         <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200/80 tabular-nums">
-                                            {{ $kpi['total_tickets'] }}<span class="text-slate-400 font-normal">/5</span>
+                                            0
                                         </span>
                                     @endif
                                 </td>
@@ -569,7 +569,7 @@
                                             <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                             </svg>
-                                            <span>Data Tidak Cukup (&lt;5)</span>
+                                            <span>Belum Ada Tiket</span>
                                         </span>
                                     @elseif ($kpi['score'] >= 85)
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap">
@@ -648,7 +648,7 @@
 
                             @if ($isInsufficient)
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0">
-                                    Data Tidak Cukup (&lt;5)
+                                    Belum Ada Tiket
                                 </span>
                             @elseif ($kpi['score'] >= 85)
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">
@@ -704,7 +704,7 @@
                                     </span>
                                 </div>
                             @else
-                                <span class="text-xs text-slate-400 italic">Menunggu &ge; 5 tiket</span>
+                                <span class="text-xs text-slate-400 italic">Belum ada tiket selesai</span>
                             @endif
                         </div>
                     </div>
@@ -749,7 +749,7 @@
                     </span>
                     <span class="inline-flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-                        <span>&lt; 5 Tiket Data Tidak Cukup</span>
+                        <span>0 Tiket Belum Ada Data</span>
                     </span>
                 </div>
             </div>
