@@ -75,21 +75,26 @@
 
         <!-- Card Tambah User Baru (Hanya Muncul untuk Admin / Atasan Teknisi) -->
         @if ($canManage)
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-                <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                    <div class="flex items-center gap-2.5 text-slate-800 font-bold text-xs sm:text-sm">
-                        <div class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200/60 shadow-2xs">
+            <div x-data="{ openAddForm: {{ $errors->any() ? 'true' : 'false' }} }" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <button type="button" @click="openAddForm = !openAddForm"
+                        :class="openAddForm ? 'border-b border-slate-100' : ''"
+                        class="w-full px-5 py-3 flex items-center justify-between gap-2 bg-slate-50/50 hover:bg-slate-100/70 transition cursor-pointer text-left">
+                    <div class="flex items-center gap-2.5 text-slate-800 font-bold text-xs sm:text-sm min-w-0">
+                        <div class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200/60 shadow-2xs shrink-0">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                         </div>
-                        <span>Tambah User Baru ke ODP {{ $odp->nama_odp }}</span>
+                        <span class="truncate">Tambah User Baru ke ODP {{ $odp->nama_odp }}</span>
                     </div>
 
-                    <div class="text-[11px] font-semibold text-slate-500">
-                        Kapasitas Port Terisi: <span class="font-extrabold text-teal-600 font-mono">{{ $customers->total() }} / {{ $odp->port_max }}</span>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <div class="text-[11px] font-semibold text-slate-500">
+                            <span class="hidden sm:inline">Kapasitas Port Terisi: </span><span class="font-extrabold text-teal-600 font-mono">{{ $customers->total() }} / {{ $odp->port_max }}</span>
+                        </div>
+                        <svg class="w-4 h-4 text-slate-400 transition-transform duration-200" :class="openAddForm ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                     </div>
-                </div>
+                </button>
 
-                <form action="{{ route('gomsn.network.customers.store', $odp) }}" method="POST" class="p-4 sm:p-5">
+                <form x-show="openAddForm" x-cloak x-transition action="{{ route('gomsn.network.customers.store', $odp) }}" method="POST" class="p-4 sm:p-5">
                     @csrf
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-end">
                         <!-- Nomor Internet (3 Kolom) -->
