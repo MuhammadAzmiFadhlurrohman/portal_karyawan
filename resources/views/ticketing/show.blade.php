@@ -1319,11 +1319,11 @@
         <!-- Placeholder to prevent layout shift & page height collapse during Full Size mode -->
         <div id="chat-fs-placeholder" class="hidden rounded-3xl" aria-hidden="true"></div>
 
-        <div id="ticket-chat-container" class="ticket-chat-card bg-white rounded-3xl border border-slate-200/80 shadow-xs flex flex-col relative"
+        <div id="ticket-chat-container" class="ticket-chat-card bg-white -mx-3.5 sm:mx-0 rounded-none sm:rounded-3xl border-y sm:border border-slate-200/80 shadow-xs flex flex-col relative"
              style="overflow: visible !important;">
             
             <!-- Dark Ocean Teal Chat Header Banner -->
-            <div class="chat-header-banner px-3.5 sm:px-5 py-2.5 sm:py-3 text-white flex items-center justify-between gap-2 shrink-0 rounded-t-3xl overflow-hidden"
+            <div class="chat-header-banner px-3.5 sm:px-5 py-2.5 sm:py-3 text-white flex items-center justify-between gap-2 shrink-0 rounded-t-none sm:rounded-t-3xl overflow-hidden"
                  style="background: var(--gomsn-header-bg) !important;">
                 <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
                     <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#18C4C4]/20 border border-[#18C4C4]/30 flex items-center justify-center text-[#5eead4] shrink-0">
@@ -1364,7 +1364,7 @@
             <div id="chat-wallpaper-body" class="flex-1 min-h-0 relative w-full flex flex-col">
                 <div id="chat-stream-box"
                      onscroll="handleChatScrollPosition()"
-                     class="px-3 pt-3 pb-2 sm:px-4 sm:pt-4 sm:pb-2 flex-1 min-h-0 overflow-y-auto relative w-full">
+                     class="px-2 pt-3 pb-2 sm:px-4 sm:pt-4 sm:pb-2 flex-1 min-h-0 overflow-y-auto relative w-full">
                 
                 <!-- Full Width Conversation Stream Container -->
                 <div id="chat-stream-container" class="w-full space-y-1.5 sm:space-y-2">
