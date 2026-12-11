@@ -1115,6 +1115,7 @@
                     $isOvertimeKaryawan = $isOvertimeRoute && request('view_mode') !== 'saya';
 
                     $isKelolaKaryawanActive = request()->routeIs('portal.employees.*', 'attendance.employee-recap*', 'attendance.leaves.approvals*', 'gomsn.car-usage.*')
+                        || ($canViewEmployeeRecap && request()->routeIs('attendance.history', 'attendance.reports*', 'attendance.schedules*', 'attendance.swaps*', 'attendance.piket'))
                         || ($isOvertimeKaryawan && $isHrdRole)
                         || ($isHrdRole && request()->routeIs('attendance.leaderboard'));
 

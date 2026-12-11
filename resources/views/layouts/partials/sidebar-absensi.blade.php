@@ -57,6 +57,7 @@
             @endif
         </a>
 
+        @if (! $canViewEmployeeRecap)
         @if ($canViewReports)
         <!-- Riwayat & Laporan Absensi (Dropdown Sub-Menu untuk Admin/HRD) -->
         <div x-data="{ openRiwayat: {{ $isRiwayatActive ? 'true' : "sessionStorage.getItem('gomsn_sb_riwayat') === '1'" }} }" class="space-y-1">
@@ -127,6 +128,7 @@
             <span class="ml-auto w-2 h-2 rounded-full bg-white shadow-xs"></span>
             @endif
         </a>
+        @endif
 
         <a href="{{ route('attendance.leaves') }}"
            @if (request()->routeIs('attendance.leaves')) data-sidebar-active="true" style="background: var(--gomsn-active-bg) !important;" @endif

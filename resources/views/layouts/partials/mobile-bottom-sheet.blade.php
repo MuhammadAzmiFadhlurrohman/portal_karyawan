@@ -689,6 +689,7 @@ function mobileMenuCustomizer(userId) {
                         keywords: 'absen presensi masuk pulang selfie wajah kamera gps',
                         iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>'
                     },
+                    @if (! $canViewEmployeeRecap)
                     @if (! $canViewReports)
                     {
                         id: 'riwayat_absen',
@@ -724,6 +725,7 @@ function mobileMenuCustomizer(userId) {
                         keywords: 'jadwal piket roster shift semua karyawan tim',
                         iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>'
                     },
+                    @endif
                     {
                         id: 'cuti_izin',
                         defaultTitle: 'Cuti & Izin Saya',
@@ -748,7 +750,7 @@ function mobileMenuCustomizer(userId) {
                     }
                 ]
             },
-            @if ($canViewReports)
+            @if ($canViewReports && ! $canViewEmployeeRecap)
             {
                 key: 'riwayat_laporan',
                 title: 'Riwayat & Laporan',
@@ -810,6 +812,52 @@ function mobileMenuCustomizer(userId) {
                         badge: null,
                         keywords: 'absen karyawan rekap kehadiran potongan staf hrd',
                         iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>'
+                    },
+                    {
+                        id: 'riwayat_absen',
+                        defaultTitle: 'Riwayat Absen Saya',
+                        defaultSubtitle: 'Log Kehadiran',
+                        defaultColor: 'cyan',
+                        url: '{{ route('attendance.history') }}',
+                        visible: true,
+                        badge: null,
+                        keywords: 'riwayat laporan absen saya log kehadiran rekap histori',
+                        iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+                    },
+                    @if ($canViewReports)
+                    {
+                        id: 'laporan_absensi_admin',
+                        defaultTitle: 'Laporan Absensi Karyawan',
+                        defaultSubtitle: 'Rekap Global Kantor',
+                        defaultColor: 'blue',
+                        url: '{{ route('attendance.reports') }}',
+                        visible: true,
+                        badge: null,
+                        keywords: 'riwayat laporan absensi karyawan rekap global kantor bulanan excel',
+                        iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>'
+                    },
+                    @endif
+                    {
+                        id: 'jadwal_kerja',
+                        defaultTitle: '{{ (auth()->user() && auth()->user()->isAtasanTeknik()) ? 'Jadwal Piket' : ($isHrdRole ? 'Jadwal Kerja Saya' : 'Jadwal Kerja') }}',
+                        defaultSubtitle: '{{ (auth()->user() && auth()->user()->isAtasanTeknik()) ? 'Kelola Piket & Shift' : 'Kalender Shift' }}',
+                        defaultColor: 'indigo',
+                        url: '{{ route('attendance.schedules') }}',
+                        visible: true,
+                        badge: null,
+                        keywords: 'jadwal kerja shift kalender roster tukar shift jadwal piket atur piket',
+                        iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>'
+                    },
+                    {
+                        id: 'jadwal_piket',
+                        defaultTitle: 'Jadwal Piket',
+                        defaultSubtitle: 'Roster Seluruh Tim',
+                        defaultColor: 'teal',
+                        url: '{{ route('attendance.piket') }}',
+                        visible: true,
+                        badge: null,
+                        keywords: 'jadwal piket roster shift semua karyawan tim',
+                        iconSvg: '<svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>'
                     },
                     {
                         id: 'pengajuan_absen_hrd',
