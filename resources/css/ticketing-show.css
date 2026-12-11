@@ -12,6 +12,19 @@
                 scroll-margin-top: 65px;
             }
         }
+        @media (max-width: 639.98px) {
+            #ticket-chat-container {
+                margin-left: -0.875rem;
+                margin-right: -0.875rem;
+                border-radius: 0;
+                border-left-width: 0;
+                border-right-width: 0;
+            }
+            #ticket-chat-container .chat-header-banner {
+                border-top-left-radius: 0;
+                border-top-right-radius: 0;
+            }
+        }
 
         #quick-reply-card,
         #quick-reply-card .qr-item-btn,
