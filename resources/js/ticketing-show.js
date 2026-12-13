@@ -2924,6 +2924,18 @@ async function refreshLiveTicketSections() {
         if (typeof window.switchTab === 'function' && activeTabId) {
             window.switchTab(activeTabId);
         }
+
+        // Sync chat footer lock/unlock only when Stop Clock active state changes
+        const currentFooter = document.getElementById('live-chat-footer');
+        const nextFooter = doc.getElementById('live-chat-footer');
+        if (currentFooter && nextFooter && currentFooter.dataset.stopclockActive !== nextFooter.dataset.stopclockActive) {
+            currentFooter.dataset.stopclockActive = nextFooter.dataset.stopclockActive;
+            currentFooter.innerHTML = nextFooter.innerHTML;
+            const qrDock = document.getElementById('quick-reply-dock');
+            if (qrDock) {
+                qrDock.style.display = nextFooter.dataset.stopclockActive === '1' ? 'none' : '';
+            }
+        }
     } catch (e) {
         // Silent fail on background refresh
     } finally {

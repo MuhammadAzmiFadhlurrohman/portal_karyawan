@@ -1851,6 +1851,7 @@
                 </button>
 
                 @can('chat', $tiket)
+                @if(! $tiket->activeStopClock)
                 <!-- Gojek-Style In-Flow "Pesan Cepat" Dock INSIDE Chat Area -->
                 <div id="quick-reply-dock" class="px-2 sm:px-3">
                     <div class="flex justify-end items-start w-full">
@@ -1890,10 +1891,19 @@
                     </div>
                     </div>
                 </div>
+                @endif
                 @endcan
             </div>
 
+            <div id="live-chat-footer" data-stopclock-active="{{ $tiket->activeStopClock ? '1' : '0' }}" class="shrink-0">
             @can('chat', $tiket)
+                @if($tiket->activeStopClock)
+                <!-- Banner Stop Clock Aktif: Chat Dinonaktifkan -->
+                <div id="chat-stopclock-lock-banner" class="p-3.5 bg-amber-50/95 border-t border-amber-200 text-center text-xs text-amber-900 font-semibold flex flex-wrap items-center justify-center gap-2 select-none shrink-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+                    <span>Stop Clock sedang aktif &mdash; Pengiriman chat koordinasi dinonaktifkan sementara sampai Stop Clock diakhiri.</span>
+                </div>
+                @else
                 @if(in_array($tiket->status, ['CLOSE', 'CANCELLED'], true))
                 <!-- Banner Tiket Selesai / Ditutup untuk Tim Berkepentingan -->
                 <div class="px-3.5 py-2 bg-emerald-50/80 border-t border-emerald-200 text-center text-xs text-emerald-800 font-semibold flex items-center justify-center gap-2 select-none shrink-0 shadow-2xs">
@@ -2123,6 +2133,7 @@
                     </div>
                 </div>
             </form>
+                @endif
             @else
             <!-- Read-Only Banner for Non-Assigned / Non-Authorized Users -->
             <div class="p-3.5 bg-slate-50/90 border-t border-slate-200 text-center text-xs text-slate-500 font-medium flex items-center justify-center gap-2 select-none shrink-0">
@@ -2130,6 +2141,7 @@
                 <span>Mode Hanya Baca: Anda tidak memiliki hak akses mengirim koordinasi pada tiket ini (Khusus Admin, Semua Atasan, CEO, NOC, dan Teknisi yang ditugaskan).</span>
             </div>
             @endcan
+            </div>
         </div>
     </div>
 

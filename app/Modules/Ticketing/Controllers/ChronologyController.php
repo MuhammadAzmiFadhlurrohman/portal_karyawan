@@ -42,6 +42,18 @@ class ChronologyController extends Controller
             return back()->with('error', 'Tiket sudah dibatalkan (' . $tiket->status . '). Tidak dapat mengirim update kronologis lagi.');
         }
 
+        // Jika Stop Clock sedang aktif, pengiriman chat koordinasi dinonaktifkan sementara
+        if ($tiket->activeStopClock()->exists()) {
+            $stopClockMsg = 'Stop Clock sedang aktif. Tidak dapat mengirim chat koordinasi sampai Stop Clock diakhiri.';
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $stopClockMsg,
+                ], 422);
+            }
+            return back()->with('error', $stopClockMsg);
+        }
+
         $validated = $request->validate([
             'category' => ['nullable', 'string'],
             'message' => ['nullable', 'string'],
