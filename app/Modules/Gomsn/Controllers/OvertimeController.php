@@ -39,7 +39,7 @@ class OvertimeController extends Controller
      * For Finance: Reviews & approves overtime that has been approved by atasan for payment.
      * For regular employee: Displays their own overtime submissions.
      */
-    public function index(Request $request): View|\Symfony\Component\HttpFoundation\StreamedResponse
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $user = $request->user();
         $isAtasan = $this->isAtasanUser($user);
@@ -152,13 +152,17 @@ class OvertimeController extends Controller
             $monthBaseQuery->whereMonth('tanggal', (int) $selectedBulan);
         }
 
-        // Export Excel / CSV jika diminta
+        // Export Excel (.xlsx) jika diminta
         if ($request->has('export') && $request->input('export') === 'excel') {
             if (! $canExport) {
                 abort(403, 'Aksi export tidak diizinkan untuk role karyawan.');
             }
+            $exportQuery = clone $monthBaseQuery;
+            if ($selectedUserId) {
+                $exportQuery->where('user_id', $selectedUserId);
+            }
             return $this->exportOvertime(
-                clone $monthBaseQuery,
+                $exportQuery,
                 is_numeric($selectedBulan) ? (int) $selectedBulan : 0,
                 is_numeric($selectedTahun) ? (int) $selectedTahun : 0
             );
@@ -288,57 +292,371 @@ class OvertimeController extends Controller
     }
 
     /**
-     * Export overtime data to CSV (Excel compatible).
+     * Export overtime data to styled native Excel (.xlsx).
      */
-    protected function exportOvertime($query, int $bulan, int $tahun): \Symfony\Component\HttpFoundation\StreamedResponse
+    protected function exportOvertime($query, int $bulan, int $tahun): \Symfony\Component\HttpFoundation\Response
     {
-        $filename = "Lembur_{$tahun}_{$bulan}_" . date('Ymd_His') . ".csv";
+        $bulanNames = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
 
-        return response()->streamDownload(function () use ($query) {
-            $handle = fopen('php://output', 'w');
-            // UTF-8 BOM for Excel
-            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
+        $periodParts = [];
+        if ($bulan > 0 && isset($bulanNames[$bulan])) {
+            $periodParts[] = $bulanNames[$bulan];
+        } else {
+            $periodParts[] = 'Semua Bulan';
+        }
+        $periodParts[] = $tahun > 0 ? (string) $tahun : 'Semua Tahun';
+        $periodLabel = implode(' ', $periodParts);
 
-            fputcsv($handle, [
-                'NO', 'NOMOR LEMBUR', 'NAMA KARYAWAN', 'DIVISI', 'TANGGAL', 'JENIS',
-                'JAM MULAI', 'JAM SELESAI', 'DURASI (MENIT)', 'DURASI (JAM)', 'ALASAN',
-                'STATUS', 'UANG LEMBUR (RP)', 'DISETUJUI OLEH', 'TANGGAL DISETUJUI'
-            ]);
+        $items = (clone $query)
+            ->with(['user', 'approver'])
+            ->orderBy('tanggal', 'asc')
+            ->orderBy('jam_mulai', 'asc')
+            ->get();
 
-            $no = 1;
-            $query->orderBy('tanggal', 'asc')->chunk(200, function ($items) use ($handle, &$no) {
-                foreach ($items as $item) {
-                    $hours = floor($item->durasi_menit / 60);
-                    $mins = $item->durasi_menit % 60;
-                    $durasiStr = "{$hours} jam " . sprintf('%02d menit', $mins);
-                    // Pada Export Laporan (Excel/PDF): Dibulatkan ke bawah ke kelipatan Rp 1.000 (floor($uang / 1000) * 1000)
-                    $uangLembur = (int) $item->nominal_export;
+        $totalRequests = $items->count();
+        $approvedCount = $items->whereIn('status', ['approved', 'approved_atasan', 'paid'])->count();
+        $pendingCount = $items->where('status', 'pending')->count();
+        $totalMinutes = (int) $items->sum('durasi_menit');
+        $totalNominal = (int) $items->sum(fn ($i) => (int) $i->nominal_export);
 
-                    fputcsv($handle, [
-                        $no++,
-                        $item->nomor_lembur,
-                        $item->user?->name ?? '-',
-                        $item->user?->division ?? '-',
-                        $item->tanggal?->format('Y-m-d') ?? '-',
-                        $item->jenis_lembur ?? 'Lembur',
-                        $item->jam_mulai?->format('H:i') ?? '-',
-                        $item->jam_selesai?->format('H:i') ?? '-',
-                        $item->durasi_menit,
-                        $durasiStr,
-                        (trim((string) ($item->alasan ?? '')) !== '' && trim((string) $item->alasan) !== '0') ? $item->alasan : '-',
-                        $item->status,
-                        $uangLembur,
-                        $item->approver?->name ?? '-',
-                        $item->approved_at?->format('Y-m-d H:i') ?? '-'
-                    ]);
-                }
-            });
+        $totalHours = intdiv($totalMinutes, 60);
+        $totalRemMins = $totalMinutes % 60;
+        $totalDurationLabel = "{$totalHours} jam " . sprintf('%02d menit', $totalRemMins);
+        $printedAt = Carbon::now('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB';
 
-            fclose($handle);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ]);
+        $sharedStrings = [];
+        $sharedStringMap = [];
+        $intern = static function (string $str) use (&$sharedStrings, &$sharedStringMap): int {
+            if (isset($sharedStringMap[$str])) {
+                return $sharedStringMap[$str];
+            }
+            $idx = count($sharedStrings);
+            $sharedStrings[] = $str;
+            $sharedStringMap[$str] = $idx;
+
+            return $idx;
+        };
+
+        $escapeXml = static fn (string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $colLetters = static function (int $index): string {
+            $letters = '';
+            $n = $index;
+            while ($n >= 0) {
+                $letters = chr(ord('A') + ($n % 26)) . $letters;
+                $n = intdiv($n, 26) - 1;
+            }
+
+            return $letters;
+        };
+
+        $strCell = static function (string $ref, string $val, int $style) use ($intern): string {
+            $sIdx = $intern($val);
+
+            return "<c r=\"{$ref}\" t=\"s\" s=\"{$style}\"><v>{$sIdx}</v></c>";
+        };
+        $numCell = static function (string $ref, int|float $val, int $style): string {
+            return "<c r=\"{$ref}\" s=\"{$style}\"><v>{$val}</v></c>";
+        };
+        $formulaCell = static function (string $ref, string $formula, int $style): string {
+            return "<c r=\"{$ref}\" s=\"{$style}\"><f>{$formula}</f></c>";
+        };
+
+        $rowsXml = '';
+        $colCount = 15; // A..O
+
+        // Row 1: Corporate Title Banner (A1:O1)
+        $r1 = '';
+        for ($c = 0; $c < $colCount; $c++) {
+            $ref = $colLetters($c) . '1';
+            $r1 .= $c === 0
+                ? $strCell($ref, 'REKAPITULASI LEMBUR KARYAWAN — PT. MSN', 1)
+                : "<c r=\"{$ref}\" s=\"1\"/>";
+        }
+        $rowsXml .= "<row r=\"1\" ht=\"30\" customHeight=\"1\">{$r1}</row>";
+
+        // Row 2: Subtitle Banner (A2:O2)
+        $r2 = '';
+        $subtitle = "Periode: {$periodLabel}   |   Total Pengajuan: {$totalRequests}   |   Dicetak: {$printedAt}";
+        for ($c = 0; $c < $colCount; $c++) {
+            $ref = $colLetters($c) . '2';
+            $r2 .= $c === 0
+                ? $strCell($ref, $subtitle, 2)
+                : "<c r=\"{$ref}\" s=\"2\"/>";
+        }
+        $rowsXml .= "<row r=\"2\" ht=\"21\" customHeight=\"1\">{$r2}</row>";
+
+        // Row 3: Spacer
+        $rowsXml .= '<row r="3" ht="8" customHeight="1"/>';
+
+        // Row 4: KPI Summary Strip (A4:O4)
+        $r4 = $strCell('A4', 'Total Pengajuan:', 3)
+            . $strCell('B4', '', 3)
+            . $numCell('C4', $totalRequests, 4)
+            . $strCell('D4', 'Disetujui / Dibayar:', 3)
+            . $numCell('E4', $approvedCount, 4)
+            . $strCell('F4', 'Menunggu:', 3)
+            . $numCell('G4', $pendingCount, 4)
+            . $strCell('H4', 'Total Durasi:', 3)
+            . $strCell('I4', '', 3)
+            . $strCell('J4', $totalDurationLabel, 4)
+            . $strCell('K4', 'Total Uang Lembur:', 3)
+            . $strCell('L4', '', 3)
+            . $numCell('M4', $totalNominal, 5)
+            . $strCell('N4', '', 5)
+            . $strCell('O4', '', 5);
+        $rowsXml .= "<row r=\"4\" ht=\"23\" customHeight=\"1\">{$r4}</row>";
+
+        // Row 5: Spacer
+        $rowsXml .= '<row r="5" ht="10" customHeight="1"/>';
+
+        // Row 6: Table Column Headers
+        $headers = [
+            'No',
+            'Nomor Lembur',
+            'Nama Karyawan',
+            'Divisi',
+            'Tanggal',
+            'Jenis Lembur',
+            'Jam Mulai',
+            'Jam Selesai',
+            'Durasi (Menit)',
+            'Durasi (Jam)',
+            'Alasan / Pekerjaan',
+            'Status',
+            'Uang Lembur (Rp)',
+            'Disetujui Oleh',
+            'Tanggal Disetujui',
+        ];
+        $r6 = '';
+        foreach ($headers as $cIdx => $hText) {
+            $r6 .= $strCell($colLetters($cIdx) . '6', $hText, 6);
+        }
+        $rowsXml .= "<row r=\"6\" ht=\"26\" customHeight=\"1\">{$r6}</row>";
+
+        // Data Rows starting at Row 7
+        $startRow = 7;
+        $currentRow = $startRow;
+
+        foreach ($items as $idx => $item) {
+            $isAlt = ($idx % 2 === 1);
+            $sCenter = $isAlt ? 8 : 7;
+            $sLeft = $isAlt ? 10 : 9;
+            $sCurrency = $isAlt ? 12 : 11;
+            $sWrapLeft = $isAlt ? 21 : 20;
+
+            $hours = intdiv((int) $item->durasi_menit, 60);
+            $mins = ((int) $item->durasi_menit) % 60;
+            $durasiStr = "{$hours} jam " . sprintf('%02d menit', $mins);
+            $uangLembur = (int) $item->nominal_export;
+
+            $alasanRaw = trim((string) ($item->alasan ?? ''));
+            $alasanText = ($alasanRaw !== '' && $alasanRaw !== '0') ? $alasanRaw : '-';
+
+            [$statusLabel, $statusStyle] = match ($item->status) {
+                'paid' => ['Dibayar', 16],
+                'approved', 'approved_atasan' => ['Disetujui Atasan', 17],
+                'rejected' => ['Ditolak', 13],
+                default => ['Menunggu', 18],
+            };
+
+            $rowHeight = max(22, min(60, 16 + (int) ceil(mb_strlen($alasanText) / 34) * 12));
+
+            $rowCells = ''
+                . $numCell("A{$currentRow}", $idx + 1, $sCenter)
+                . $strCell("B{$currentRow}", (string) ($item->nomor_lembur ?? '-'), $sCenter)
+                . $strCell("C{$currentRow}", strtoupper((string) ($item->user?->name ?? '-')), $sLeft)
+                . $strCell("D{$currentRow}", (string) ($item->user?->division ?? '-'), $sLeft)
+                . $strCell("E{$currentRow}", $item->tanggal ? $item->tanggal->format('d/m/Y') : '-', $sCenter)
+                . $strCell("F{$currentRow}", (string) ($item->jenis_lembur ?? 'Lembur'), $sCenter)
+                . $strCell("G{$currentRow}", $item->jam_mulai ? $item->jam_mulai->format('H:i') : '-', $sCenter)
+                . $strCell("H{$currentRow}", $item->jam_selesai ? $item->jam_selesai->format('H:i') : '-', $sCenter)
+                . $numCell("I{$currentRow}", (int) $item->durasi_menit, $sCenter)
+                . $strCell("J{$currentRow}", $durasiStr, $sCenter)
+                . $strCell("K{$currentRow}", $alasanText, $sWrapLeft)
+                . $strCell("L{$currentRow}", $statusLabel, $statusStyle)
+                . $numCell("M{$currentRow}", $uangLembur, $sCurrency)
+                . $strCell("N{$currentRow}", (string) ($item->approver?->name ?? '-'), $sLeft)
+                . $strCell("O{$currentRow}", $item->approved_at ? $item->approved_at->format('d/m/Y H:i') : '-', $sCenter);
+
+            $rowsXml .= "<row r=\"{$currentRow}\" ht=\"{$rowHeight}\" customHeight=\"1\">{$rowCells}</row>";
+            $currentRow++;
+        }
+
+        $lastDataRow = max($startRow, $currentRow - 1);
+        $totalRow = $currentRow;
+
+        // Totals Footer Row with SUM formulas
+        if ($totalRequests > 0) {
+            $rTot = ''
+                . $strCell("A{$totalRow}", 'TOTAL KESELURUHAN', 14)
+                . "<c r=\"B{$totalRow}\" s=\"14\"/>"
+                . "<c r=\"C{$totalRow}\" s=\"14\"/>"
+                . "<c r=\"D{$totalRow}\" s=\"14\"/>"
+                . "<c r=\"E{$totalRow}\" s=\"14\"/>"
+                . "<c r=\"F{$totalRow}\" s=\"14\"/>"
+                . "<c r=\"G{$totalRow}\" s=\"14\"/>"
+                . "<c r=\"H{$totalRow}\" s=\"14\"/>"
+                . $formulaCell("I{$totalRow}", "SUM(I{$startRow}:I{$lastDataRow})", 14)
+                . $strCell("J{$totalRow}", $totalDurationLabel, 14)
+                . "<c r=\"K{$totalRow}\" s=\"14\"/>"
+                . "<c r=\"L{$totalRow}\" s=\"14\"/>"
+                . $formulaCell("M{$totalRow}", "SUM(M{$startRow}:M{$lastDataRow})", 15)
+                . "<c r=\"N{$totalRow}\" s=\"14\"/>"
+                . "<c r=\"O{$totalRow}\" s=\"14\"/>";
+            $rowsXml .= "<row r=\"{$totalRow}\" ht=\"25\" customHeight=\"1\">{$rTot}</row>";
+        }
+
+        $colsXml = '<cols>'
+            . '<col min="1" max="1" width="5" customWidth="1"/>'
+            . '<col min="2" max="2" width="18" customWidth="1"/>'
+            . '<col min="3" max="3" width="26" customWidth="1"/>'
+            . '<col min="4" max="4" width="16" customWidth="1"/>'
+            . '<col min="5" max="5" width="13" customWidth="1"/>'
+            . '<col min="6" max="6" width="18" customWidth="1"/>'
+            . '<col min="7" max="7" width="11" customWidth="1"/>'
+            . '<col min="8" max="8" width="12" customWidth="1"/>'
+            . '<col min="9" max="9" width="14" customWidth="1"/>'
+            . '<col min="10" max="10" width="17" customWidth="1"/>'
+            . '<col min="11" max="11" width="38" customWidth="1"/>'
+            . '<col min="12" max="12" width="18" customWidth="1"/>'
+            . '<col min="13" max="13" width="19" customWidth="1"/>'
+            . '<col min="14" max="14" width="22" customWidth="1"/>'
+            . '<col min="15" max="15" width="18" customWidth="1"/>'
+            . '</cols>';
+
+        $merges = [
+            'A1:O1',
+            'A2:O2',
+            'A4:B4',
+            'H4:I4',
+            'K4:L4',
+            'M4:O4',
+        ];
+        if ($totalRequests > 0) {
+            $merges[] = "A{$totalRow}:H{$totalRow}";
+        }
+        $mergeXml = '<mergeCells count="' . count($merges) . '">';
+        foreach ($merges as $m) {
+            $mergeXml .= "<mergeCell ref=\"{$m}\"/>";
+        }
+        $mergeXml .= '</mergeCells>';
+
+        $autoFilterXml = $totalRequests > 0 ? "<autoFilter ref=\"A6:O{$lastDataRow}\"/>" : '';
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+            . $colsXml
+            . "<sheetData>{$rowsXml}</sheetData>"
+            . $autoFilterXml
+            . $mergeXml
+            . '<pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/>'
+            . '</worksheet>';
+
+        $sstItemsXml = '';
+        foreach ($sharedStrings as $str) {
+            $sstItemsXml .= '<si><t xml:space="preserve">' . $escapeXml($str) . '</t></si>';
+        }
+        $sstCount = count($sharedStrings);
+        $sharedStringsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"{$sstCount}\" uniqueCount=\"{$sstCount}\">{$sstItemsXml}</sst>";
+
+        $stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<numFmts count="1">'
+            . '<numFmt numFmtId="164" formatCode="&quot;Rp &quot;#,##0"/>'
+            . '</numFmts>'
+            . '<fonts count="12">'
+            . '<font><sz val="10"/><name val="Calibri"/><color rgb="FF1E293B"/></font>'
+            . '<font><b/><sz val="14"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>'
+            . '<font><sz val="10"/><name val="Calibri"/><color rgb="FFCCFBF1"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF0F766E"/></font>'
+            . '<font><b/><sz val="11"/><name val="Calibri"/><color rgb="FF0F172A"/></font>'
+            . '<font><b/><sz val="11"/><name val="Calibri"/><color rgb="FF065F46"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF9F1239"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF134E4A"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF065F46"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF075985"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF92400E"/></font>'
+            . '</fonts>'
+            . '<fills count="12">'
+            . '<fill><patternFill patternType="none"/></fill>'
+            . '<fill><patternFill patternType="gray125"/></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF115E59"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF0FDFA"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFD1FAE5"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF155E63"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFFE4E6"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFCCFBF1"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFE0F2FE"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/></patternFill></fill>'
+            . '</fills>'
+            . '<borders count="2">'
+            . '<border><left/><right/><top/><bottom/><diagonal/></border>'
+            . '<border>'
+            . '<left style="thin"><color rgb="FFCBD5E1"/></left>'
+            . '<right style="thin"><color rgb="FFCBD5E1"/></right>'
+            . '<top style="thin"><color rgb="FFCBD5E1"/></top>'
+            . '<bottom style="thin"><color rgb="FFCBD5E1"/></bottom>'
+            . '<diagonal/>'
+            . '</border>'
+            . '</borders>'
+            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            . '<cellXfs count="22">'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'
+            . '<xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="164" fontId="5" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+            . '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="164" fontId="0" fillId="7" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="7" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="8" fillId="9" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="164" fontId="8" fillId="9" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="9" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="10" fillId="10" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="11" fillId="11" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>'
+            . '</cellXfs>'
+            . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+            . '</styleSheet>';
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'lembur_exp_') . '.xlsx';
+        $zip = new \ZipArchive();
+        if ($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('Gagal membuat arsip Excel (.xlsx).');
+        }
+
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Rekap Lembur" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+        $zip->addFromString('xl/sharedStrings.xml', $sharedStringsXml);
+        $zip->addFromString('xl/styles.xml', $stylesXml);
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        $zip->close();
+
+        $filename = "Lembur_Karyawan_{$tahun}_{$bulan}_" . date('Ymd_His') . '.xlsx';
+
+        return response()->download($tmpPath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'max-age=0',
+        ])->deleteFileAfterSend(true);
     }
 
     /**
