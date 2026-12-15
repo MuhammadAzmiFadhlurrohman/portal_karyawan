@@ -172,7 +172,7 @@ class LeaveService
             );
         }
 
-        // 4. Annual leave quota & 3 working days/month cap (§5.4)
+        // 4. Annual leave quota check (tanpa batas maksimal hari per bulan)
         if ($leaveType === 'annual') {
             $year = (int) $start->format('Y');
             $balance = $this->getOrCreateBalance($user, $year);
@@ -180,21 +180,6 @@ class LeaveService
             if ($balance->remaining_days < $workingDays) {
                 throw new InvalidArgumentException(
                     "Sisa kuota cuti tahunan Anda ({$balance->remaining_days} hari) tidak mencukupi untuk pengajuan {$workingDays} hari kerja (§5.4)."
-                );
-            }
-
-            $monthlyMaxDays = SystemSettingService::getInt('leave.monthly_max_days', 3);
-            $monthUsedOrPending = (int) Leave::query()
-                ->where('user_id', $user->id)
-                ->whereIn('leave_type', ['annual', 'alpa_conversion'])
-                ->whereIn('status', ['pending_supervisor', 'pending_hrd', 'approved'])
-                ->whereYear('start_date', (int) $start->format('Y'))
-                ->whereMonth('start_date', (int) $start->format('n'))
-                ->sum('working_days');
-
-            if (($monthUsedOrPending + $workingDays) > $monthlyMaxDays) {
-                throw new InvalidArgumentException(
-                    "Pengajuan cuti ditolak: batas maksimum cuti tahunan per bulan adalah {$monthlyMaxDays} hari kerja (bulan ini sudah terpakai/diajukan {$monthUsedOrPending} hari, termasuk konversi alpa)."
                 );
             }
         }

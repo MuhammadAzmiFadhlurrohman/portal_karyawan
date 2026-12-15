@@ -364,24 +364,6 @@ class DeductionService
             throw new InvalidArgumentException('Koreksi absensi tidak dapat diajukan untuk tanggal di masa depan.');
         }
 
-        $windowDays = SystemSettingService::getInt('attendance.correction_window_days', 7);
-        $daysDiff = (int) $targetDate->diffInDays($today);
-
-        // Check if there is an active Alpa conversion dispute window still open (§5.4)
-        $hasActiveDisputeWindow = Leave::query()
-            ->where('user_id', $user->id)
-            ->where('is_alpa_conversion', true)
-            ->where('status', 'approved')
-            ->whereDate('start_date', $targetDate->toDateString())
-            ->where('dispute_deadline_at', '>=', now())
-            ->exists();
-
-        if ($daysDiff > $windowDays && ! $hasActiveDisputeWindow) {
-            throw new InvalidArgumentException(
-                "Pengajuan koreksi absensi melewati batas maksimal {$windowDays} hari kalender sejak tanggal kejadian (§5.6)."
-            );
-        }
-
         $attendance = Attendance::query()
             ->where('user_id', $user->id)
             ->whereDate('date', $targetDate->toDateString())

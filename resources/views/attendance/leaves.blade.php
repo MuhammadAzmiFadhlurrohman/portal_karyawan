@@ -32,8 +32,8 @@
                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-400/20 text-teal-300 border border-teal-400/30">
                             Kuota: 12 Hari/Tahun
                         </span>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                            Maks 3 Hari/Bulan
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
+                            Bebas Ajukan Kapanpun
                         </span>
                         @if ($balance->is_locked_override)
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
@@ -130,7 +130,7 @@
                     </div>
                     <div class="flex items-center gap-1.5 text-[10.5px] sm:text-xs text-slate-500 mt-1 truncate">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                        <span class="truncate">Maks 3 hari / bln</span>
+                        <span class="truncate">Bebas ajukan kapanpun</span>
                     </div>
                 </div>
             </div>
@@ -645,7 +645,7 @@
                         <!-- Info hint per type -->
                         <div class="mt-2 text-[11px] text-slate-500 flex items-center gap-1.5">
                             <template x-if="leaveType === 'annual'">
-                                <span class="text-teal-700 font-medium">Memotong kuota cuti tahunan (Sisa: {{ $balance->remaining_days }} hari, batas maks 3 hari/bulan).</span>
+                                <span class="text-teal-700 font-medium">Memotong kuota cuti tahunan (Sisa: {{ $balance->remaining_days }} hari).</span>
                             </template>
                             <template x-if="leaveType === 'sick'">
                                 <span class="text-amber-700 font-medium">Cuti sakit &gt; 1 hari wajib melampirkan surat dokter.</span>
