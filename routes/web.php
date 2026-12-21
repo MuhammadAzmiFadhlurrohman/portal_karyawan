@@ -110,6 +110,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/attendance/jadwal-piket', [ScheduleController::class, 'piket'])->name('attendance.piket');
     Route::post('/attendance/schedules/matrix/save', [ScheduleController::class, 'saveMatrix'])->name('attendance.schedules.matrix.save');
     Route::post('/attendance/schedules/matrix/reorder', [ScheduleController::class, 'reorderMatrix'])->name('attendance.schedules.matrix.reorder');
+    Route::post('/attendance/schedules/matrix/remove-user', [ScheduleController::class, 'removeMatrixUser'])->name('attendance.schedules.matrix.remove-user');
     Route::get('/attendance/schedules/peer-shift', [ScheduleController::class, 'getPeerShift'])->name('attendance.schedules.peer-shift');
     Route::post('/attendance/schedules/generate', [ScheduleController::class, 'generate'])->name('attendance.schedules.generate');
     Route::post('/attendance/schedules/delete-month', [ScheduleController::class, 'deleteMonth'])->name('attendance.schedules.delete-month');

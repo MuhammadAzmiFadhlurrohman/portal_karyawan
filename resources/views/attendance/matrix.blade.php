@@ -351,25 +351,35 @@
                                                 <span class="text-[10px] font-mono text-slate-400 block">{{ $uCode }}</span>
                                             </div>
                                         </div>
-                                        <div class="flex flex-col gap-0.5 shrink-0">
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <div class="flex flex-col gap-0.5 shrink-0">
+                                                <button type="button"
+                                                        @click="moveRow({{ $u->id }}, -1)"
+                                                        :disabled="userOrder[0] === {{ $u->id }}"
+                                                        :class="userOrder[0] === {{ $u->id }} ? 'opacity-25 cursor-not-allowed text-slate-300' : 'text-slate-500 hover:text-teal-700 hover:bg-teal-100/80 cursor-pointer'"
+                                                        title="Naikkan posisi ke atas"
+                                                        class="w-5 h-4 rounded flex items-center justify-center border border-slate-200 bg-slate-50 transition">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+                                                    </svg>
+                                                </button>
+                                                <button type="button"
+                                                        @click="moveRow({{ $u->id }}, 1)"
+                                                        :disabled="userOrder[userOrder.length - 1] === {{ $u->id }}"
+                                                        :class="userOrder[userOrder.length - 1] === {{ $u->id }} ? 'opacity-25 cursor-not-allowed text-slate-300' : 'text-slate-500 hover:text-teal-700 hover:bg-teal-100/80 cursor-pointer'"
+                                                        title="Turunkan posisi ke bawah"
+                                                        class="w-5 h-4 rounded flex items-center justify-center border border-slate-200 bg-slate-50 transition">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                                    </svg>
+                                                </button>
+                                            </div>
                                             <button type="button"
-                                                    @click="moveRow({{ $u->id }}, -1)"
-                                                    :disabled="userOrder[0] === {{ $u->id }}"
-                                                    :class="userOrder[0] === {{ $u->id }} ? 'opacity-25 cursor-not-allowed text-slate-300' : 'text-slate-500 hover:text-teal-700 hover:bg-teal-100/80 cursor-pointer'"
-                                                    title="Naikkan posisi ke atas"
-                                                    class="w-5 h-4 rounded flex items-center justify-center border border-slate-200 bg-slate-50 transition">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
-                                                </svg>
-                                            </button>
-                                            <button type="button"
-                                                    @click="moveRow({{ $u->id }}, 1)"
-                                                    :disabled="userOrder[userOrder.length - 1] === {{ $u->id }}"
-                                                    :class="userOrder[userOrder.length - 1] === {{ $u->id }} ? 'opacity-25 cursor-not-allowed text-slate-300' : 'text-slate-500 hover:text-teal-700 hover:bg-teal-100/80 cursor-pointer'"
-                                                    title="Turunkan posisi ke bawah"
-                                                    class="w-5 h-4 rounded flex items-center justify-center border border-slate-200 bg-slate-50 transition">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                                    @click="removeRow({{ $u->id }}, @js($u->name))"
+                                                    title="Hapus karyawan dari list jadwal bulan ini"
+                                                    class="w-6 h-8 rounded flex items-center justify-center border border-rose-200 bg-rose-50 text-rose-500 hover:text-rose-700 hover:bg-rose-100 transition cursor-pointer">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                                 </svg>
                                             </button>
                                         </div>
@@ -735,6 +745,49 @@
 
                     this.orderSavePromise = req;
                     return req;
+                },
+
+                async removeRow(userId, userName) {
+                    if (!confirm('Hapus ' + userName + ' dari daftar matriks jadwal bulan ini? Semua jadwal shift bulan ini untuk karyawan tersebut juga akan dihapus.')) {
+                        return;
+                    }
+                    this.isSaving = true;
+                    this.saveStatus = 'Menghapus karyawan...';
+                    try {
+                        const res = await fetch('{{ route('attendance.schedules.matrix.remove-user') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                user_id: userId,
+                                year: {{ $year }},
+                                month: {{ $month }}
+                            })
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            throw new Error(data.message || 'Gagal menghapus karyawan.');
+                        }
+                        const row = document.querySelector('tr[data-user-row="' + userId + '"]');
+                        if (row) row.remove();
+                        const tbody = document.getElementById('matrix-tbody');
+                        if (tbody) {
+                            this.userOrder = Array.from(tbody.querySelectorAll('tr[data-user-row]')).map(r => parseInt(r.getAttribute('data-user-row'), 10));
+                        }
+                        const prefix = userId + '_';
+                        Object.keys(this.cellData).forEach(k => { if (k.startsWith(prefix)) delete this.cellData[k]; });
+                        Object.keys(this.originalData).forEach(k => { if (k.startsWith(prefix)) delete this.originalData[k]; });
+                        this.saveStatus = userName + ' dihapus dari list ✔';
+                        setTimeout(() => { if (this.saveStatus.endsWith('dihapus dari list ✔')) this.saveStatus = ''; }, 3000);
+                    } catch (e) {
+                        this.saveStatus = 'Gagal menghapus karyawan!';
+                        alert(e.message || 'Gagal menghapus karyawan dari daftar.');
+                    } finally {
+                        this.isSaving = false;
+                    }
                 },
 
                 async navigateWithPendingOrder(url) {

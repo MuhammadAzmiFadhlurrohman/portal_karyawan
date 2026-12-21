@@ -744,10 +744,21 @@ class ScheduleController extends Controller
             $defaultOfficeId = 1;
         }
 
+        $excludedKey = "schedule.matrix_excluded.{$year}_{$month}";
+        $excludedRaw = \App\Services\SystemSettingService::get($excludedKey, []);
+        if (is_string($excludedRaw)) {
+            $excludedRaw = json_decode($excludedRaw, true) ?? [];
+        }
+        $excludedIds = is_array($excludedRaw) ? array_values(array_filter(array_map('intval', $excludedRaw))) : [];
+
         $usersQuery = User::query()
             ->where('is_active', true)
             ->excludeAtasan()
             ->orderedForSchedule();
+
+        if (! empty($excludedIds)) {
+            $usersQuery->whereNotIn('id', $excludedIds);
+        }
 
         if ($division === 'teknik_soreang') {
             $usersQuery->where('division', 'Teknik')
@@ -1028,6 +1039,58 @@ class ScheduleController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Urutan posisi karyawan berhasil disimpan.',
+        ]);
+    }
+
+    /**
+     * Remove an employee from the Schedule Matrix list for a given month and delete their schedules for that month.
+     */
+    public function removeMatrixUser(Request $request): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($this->canManageSchedule($actor), 403);
+
+        $validated = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'year' => ['required', 'integer', 'min:2020', 'max:2100'],
+            'month' => ['required', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        $userId = (int) $validated['user_id'];
+        $year = (int) $validated['year'];
+        $month = (int) $validated['month'];
+        $excludedKey = "schedule.matrix_excluded.{$year}_{$month}";
+
+        DB::transaction(function () use ($userId, $year, $month, $excludedKey) {
+            MonthlySchedule::query()
+                ->where('user_id', $userId)
+                ->whereYear('date', $year)
+                ->whereMonth('date', $month)
+                ->delete();
+
+            $excludedRaw = \App\Services\SystemSettingService::get($excludedKey, []);
+            if (is_string($excludedRaw)) {
+                $excludedRaw = json_decode($excludedRaw, true) ?? [];
+            }
+            $excludedIds = is_array($excludedRaw) ? array_values(array_filter(array_map('intval', $excludedRaw))) : [];
+            if (! in_array($userId, $excludedIds, true)) {
+                $excludedIds[] = $userId;
+            }
+
+            \App\Services\SystemSettingService::set(
+                key: $excludedKey,
+                value: $excludedIds,
+                reason: "Hapus karyawan #{$userId} dari daftar matriks jadwal {$month}/{$year}",
+                group: 'attendance',
+                label: "Excluded Matrix Users {$year}-{$month}",
+                type: 'json'
+            );
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Karyawan berhasil dihapus dari daftar matriks jadwal bulan ini.',
         ]);
     }
 
