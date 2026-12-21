@@ -220,7 +220,11 @@ class ScheduleController extends Controller
         // Screen 3: Detail Bulan / Daftar Karyawan
         // -------------------------------------------------------------------------
         if ($view === 'month' || ($request->has('year') && $request->has('month') && ! $request->has('list'))) {
+            $excludedIds = $this->getExcludedMatrixUserIds($year, $month);
             $usersQuery = User::query()->where('is_active', true)->excludeAtasan()->orderedForSchedule();
+            if (! empty($excludedIds)) {
+                $usersQuery->whereNotIn('id', $excludedIds);
+            }
             if ($division) {
                 $divKey = strtolower(trim((string) $division));
                 if ($divKey === 'teknik_semua' || $divKey === 'teknik_all') {
@@ -501,7 +505,11 @@ class ScheduleController extends Controller
         $division = $request->input('division');
         $format = strtolower((string) $request->input('format', 'csv'));
 
+        $excludedIds = $this->getExcludedMatrixUserIds($year, $month);
         $usersQuery = User::query()->where('is_active', true)->excludeAtasan()->orderedForSchedule();
+        if (! empty($excludedIds)) {
+            $usersQuery->whereNotIn('id', $excludedIds);
+        }
         if ($division && $division !== 'Semua Divisi' && $division !== 'all') {
             $usersQuery->where(function ($q) use ($division) {
                 $q->where('division', $division)
@@ -744,12 +752,7 @@ class ScheduleController extends Controller
             $defaultOfficeId = 1;
         }
 
-        $excludedKey = "schedule.matrix_excluded.{$year}_{$month}";
-        $excludedRaw = \App\Services\SystemSettingService::get($excludedKey, []);
-        if (is_string($excludedRaw)) {
-            $excludedRaw = json_decode($excludedRaw, true) ?? [];
-        }
-        $excludedIds = is_array($excludedRaw) ? array_values(array_filter(array_map('intval', $excludedRaw))) : [];
+        $excludedIds = $this->getExcludedMatrixUserIds($year, $month);
 
         $usersQuery = User::query()
             ->where('is_active', true)
@@ -1069,11 +1072,7 @@ class ScheduleController extends Controller
                 ->whereMonth('date', $month)
                 ->delete();
 
-            $excludedRaw = \App\Services\SystemSettingService::get($excludedKey, []);
-            if (is_string($excludedRaw)) {
-                $excludedRaw = json_decode($excludedRaw, true) ?? [];
-            }
-            $excludedIds = is_array($excludedRaw) ? array_values(array_filter(array_map('intval', $excludedRaw))) : [];
+            $excludedIds = $this->getExcludedMatrixUserIds($year, $month);
             if (! in_array($userId, $excludedIds, true)) {
                 $excludedIds[] = $userId;
             }
@@ -1325,15 +1324,34 @@ class ScheduleController extends Controller
         return back()->with('status', "Lokasi kantor `{$office->name}` (Radius {$office->radius_m}m) berhasil disimpan.");
     }
 
+    /**
+     * Get user IDs excluded from the monthly schedule matrix/print/export for a given month.
+     *
+     * @return array<int>
+     */
+    protected function getExcludedMatrixUserIds(int $year, int $month): array
+    {
+        $excludedRaw = \App\Services\SystemSettingService::get("schedule.matrix_excluded.{$year}_{$month}", []);
+        if (is_string($excludedRaw)) {
+            $excludedRaw = json_decode($excludedRaw, true) ?? [];
+        }
+
+        return is_array($excludedRaw)
+            ? array_values(array_filter(array_map('intval', $excludedRaw)))
+            : [];
+    }
+
     public function exportCsv(Request $request): StreamedResponse
     {
         $year = (int) $request->input('year', now('Asia/Jakarta')->year);
         $month = (int) $request->input('month', now('Asia/Jakarta')->month);
+        $excludedIds = $this->getExcludedMatrixUserIds($year, $month);
 
         $schedules = MonthlySchedule::query()
             ->with(['user', 'shift', 'officeLocation'])
             ->whereYear('date', $year)
             ->whereMonth('date', $month)
+            ->when(! empty($excludedIds), fn ($q) => $q->whereNotIn('user_id', $excludedIds))
             ->orderBy('date')
             ->get();
 
